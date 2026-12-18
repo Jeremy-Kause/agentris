@@ -1,6 +1,14 @@
 import prisma from '../../../utils/prisma.js'
 import { buildCatatanWhere } from '../utils/catatanQuery.js'
 
+export const findMenusByIds = (menuIds) => {
+  return prisma.menu.findMany({
+    where: {
+      idMenu: { in: menuIds },
+    },
+  })
+}
+
 export const createPenjualan = (data) => {
   return prisma.penjualan.create({
     data,
@@ -10,7 +18,7 @@ export const createPenjualan = (data) => {
 
 export const findAllPenjualan = (filter = {}, { skip, take } = {}) => {
   return prisma.penjualan.findMany({
-    where: buildCatatanWhere(filter, 'sumberPesanan'),
+    where: buildCatatanWhere(filter, 'namaPembeli'),
     include: { details: { orderBy: { idDetail: 'asc' } } },
     // idTransaksi sebagai penentu terakhir supaya urutan antarhalaman tetap stabil.
     orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }, { idTransaksi: 'desc' }],
@@ -22,7 +30,7 @@ export const findAllPenjualan = (filter = {}, { skip, take } = {}) => {
 // Jumlah nota dan total pemasukan dalam filter, untuk daftar yang dibagi per halaman.
 export const summarizePenjualan = (filter = {}) => {
   return prisma.penjualan.aggregate({
-    where: buildCatatanWhere(filter, 'sumberPesanan'),
+    where: buildCatatanWhere(filter, 'namaPembeli'),
     _count: { _all: true },
     _sum: { totalTransaksi: true },
   })

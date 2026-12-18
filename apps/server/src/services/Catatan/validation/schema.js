@@ -21,7 +21,7 @@ export const catatanListQuerySchema = catatanQuerySchema.keys({
 
 export const addPenjualanSchema = Joi.object({
   tanggal: dateOnlySchema.required(),
-  sumberPesanan: channelSchema.default(DEFAULT_CHANNEL),
+  namaPembeli: channelSchema.default(DEFAULT_CHANNEL),
   items: Joi.array()
     .items(
       Joi.object({
@@ -37,7 +37,7 @@ export const addPenjualanSchema = Joi.object({
 // item baru dikirim dengan menuId dan memakai harga menu saat ini.
 export const updatePenjualanSchema = Joi.object({
   tanggal: dateOnlySchema.required(),
-  sumberPesanan: channelSchema.default(DEFAULT_CHANNEL),
+  namaPembeli: channelSchema.default(DEFAULT_CHANNEL),
   items: Joi.array()
     .items(
       Joi.object({

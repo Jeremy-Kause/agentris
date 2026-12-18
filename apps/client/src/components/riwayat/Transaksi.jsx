@@ -24,8 +24,8 @@ function Transaksi({
   error = null,
   typeFilter = 'semua',
   onTypeFilterChange,
-  channelFilter = 'semua',
-  onChannelFilterChange,
+  buyerFilter = 'semua',
+  onBuyerFilterChange,
   viewMode = 'nota',
   onViewModeChange,
   searchQuery = '',
@@ -80,15 +80,15 @@ function Transaksi({
         <Search
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Cari menu, belanja, atau kanal..."
+          placeholder="Cari menu, belanja, atau pembeli..."
           className="w-full sm:w-full md:w-full lg:w-96"
         />
 
         <FilterChips
           items={CHANNEL_FILTER_OPTIONS}
-          value={channelFilter}
-          onChange={onChannelFilterChange}
-          ariaLabel="Filter kanal"
+          value={buyerFilter}
+          onChange={onBuyerFilterChange}
+          ariaLabel="Filter pembeli"
           className="max-sm:-mx-5 max-sm:px-5"
         />
       </div>

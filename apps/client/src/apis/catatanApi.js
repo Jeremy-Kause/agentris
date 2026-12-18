@@ -12,15 +12,15 @@ export async function getCatatanRequest(range) {
   return response.data.data
 }
 
-export async function createPenjualanRequest({ tanggal, sumberPesanan, items }) {
-  const response = await api.post('/penjualan', { tanggal, sumberPesanan, items })
+export async function createPenjualanRequest({ tanggal, namaPembeli, items }) {
+  const response = await api.post('/penjualan', { tanggal, namaPembeli, items })
   return response.data.data
 }
 
-export async function updatePenjualanRequest(id, { tanggal, sumberPesanan, items }) {
+export async function updatePenjualanRequest(id, { tanggal, namaPembeli, items }) {
   const response = await api.put(`/penjualan/${encodeURIComponent(id)}`, {
     tanggal,
-    sumberPesanan,
+    namaPembeli,
     items,
   })
   return response.data.data

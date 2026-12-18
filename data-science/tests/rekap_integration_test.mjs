@@ -149,7 +149,7 @@ async function main() {
       method: 'POST',
       body: {
         tanggal: '2026-11-15',
-        sumberPesanan: 'Umum',
+        namaPembeli: 'Umum',
         items: [{ menuId: sotoAyamId, quantity: 2 }],
       },
       expectedStatus: 201,
@@ -174,7 +174,7 @@ async function main() {
       method: 'POST',
       body: {
         tanggal: '2026-07-15',
-        sumberPesanan: 'Umum',
+        namaPembeli: 'Umum',
         items: [{ menuId: sotoSapiId, quantity: 1 }],
       },
       expectedStatus: 201,

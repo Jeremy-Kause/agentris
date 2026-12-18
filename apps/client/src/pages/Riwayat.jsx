@@ -25,8 +25,8 @@ function Riwayat() {
     setPeriod,
     typeFilter,
     setTypeFilter,
-    channelFilter,
-    setChannelFilter,
+    buyerFilter,
+    setBuyerFilter,
     viewMode,
     setViewMode,
     searchQuery,
@@ -157,8 +157,8 @@ function Riwayat() {
           error={error}
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
-          channelFilter={channelFilter}
-          onChannelFilterChange={setChannelFilter}
+          buyerFilter={buyerFilter}
+          onBuyerFilterChange={setBuyerFilter}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           searchQuery={searchQuery}

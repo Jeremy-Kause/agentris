@@ -24,15 +24,12 @@ export const findPengeluaranSummaryRows = ({ startDate, endDate }) => {
   })
 }
 
-export const findTopMenus = ({ startDate, endDate, sumberData } = {}, limit = 5) => {
-  const tanggal = buildDateRangeFilter({ startDate, endDate })
-  const penjualanWhere = {}
-  if (tanggal) penjualanWhere.tanggal = tanggal
-  if (sumberData) penjualanWhere.sumberData = sumberData
-
+export const findTopMenus = ({ startDate, endDate }, limit = 5) => {
   return prisma.penjualanDetail.groupBy({
     by: ['namaMenu'],
-    where: Object.keys(penjualanWhere).length > 0 ? { penjualan: penjualanWhere } : undefined,
+    where: {
+      penjualan: { tanggal: buildDateRangeFilter({ startDate, endDate }) },
+    },
     _sum: {
       jumlah: true,
       subtotal: true,
