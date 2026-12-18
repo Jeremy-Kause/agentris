@@ -76,7 +76,7 @@ export function useChatDraft(tool, payload, menus) {
     if (isIncome) {
       return {
         tanggal: form.tanggal,
-        namaPembeli: form.channel,
+        sumberPesanan: form.channel,
         items: lines.map((line) => ({
           menuId: line.menuId,
           quantity: line.quantity,

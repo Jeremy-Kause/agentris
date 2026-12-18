@@ -1,4 +1,5 @@
 import * as penjualanRepository from '../repositories/penjualanRepository.js'
+import { findMenusByIds } from '../../Menus/repositories/menuRepository.js'
 import { formatPenjualan } from '../utils/catatanFormatter.js'
 import {
   buildNewPenjualanDetails,
@@ -13,18 +14,18 @@ import { buildPaginationMeta, resolvePagination } from '../utils/catatanQuery.js
 import response from '../../../utils/response.js'
 
 export const addPemasukan = async (req, res) => {
-  const { tanggal, namaPembeli, items } = req.body
+  const { tanggal, sumberPesanan, items } = req.body
   const userId = req.user?.id ?? null
   const idTransaksi = generatePenjualanId()
 
-  const menus = await penjualanRepository.findMenusByIds(extractMenuIds(items))
+  const menus = await findMenusByIds(extractMenuIds(items))
   const { details, totalTransaksi } = buildNewPenjualanDetails(idTransaksi, items, menus)
 
   const created = await penjualanRepository.createPenjualan({
     idTransaksi,
     userId,
     tanggal: parseDateOnly(tanggal),
-    namaPembeli,
+    sumberPesanan,
     totalTransaksi,
     sumberData: 'aplikasi',
     details: { create: details },
@@ -74,7 +75,7 @@ export const getPenjualanById = async (req, res) => {
 
 export const updatePemasukan = async (req, res) => {
   const { id } = req.params
-  const { tanggal, namaPembeli, items } = req.body
+  const { tanggal, sumberPesanan, items } = req.body
 
   const existing = await penjualanRepository.findPenjualanById(id)
   if (!existing) {
@@ -83,7 +84,7 @@ export const updatePemasukan = async (req, res) => {
 
   const newMenuIds = extractNewMenuIds(items)
   const menus = newMenuIds.length
-    ? await penjualanRepository.findMenusByIds(newMenuIds)
+    ? await findMenusByIds(newMenuIds)
     : []
 
   const { details, totalTransaksi } = buildUpdatedPenjualanDetails(
@@ -95,7 +96,7 @@ export const updatePemasukan = async (req, res) => {
 
   const updated = await penjualanRepository.replacePenjualan(id, {
     tanggal: parseDateOnly(tanggal),
-    namaPembeli,
+    sumberPesanan,
     totalTransaksi,
     details,
   })

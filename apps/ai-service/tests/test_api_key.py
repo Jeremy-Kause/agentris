@@ -19,7 +19,7 @@ class ApiKeyTests(unittest.TestCase):
         for path in ("/docs", "/redoc", "/openapi.json"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 401)
-        for path in ("/classify", "/sentiment", "/extract", "/chat"):
+        for path in ("/classify", "/sentiment", "/chat"):
             for headers in ({}, {"X-API-Key": "invalid"}):
                 with self.subTest(path=path, headers=headers):
                     response = self.client.post(path, json={}, headers=headers)
@@ -38,6 +38,7 @@ class ApiKeyTests(unittest.TestCase):
 
     def test_missing_configuration_keeps_inference_closed(self):
         with patch("app.main.AI_INTERNAL_API_KEY", None):
-            response = self.client.post("/extract", json={}, headers={"X-API-Key": self.key})
+            response = self.client.post("/chat", json={}, headers={"X-API-Key": self.key})
             self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json()["error"]["code"], "SERVICE_UNAVAILABLE")
             self.assertEqual(self.client.get("/health").status_code, 200)
