@@ -114,6 +114,52 @@ DATE_RANGE_PATTERNS = tuple(
 )
 
 
+
+# Pola eksplisit pertanyaan rekap tahunan.
+ANNUAL_PERIOD_PATTERN = r"(?:tahun ini|tahun [0-9]{4})"
+
+ANNUAL_RECAP_PATTERNS = tuple(
+    (
+        metric,
+        re.compile(
+            rf"(?:berapa |tampilkan |lihat )?"
+            rf"{pattern}"
+            rf"(?: warung| usaha)? "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa)?"
+        ),
+    )
+    for metric, pattern in METRIC_PATTERNS
+) + (
+    (
+        "ringkasan",
+        re.compile(
+            rf"ringkasan (?:usaha|keuangan)"
+            rf"(?: warung)? "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+        ),
+    ),
+    (
+        "pemasukan",
+        re.compile(
+            rf"(?:berapa )?"
+            rf"(?:omzet|pemasukan|total pemasukan) "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa)?"
+        ),
+    ),
+    (
+        "pengeluaran",
+        re.compile(
+            rf"(?:berapa )?"
+            rf"(?:pengeluaran|total pengeluaran) "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa)?"
+        ),
+    ),
+)
+
+
 def build_parameters(
     metric: str,
     period: str,
@@ -199,6 +245,26 @@ def resolve_period(
             period="custom",
             start_date=last_day_previous.replace(day=1),
             end_date=last_day_previous,
+        )
+
+    year_match = re.fullmatch(
+        r"tahun (?P<year>[0-9]{4})",
+        period_text,
+    )
+
+    if year_match is not None:
+        year = int(year_match.group("year"))
+
+        if not 1 <= year <= 9999:
+            return build_clarification(
+                "Tahun berada di luar rentang yang didukung."
+            )
+
+        return build_parameters(
+            metric=metric,
+            period="custom",
+            start_date=date(year, 1, 1),
+            end_date=date(year, 12, 31),
         )
 
     month_match = re.fullmatch(
@@ -299,7 +365,10 @@ def parse_explicit_recap(
         return range_result
 
     # Pertahankan parsing periode sebelumnya.
-    for metric, pattern in RECAP_PATTERNS:
+    for metric, pattern in (
+        *ANNUAL_RECAP_PATTERNS,
+        *RECAP_PATTERNS,
+    ):
         match = pattern.fullmatch(normalized)
 
         if match is None:

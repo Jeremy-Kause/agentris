@@ -219,7 +219,7 @@ async function saveChatLog(deps, data) {
   try {
     await deps.createChatLog(data);
   } catch (error) {
-    console.error("Gagal menyimpan chat_logs", error);
+    console.error("Gagal menyimpan chat_logs", error instanceof Error ? error.constructor.name : "UnknownError");
   }
 }
 
@@ -439,7 +439,7 @@ export async function handleConfirmAction(req, res, next, dependencies = {}) {
     try {
       await deps.updateChatConfirmationStatus(actionId, "processing", "failed");
     } catch (updateError) {
-      console.error("Gagal menandai draft chat gagal", updateError);
+      console.error("Gagal menandai draft chat gagal", updateError instanceof Error ? updateError.constructor.name : "UnknownError");
     }
 
     return next(error);
@@ -456,7 +456,7 @@ export async function handleConfirmAction(req, res, next, dependencies = {}) {
       refTransaksiId,
     });
   } catch (error) {
-    console.error("Gagal menandai draft chat disetujui", error);
+    console.error("Gagal menandai draft chat disetujui", error instanceof Error ? error.constructor.name : "UnknownError");
   }
 
   // FORMAT RESPONS TRANSAKSI

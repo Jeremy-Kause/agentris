@@ -80,8 +80,36 @@ EXPLICIT_ANALYTICS_PATTERNS = (
 )
 
 
+# Pola eksplisit untuk pertanyaan rekap tahunan.
+ANNUAL_PERIOD_PATTERN = r"(?:tahun ini|tahun [0-9]{4})"
+
+EXPLICIT_ANNUAL_RECAP_PATTERNS = (
+    re.compile(
+        rf"rekap {FINANCE_PATTERN}"
+        rf"(?: warung| usaha)? "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+    re.compile(
+        rf"ringkasan (?:usaha|keuangan)"
+        rf"(?: warung)? "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+    re.compile(
+        rf"(?:omzet|pemasukan|pengeluaran|"
+        rf"total pemasukan|total pengeluaran) "
+        rf"{ANNUAL_PERIOD_PATTERN} berapa"
+    ),
+    re.compile(
+        rf"berapa (?:omzet|pemasukan|pengeluaran|"
+        rf"total pemasukan|total pengeluaran) "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+)
+
+
 RECAP_PATTERNS = (
     *EXPLICIT_ANALYTICS_PATTERNS,
+    *EXPLICIT_ANNUAL_RECAP_PATTERNS,
     EXPLICIT_FINANCE_RANGE_PATTERN,
     re.compile(
         rf"rekap {FINANCE_PATTERN} "

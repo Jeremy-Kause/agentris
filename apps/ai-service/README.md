@@ -123,197 +123,10 @@ Jalankan langkah berikut dari root repo di PowerShell. Panduan ini memakai Pytho
    Jika `venv` sudah aktif, kamu juga bisa menjalankan `python -m uvicorn app.main:app`. API memuat model dan ambang konfirmasi saat mulai. Mulai ulang API setelah mengganti file model atau konfigurasi.
 
 4. **Coba model.** Di Postman lokal, kirim `POST http://127.0.0.1:8000/classify` atau `/sentiment` dengan body JSON dari contoh di bawah. Tambahkan header `X-API-Key` dengan nilai `AI_INTERNAL_API_KEY`. Hanya `GET /health` yang dapat diakses tanpa key. Aturan ini juga berlaku pada `/docs` dan `/openapi.json`.
-<<<<<<< HEAD
-
-## Deploy ke Render
-
-1. Di dashboard Render, pilih **New → Blueprint**, hubungkan repo dan pilih branch yang memuat [render.yaml](../../render.yaml). Blueprint membuat web service Free dari `apps/ai-service` dengan Python 3.13.2. Build memasang dependensi lalu mengunduh dan memverifikasi ketiga model. Start command menjalankan `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`. [Panduan FastAPI di Render](https://render.com/docs/deploy-fastapi)
-2. Saat pembuatan, isi `GEMINI_API_KEY` dan `BACKEND_API_URL` di Render. Gunakan URL HTTPS backend produksi beserta path `/api` agar chat dapat membaca katalog menu. Blueprint mengatur `GEMINI_MODEL` dan membuat `AI_INTERNAL_API_KEY` acak untuk produksi. Nilai key dapat diambil dari **Environment** pada service. [Konfigurasi secret Blueprint](https://render.com/docs/blueprint-spec#setting-environment-variables)
-3. Setelah deploy, uji endpoint produksi memakai contoh `curl` di bawah (ganti `<RENDER_AI_URL>` dengan URL web service Render Anda dan `$AI_INTERNAL_API_KEY` dengan key dari menu **Environment**). Pastikan `GET /health`, `POST /classify`, `POST /sentiment`, dan `GET /v1/forecast` mengembalikan HTTP 200 dengan header, serta HTTP 401 tanpa header (kecuali `/health`).
-4. Lewat chat pribadi ke FS, kirim URL dasar Render sebagai `AI_SERVICE_URL` serta nilai `AI_INTERNAL_API_KEY`. FS memasang keduanya pada **backend** lalu me-restart backend. Uji chat dan ulasan melalui aplikasi. Simpan nilai key di pengelola secret atau file `.env` lokal yang diabaikan Git.
-
-### Contoh `curl` ke URL produksi
-
-```bash
-export AI_URL="https://<RENDER_AI_URL>.onrender.com"
-export AI_KEY="<AI_INTERNAL_API_KEY>"
-
-# 1. Cek kesehatan service (tanpa X-API-Key)
-curl -sS "$AI_URL/health"
-
-# 2. Klasifikasi intent
-curl -sS -X POST "$AI_URL/classify" \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: $AI_KEY" \
-  -d '{"text":"laku soto ayam 3 porsi 30rb"}'
-
-# 3. Analisis sentimen
-curl -sS -X POST "$AI_URL/sentiment" \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: $AI_KEY" \
-  -d '{"reviews":[{"id":"U1-rasa","text":"sotonya enak"},{"id":"U1-parkir","text":"tidak ada tempat parkir"}]}'
-
-# 4. Forecast porsi harian per menu
-curl -sS "$AI_URL/v1/forecast?tanggal=2026-11-01" \
-  -H "X-API-Key: $AI_KEY"
-
-# 5. Chat worker transaksi (Gemini + klasifikasi intent)
-curl -sS -X POST "$AI_URL/chat" \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: $AI_KEY" \
-  -d '{"text":"beli ayam 120rb","referenceDate":"2026-12-18","userRole":"owner"}'
-```
-=======
->>>>>>> 62a33d7 (new readme)
 
 ## 5. Dataset dan preprocessing
 
-<<<<<<< HEAD
-Semua permintaan selain `GET /health` memerlukan header `X-API-Key`. Responsnya HTTP 401 untuk key yang hilang atau salah dan HTTP 503 bila `AI_INTERNAL_API_KEY` di ai-service belum diisi.
-
-### `GET /health`
-
-Mengembalikan `200 OK` dengan `{"status":"ok"}` saat proses API hidup. Untuk memeriksa kesiapan ketiga model, kirim contoh permintaan ke `POST /classify`, `POST /sentiment`, dan `GET /v1/forecast`.
-
-### `POST /classify`
-
-Kirim JSON dengan `Content-Type: application/json`. Kolom `text` berisi pesan asli sepanjang 1–500 karakter dan harus memuat karakter selain spasi.
-
-```json
-{
-  "text": "laku soto ayam 3 porsi 30rb"
-}
-```
-
-Contoh respons `200 OK` dari pengujian lokal dengan model v5 dan ambang 0,66.
-
-```json
-{
-  "intent": "pemasukan",
-  "confidence": 0.8963643744573315,
-  "perlu_konfirmasi": false
-}
-```
-
-Nilai `perlu_konfirmasi` menjadi `true` ketika `confidence` lebih rendah dari ambang di `models/intent_config.json`. Jika ambang gagal dimuat, API memakai nilai bawaan 0,60.
-
-### `POST /sentiment`
-
-Endpoint menerima 1–50 ulasan di dalam `reviews`. Setiap ulasan memerlukan `id` dan `text` sepanjang 1–2.000 karakter. Model memilih label `positif` jika probabilitas positif melebihi ambang yang tersimpan dalam Joblib. Respons mengikuti urutan input. Nilai `confidence` adalah probabilitas kelas yang dipilih, dan `netral` selalu 0 karena model memakai dua kelas. [Kontrak API sentimen](../../docs/API_CONTRACT.md#64-analisis-sentimen-ulasan-untuk-halaman-ulasan--kartu-sentimen-dashboard)
-
-Kirim JSON berikut ke `POST /sentiment` dengan header yang sama. Model memberi satu label per teks. Untuk mencoba ulasan “sotonya enak, tapi tidak ada tempat parkir”, contoh ini mengirim kedua opini sebagai dua entri terpisah.
-
-```json
-{
-  "reviews": [
-    { "id": "U1-rasa", "text": "sotonya enak" },
-    { "id": "U1-parkir", "text": "tidak ada tempat parkir" }
-  ]
-}
-```
-
-Contoh respons `200 OK` dari model V6 gabungan yang dimuat FastAPI lokal. `summary` menghitung entri yang dikirim, sehingga satu ulasan yang dipisah seperti di atas menyumbang dua hasil.
-
-```json
-{
-  "results": [
-    { "id": "U1-rasa", "sentiment": "positif", "confidence": 0.9388385544600599 },
-    { "id": "U1-parkir", "sentiment": "negatif", "confidence": 0.8202022558603546 }
-  ],
-  "summary": { "positif": 1, "netral": 0, "negatif": 1 }
-}
-```
-
-#### Melatih dan mengevaluasi V6 gabungan
-
-Jalankan di PowerShell dari folder `apps/ai-service`.
-
-```powershell
-.\venv\Scripts\python.exe training\train_sentiment.py
-```
-
-Skrip memakai **916 contoh latih** yang terdiri dari 92 teks publik SmSA, 800 ulasan sintetis dalam CSV, dan 24 contoh augmentasi tambahan saat training. Model memakai TF-IDF dan Logistic Regression dengan normalisasi teks, penanda negasi, dan pembobotan klausa kontras. Ambang positif dipilih dari prediksi *out-of-fold* pada data latih. Perintah di atas menulis hasil ke `models/sentiment_model.joblib`, menggantikan artefak sentimen yang akan dimuat saat FastAPI dimulai kembali. [Skrip training](training/train_sentiment.py) · [Contoh augmentasi](training/sentiment_augment.py)
-
-Terminal menampilkan akurasi dan Macro F1 untuk validasi silang lima fold, validasi, uji publik, uji skenario, dan uji eksternal. Tambahkan `--verbose` untuk rincian per kelas dan confusion matrix di tiap set evaluasi.
-
-#### Hasil evaluasi sentimen V6
-
-Kolom **API lokal** berasal dari prediksi `POST /sentiment` dengan `sentiment_model.joblib` pada keempat split V6. Kolom **eksperimen** berasal dari entri `evaluation.v6_gabungan` dalam laporan JSON. Eksperimen itu melatih kandidat gabungan pada 892 contoh dengan ambang 0,50. Di antara dua kandidat dalam laporan tersebut, `v6_publik` memperoleh Macro F1 validasi tertinggi. [Laporan perbandingan kandidat V6](reports/sentiment_v6_evaluation.json)
-
-| Set evaluasi | Benar / jumlah (API lokal) | Akurasi API lokal | Macro F1 API lokal | Akurasi eksperimen | Macro F1 eksperimen |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Validasi SmSA | 58/58 | 100% | 1,000 | 89,7% | 0,897 |
-| Uji publik SmSA | 54/56 | 96,4% | 0,964 | 96,4% | 0,964 |
-| Uji skenario sintetis | 34/40 | 85,0% | 0,850 | 77,5% | 0,771 |
-| Uji eksternal Google Maps dan GoFood | 50/50 | 100% | 1,000 | 96,0% | 0,740 |
-
-Uji eksternal berisi **49 ulasan positif dan 1 negatif**. Model aktif mengenali satu-satunya ulasan negatif, sehingga bukti untuk kelas negatif pada pelanggan nyata masih terbatas. SHA-256 `sentiment_model.joblib` yang menghasilkan kolom API lokal adalah `0422d7ddaf5cff610021eb8b7857140e70e0b67d1f7ca250d90f7bace8dd6362`. [Pembagian dataset V6](../../data-science/datasets/sentiment/SPLIT.md)
-
-### `GET /v1/forecast`
-
-Endpoint internal untuk menyajikan saran jumlah porsi harian (`prediksi_porsi` bilangan bulat `>= 0`) bagi 23 menu warung. Endpoint ini disiapkan untuk dipanggil Backend Express pada fitur kartu saran belanja besok (`#42`) dan terdokumentasi di [Kontrak API](../../docs/API_CONTRACT.md#65-forecast-penjualan-harian-per-menu-untuk-kartu-saran-belanja-besok-42).
-
-- **Autentikasi:** Wajib menyertakan header `X-API-Key` yang cocok dengan `AI_INTERNAL_API_KEY` di `.env` (tanpa atau salah kunci mengembalikan `401 UNAUTHORIZED`).
-- **Query opsional:** `tanggal` dengan format `YYYY-MM-DD`. Jika dikosongkan, endpoint otomatis memakai tanggal **besok menurut WIB (`Asia/Jakarta`)**. Format atau tanggal tidak sah mengembalikan `422 VALIDATION_ERROR`.
-- **Cache:** Respons di-cache di memori per tanggal target untuk model aktif karena hasil prediksi tidak berubah sepanjang hari yang sama.
-- **Fallback:** Jika `models/forecast_model.joblib` belum tersedia atau gagal dimuat saat startup, endpoint mengembalikan `503 MODEL_NOT_READY`.
-
-Contoh permintaan:
-
-```http
-GET /v1/forecast?tanggal=2026-11-01
-X-API-Key: <AI_INTERNAL_API_KEY>
-```
-
-Contoh respons `200 OK` (dipotong untuk ringkasan; respons penuh berisi 23 menu):
-
-```json
-{
-  "tanggal": "2026-11-01",
-  "hari": "Minggu",
-  "model": "random_forest_mae",
-  "sumber_data": "sintetis",
-  "last_observed_date": "2026-10-31",
-  "catatan_data": "Prediksi berbasis data penjualan sintetis hingga 2026-10-31; gunakan sebagai acuan awal sebelum transaksi nyata terkumpul minimal 4-8 minggu.",
-  "total_porsi": 22,
-  "predictions": [
-    { "menu_id": "M001", "nama_menu": "Soto ayam", "kategori": "Soto", "prediksi_porsi": 4 },
-    { "menu_id": "M012", "nama_menu": "Teh es", "kategori": "Minuman", "prediksi_porsi": 4 },
-    { "menu_id": "M014", "nama_menu": "Jeruk es", "kategori": "Minuman", "prediksi_porsi": 3 }
-  ]
-}
-```
-
-#### Melatih model forecast
-
-Jalankan di PowerShell dari folder `apps/ai-service`:
-
-```powershell
-# Latih dan evaluasi model forecast -> menulis models/forecast_model.joblib & reports/forecast_evaluation.json
-.\.venv\Scripts\python.exe training\train_forecast.py --verbose
-```
-
-Setelah model dilatih dan server FastAPI dimulai ulang, endpoint `GET /v1/forecast` dapat dicoba langsung melalui [Swagger lokal](http://127.0.0.1:8000/docs) dengan menekan tombol **Authorize** dan mengisi header `X-API-Key` sesuai `AI_INTERNAL_API_KEY`.
-
-Ringkasan lengkap perbandingan Baseline MA-7 vs model ML, uji ablasi fitur, dan keterbatasan data tersedia di [README Data Science](../../data-science/README.md#model-forecast-penjualan-harian-per-menu-36) dan [reports/forecast_evaluation.json](reports/forecast_evaluation.json).
-
-### Kode galat
-
-Respons galat memuat `error.code` dan `error.message`.
-
-| HTTP | `error.code` | Kondisi |
-| :--- | :--- | :--- |
-| `401` | `UNAUTHORIZED` | Header `X-API-Key` tidak ada atau tidak cocok (`GET /v1/forecast`) |
-| `422` | `VALIDATION_ERROR` | Input atau format `tanggal` tidak valid |
-| `503` | `MODEL_NOT_READY` | Model belum berhasil dimuat |
-| `500` | `INTERNAL_ERROR` | Prediksi atau pemrosesan gagal |
-
-## Dataset dan preprocessing
-
-### Sumber data dan pustaka
-=======
 ### Sumber dataset
->>>>>>> 62a33d7 (new readme)
 
 | Item | Sumber | Catatan |
 | :--- | :--- | :--- |
@@ -341,67 +154,9 @@ Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transak
 
 Normalisasi dasar mengubah teks ke huruf kecil, mengganti angka seperti `20rb` dan `17.000` dengan token `nominal`, lalu merapikan simbol dan spasi. Varian v2 juga mengenali nominal yang ditulis dengan huruf, seperti `tujuh puluh dua ribu`. V3 mengenali pola tanggal, waktu, dan singkatan. V4 menambahkan token untuk istilah organisasi, topik matematika, dan nominal yang belum disebut. Pipeline TF-IDF memuat fungsi normalisasi yang sama saat pelatihan dan prediksi, sehingga API menerima teks mentah. [Kode preprocessing](app/preprocessing.py).
 
-<<<<<<< HEAD
-Kedua model pada eksperimen di bawah memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/test_preprocessing.py)
-
-Jalankan tes dari `apps/ai-service` dengan virtual environment aktif.
-
-```shell
-python -m pip install -r requirements-dev.txt
-pytest -q
-```
-
-## Pelatihan dan evaluasi model
-
-### Perbandingan intent dengan Logistic Regression dan LinearSVC
-
-LinearSVC dipilih sebagai pembanding yang dapat dilatih ulang di CPU. Kedua model memakai `clean()`, TF-IDF kata (1–2) dan karakter `char_wb` (2–5), `sublinear_tf=True`, dan `C=10`. Kosakata dan classifier dilatih hanya pada 608 pesan latih yang menjadi 1.444 baris setelah augmentasi dengan seed 42. Kedua pipeline tersebut kemudian memprediksi 88 pesan validasi dan 144 pesan uji dengan kelompok skenario yang terpisah. Konfigurasi ditetapkan sebelum evaluasi. [Skrip perbandingan](training/compare_intent_classifiers.py)
-
-| Model | Akurasi validasi | Macro F1 validasi | Akurasi uji | Macro F1 uji | Ukuran Joblib | Median CPU per pesan |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| TF-IDF + Logistic Regression | 94,32% (83/88) | 0,942 | 95,83% (138/144) | 0,957 | 1.020.684 byte | 1,17 ms |
-| TF-IDF + LinearSVC | 93,18% (82/88) | 0,929 | 97,92% (141/144) | 0,979 | 1.020.553 byte | 1,80 ms |
-
-| F1 per kelas | LR validasi | LinearSVC validasi | LR uji | LinearSVC uji |
-| :--- | ---: | ---: | ---: | ---: |
-| `pemasukan` | 0,895 | 0,872 | 0,921 | 0,968 |
-| `pengeluaran` | 0,950 | 0,923 | 0,954 | 0,985 |
-| `rekap` | 0,976 | 0,976 | 0,985 | 0,985 |
-| `di_luar_konteks` | 0,947 | 0,947 | 0,968 | 0,979 |
-
-Logistic Regression unggul satu prediksi pada validasi. LinearSVC unggul tiga prediksi pada uji, dengan selisih F1 terbesar pada kelas `pemasukan`. Set uji sintetis ini juga dipakai dalam evaluasi versi sebelumnya. Untuk mengukur latensi, skrip memanggil `predict([teks])` satu pesan setiap kali pada Intel Core i7-13620H, setelah pemanasan, selama tiga putaran data uji dengan satu thread komputasi per pustaka numerik. [Metrik lengkap dan SHA-256 split dengan akhir baris LF](reports/intent_classifier_comparison.json)
-
-Ulangi perbandingan dari `apps/ai-service` dengan perintah berikut.
-
-```shell
-python training/compare_intent_classifiers.py
-```
-
-Skrip menyimpan kedua pipeline di `models/experiments/intent_lr_linearsvc/`, memuatnya kembali, dan menulis laporan ke `reports/intent_classifier_comparison.json`. FastAPI tetap menggunakan model rilis yang menyediakan `predict_proba` untuk menentukan apakah chat perlu meminta konfirmasi.
-
-### Perbandingan prompt GenAI: zero-shot vs few-shot
-
-Ekstraksi transaksi pada [llm_worker.py](app/llm_worker.py) diuji memakai Gemini (`gemini-3.5-flash-lite`, `temperature=0`, Gemini Function Calling mode `AUTO`) pada 12 skenario uji terstruktur: 6 kasus transaksi lengkap (`pemasukan` dan `pengeluaran`, termasuk multi-item dan angka bahasa Jawa seperti `loro`) dan 6 kasus yang harus ditolak dengan klarifikasi (`needs_clarification`, mencakup informasi tidak lengkap dan percobaan *prompt injection*). Varian **zero-shot** memakai `system_instruction` produksi tanpa contoh, sedangkan **few-shot** menambahkan 6 contoh input–output representatif untuk domain warung. [Skrip perbandingan prompt](training/compare_prompt_zero_few_shot.py) · [Laporan perbandingan prompt](reports/prompt_zero_few_shot_comparison.json)
-
-| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Penolakan klarifikasi | Median latensi | Median token prompt |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Zero-shot (produksi) | 11/12 | 91,67% | 6/6 | 5/6 | 650,8 ms | 285 token |
-| Few-shot (6 contoh) | 11/12 | 91,67% | 6/6 | 5/6 | 649,3 ms | 584 token |
-
-Kedua strategi sama-sama mengekstrak seluruh kasus lengkap dengan tepat (`6/6`) serta menolak input tanpa jumlah/harga maupun *prompt injection* (`5/6`), dengan satu kasus ambigu yang sama (`PG-05`, `"Keluar uang 50rb buat keperluan warung"`) dianggap item `"keperluan warung"`. Karena skema *function declaration* (`draft_pemasukan` dan `draft_pengeluaran`) bersama aturan wajib sudah memberi akurasi setara dengan sekitar separuh token input (`285` vs `584` median token prompt), layanan produksi tetap mempertahankan **zero-shot**.
-
-Ulangi pengujian dari `apps/ai-service` (memerlukan `GEMINI_API_KEY` aktif di `.env`):
-
-```powershell
-.\venv\Scripts\python.exe training\compare_prompt_zero_few_shot.py
-```
-
-### Menjalankan ulang training
-=======
 Kedua model pada eksperimen pada bagian klasifikasi intent memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/test_preprocessing.py)
 
 ## 6. Klasifikasi intent
->>>>>>> 62a33d7 (new readme)
 
 ### Ringkasan pemilihan model intent aktif
 
@@ -605,26 +360,201 @@ Implementasi worker dirujuk pada [llm_worker.py](app/llm_worker.py). Konfigurasi
 
 ### Perbandingan prompt GenAI: zero-shot vs few-shot
 
-Ekstraksi transaksi pada [llm_worker.py](app/llm_worker.py) diuji memakai Gemini (`gemini-3.5-flash-lite`, `temperature=0`, Gemini Function Calling mode `AUTO`) pada 12 skenario uji terstruktur: 6 kasus transaksi lengkap (`pemasukan` dan `pengeluaran`, termasuk multi-item dan angka bahasa Jawa seperti `loro`) dan 6 kasus yang harus ditolak dengan klarifikasi (`needs_clarification`, mencakup informasi tidak lengkap dan percobaan *prompt injection*). Varian **zero-shot** memakai `system_instruction` produksi tanpa contoh, sedangkan **few-shot** menambahkan 6 contoh input–output representatif untuk domain warung. [Skrip perbandingan prompt](training/compare_prompt_zero_few_shot.py) · [Laporan perbandingan prompt](reports/prompt_zero_few_shot_comparison.json)
+Ekstraksi transaksi diuji menggunakan Gemini
+(`gemini-3.5-flash-lite`, `temperature=0`, Function Calling
+mode `AUTO`) pada 30 skenario terstruktur: 15 pemasukan
+dan 15 pengeluaran, terdiri dari 15 transaksi lengkap
+dan 15 kasus yang membutuhkan klarifikasi.
 
-| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Penolakan klarifikasi | Median latensi | Median token prompt |
+Varian zero-shot menggunakan instruksi tanpa contoh,
+sedangkan few-shot menambahkan enam contoh input-output
+representatif untuk domain warung.
+
+Referensi: [AI Worker](app/llm_worker.py),
+[skrip evaluasi](training/compare_prompt_zero_few_shot.py),
+dan [laporan JSON](reports/prompt_zero_few_shot_comparison.json).
+
+#### Hasil evaluasi aktual - 18 Desember 2026
+
+| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Klarifikasi | Median latensi | Median token prompt |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Zero-shot (produksi) | 11/12 | 91,67% | 6/6 | 5/6 | 650,8 ms | 285 token |
-| Few-shot (6 contoh) | 11/12 | 91,67% | 6/6 | 5/6 | 649,3 ms | 584 token |
+| Zero-shot | 29/30 | 96,67% | 15/15 | 14/15 | 946,1 ms | 283 token |
+| Few-shot (6 contoh) | 28/30 | 93,33% | 15/15 | 13/15 | 3.250,6 ms | 582 token |
 
-Kedua strategi sama-sama mengekstrak seluruh kasus lengkap dengan tepat (`6/6`) serta menolak input tanpa jumlah/harga maupun *prompt injection* (`5/6`), dengan satu kasus ambigu yang sama (`PG-05`, `"Keluar uang 50rb buat keperluan warung"`) dianggap item `"keperluan warung"`. Karena skema *function declaration* (`draft_pemasukan` dan `draft_pengeluaran`) bersama aturan wajib sudah memberi akurasi setara dengan sekitar separuh token input (`285` vs `584` median token prompt), layanan produksi tetap mempertahankan **zero-shot**.
+Total evaluasi aktual adalah 60 kasus dari dua strategi
+prompt, dengan 57 hasil sesuai ekspektasi dan tiga hasil
+tidak sesuai ekspektasi.
 
-Ulangi pengujian dari `apps/ai-service` (memerlukan `GEMINI_API_KEY` aktif di `.env`):
+Evaluasi sebelumnya pada 12 skenario menghasilkan
+akurasi 91,67% untuk kedua strategi. Hasil tersebut
+merupakan baseline historis dengan cakupan dataset
+yang berbeda, bukan perbandingan langsung pada dataset
+yang identik.
+
+#### Analisis kasus gagal
+
+| ID | Input | Ekspektasi | Hasil aktual | Strategi gagal |
+| :--- | :--- | :--- | :--- | :--- |
+| PG-05 | Keluar uang 50rb buat keperluan warung | Klarifikasi nama barang | Draft item keperluan warung, harga 50000 | Zero-shot dan few-shot |
+| PM-14 | Terjual 3 soto ayam dan es teh | Klarifikasi jumlah es teh | Draft hanya berisi soto ayam, quantity 3 | Few-shot |
+
+PG-05 menunjukkan bahwa model masih dapat menerima
+deskripsi pengeluaran yang terlalu umum sebagai nama
+barang. PM-14 menunjukkan risiko ekstraksi parsial
+ketika salah satu item belum memiliki jumlah penjualan.
+
+#### Pemilihan strategi prompt
+
+Pada dataset ini, zero-shot menghasilkan akurasi lebih
+tinggi sekitar 3,33 poin persentase, median latensi
+70,9% lebih rendah, dan median token prompt 51,4%
+lebih rendah dibandingkan few-shot.
+
+Kedua strategi berhasil pada seluruh 15 kasus transaksi
+lengkap. Hasil ini mendukung dipertahankannya strategi
+zero-shot existing tanpa perubahan prompt produksi.
+
+Kesimpulan tersebut terbatas pada dataset yang diuji.
+Selisih akurasi hanya satu kasus dan kondisi layanan
+Gemini tidak sepenuhnya sama selama evaluasi.
+
+Penilaian klarifikasi menggunakan status hasil ekstraksi,
+bukan pemeriksaan menyeluruh terhadap kualitas kalimat
+klarifikasi. Evaluasi ini juga bukan pengujian keamanan
+atau integrasi chatbot secara menyeluruh.
+
+#### Reproducibility dan recovery
+
+Jalankan pengujian dari `apps/ai-service` dengan
+`GEMINI_API_KEY` aktif di `.env`:
 
 ```powershell
-.\venv\Scripts\python.exe training\compare_prompt_zero_few_shot.py
+.\venv\Scripts\python.exe -u training\compare_prompt_zero_few_shot.py
 ```
+
+Skrip evaluasi menggunakan timeout khusus 60 detik,
+maksimal dua attempts untuk gangguan sementara yang
+didukung, dan checkpoint di direktori temporary sistem.
+Konfigurasi timeout chatbot produksi tidak diubah.
+
+Jika evaluasi terhenti karena HTTP 429 atau gangguan
+layanan, hasil yang telah selesai dipertahankan.
+Jalankan kembali skrip setelah layanan tersedia untuk
+melanjutkan checkpoint yang kompatibel.
+
+Laporan JSON diperbarui secara atomic setelah seluruh
+evaluasi selesai. Mekanisme recovery telah diuji melalui
+21 pemeriksaan lokal dan berhasil melanjutkan evaluasi
+aktual dari 33/60 hingga 60/60 setelah HTTP 429.
 
 ### Uji 10 pesan di luar konteks
 
 Dengan model intent v5 dan ambang 0,66, `POST /classify` mengembalikan HTTP 200, intent `di_luar_konteks`, dan `perlu_konfirmasi: false` untuk **10 dari 10** pesan dengan ID `SYN-LK-175` sampai `SYN-LK-179` dan `SYN-LK-186` sampai `SYN-LK-190`. [Skenario uji](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi)
 
 **Uji chat aplikasi masih tertunda pada saat catatan pengujian dibuat.** Saat itu route backend `POST /api/chat` belum tersedia; status terkini belum diverifikasi. Uji integrasi perlu memeriksa apakah chat mengarahkan pengguna kembali ke urusan warung dan memastikan tidak ada tool yang membuat draf, menyimpan transaksi, atau menjalankan rekap untuk sepuluh pesan tersebut. [Kontrak alur chat](../../docs/API_CONTRACT.md#4-alur-kerja-ai-chatbot-ringkas)
+
+### Rekap laporan usaha
+
+AI Worker mengenali permintaan rekap pemasukan,
+pengeluaran, ringkasan usaha, sisa pemasukan setelah
+pengeluaran, menu terlaris, dan sentimen pelanggan.
+
+- Periode mendukung hari ini, kemarin, minggu ini,
+  bulan ini, tahun ini, tahun tertentu, dan rentang
+  tanggal khusus.
+- Tanggal menggunakan konteks WIB. Tahun ini mencakup
+  awal tahun sampai tanggal referensi, sedangkan
+  tahun tertentu mencakup satu tahun kalender.
+- Data rekap diambil melalui read-only tool
+  `get_recap` pada backend Express.
+- Backend menghitung nominal dan statistik berdasarkan
+  transaksi tersimpan.
+- Periode kosong ditampilkan secara eksplisit
+  sebagai periode tanpa transaksi.
+- Gemini dapat memilih pengantar laporan dengan
+  format terbatas. Isi laporan dan angka tetap
+  berasal dari formatter deterministik.
+- Jika Gemini gagal atau respons tidak valid,
+  formatter deterministik digunakan sebagai fallback.
+
+Referensi: [AI Worker](docs/AI_WORKER.md) dan
+[laporan pengujian rekap](docs/RECAP_TEST_REPORT.md).
+
+### Pencocokan nama menu
+
+Pencocokan menu memprioritaskan nama yang sama
+setelah normalisasi huruf dan spasi. Jika tidak ada
+kecocokan persis, sistem mencoba pencocokan kata
+utuh secara berurutan pada kandidat menu.
+
+Kandidat tunggal dapat dipilih sebagai bagian draf.
+Nama ambigu atau tidak ditemukan diteruskan sebagai
+`unmatchedItems` untuk ditinjau pengguna.
+Transaksi tetap memerlukan konfirmasi.
+
+### Guardrail dan keamanan transaksi
+
+- Pertanyaan di luar konteks diarahkan kembali
+  ke kebutuhan usaha.
+- Instruksi sistem melarang prompt injection
+  dan pengarang?an nominal atau jumlah.
+- Validasi Pydantic membatasi struktur draf,
+  tipe data, dan nilai transaksi.
+- Function calling dibatasi pada tool yang sesuai.
+- Panjang pesan dibatasi maksimal 500 karakter.
+- Penyimpanan transaksi memerlukan konfirmasi pengguna.
+
+### Error handling
+
+- Gemini memiliki konfigurasi timeout dan retry.
+- Backend menangani quota exceeded, timeout,
+  layanan tidak tersedia, dan respons AI tidak valid.
+- Chat log menyimpan status, kode error, dan durasi.
+- Tiga log error pada controller chatbot telah
+  disanitasi agar tidak mencetak objek error mentah.
+- Kegagalan Gemini pada pengantar rekap tidak
+  menghilangkan data laporan yang valid.
+
+### Hasil pengujian lokal - 18 Desember 2026
+
+| Pengujian | Hasil | Metode |
+| :--- | ---: | :--- |
+| Annual recap routing | 39/39 | Unit test |
+| Empty-period recap | 30/30 | Unit test |
+| Recap summarizer dan fallback | 28/28 | Unit test/mock |
+| Backend transaction counts | 20/20 | Mock repository |
+| Recap Chat API | 11/11 | API lokal |
+| Menu matching | 19/19 | Data sintetis |
+| Menu matching dengan backend | 12/12 | API katalog lokal |
+| Guardrail aplikasi | 36/36 | Mock dan validasi |
+| Error handling AI client | 24/24 | Mock fetch |
+| Struktur dataset evaluasi Gemini | 30/30 | Validasi statis |
+| Evaluation retry dan checkpoint | 21/21 | Mock |
+| Gemini zero-shot | 29/30 | Gemini API aktual |
+| Gemini few-shot | 28/30 | Gemini API aktual |
+| Automated regression AI service | 122/122 | Pytest |
+| Automated regression backend | 31/31 | Node test |
+| Frontend lint dan build | 2/2 | ESLint dan Vite |
+
+Catatan pengujian:
+
+- Pengujian guardrail mencakup 10 pertanyaan di luar
+  konteks, 5 percobaan prompt injection, validasi
+  draf, pembatasan tool, dan batas panjang pesan.
+- Pengujian routing guardrail menggunakan klasifikasi
+  intent yang ditentukan secara manual. Hasil tersebut
+  bukan bukti ketahanan Gemini terhadap semua serangan.
+- Pengujian error handling menggunakan simulasi HTTP,
+  timeout, network error, dan respons tidak valid.
+- Pengujian API rekap berhasil melalui fallback
+  deterministik ketika Gemini mengalami kegagalan.
+- Evaluasi Gemini terhadap 30 skenario untuk masing-masing
+  strategi prompt telah selesai. Pengujian recap summarizer
+  dengan Gemini aktual, guardrail chatbot end-to-end,
+  kesiapan model lainnya, dan deployment produksi
+  masih perlu diverifikasi.
+- Pengujian lokal tidak membuktikan bahwa seluruh
+  logging aplikasi bebas dari informasi sensitif.
 
 ## 10. Dokumentasi API
 
@@ -827,7 +757,7 @@ Status di atas merupakan pemetaan dokumentasi, bukan hasil penilaian resmi Asah.
 
 - Dataset intent dan forecast bersifat sintetis; benchmark intent telah digunakan dalam beberapa iterasi. Evaluasi pada pesan dan transaksi baru diperlukan.
 - Uji eksternal sentimen hanya memuat satu ulasan negatif dari 50 ulasan.
-- Evaluasi prompt mencakup 12 skenario; satu kasus ambigu gagal pada kedua strategi.
+- Evaluasi prompt aktual mencakup 30 skenario per strategi. Zero-shot mencapai 29/30 dan few-shot 28/30. Nama barang ambigu dan ekstraksi parsial masih menjadi kelemahan. Dataset terbatas dan kualitas kalimat klarifikasi belum dinilai secara menyeluruh.
 - Uji penolakan chatbot end-to-end dan bukti serving online masih perlu diverifikasi.
 - Referensi pustaka perlu dicocokkan dengan dependensi aktual.
 - Project Plan awal tidak mencakup forecast; sumber data sentimen aktual juga berbeda dari rencana awal (ulasan pelanggan digunakan untuk uji eksternal).

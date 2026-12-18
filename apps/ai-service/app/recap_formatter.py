@@ -1,3 +1,4 @@
+
 from datetime import date
 
 from app.backend_client import BackendClientError
@@ -62,6 +63,22 @@ def format_percentage(value) -> str:
     return f"{value:g}".replace(".", ",") + "%"
 
 
+def get_transaction_count(result: dict, field: str):
+    # Kompatibilitas dengan respons backend lama.
+    # Field yang tidak tersedia tidak dianggap nol.
+    if field not in result:
+        return None
+
+    value = result[field]
+
+    if type(value) is not int or value < 0:
+        raise ValueError(
+            "Jumlah transaksi harus berupa integer nonnegatif"
+        )
+
+    return value
+
+
 def format_recap(result: dict) -> str:
     try:
         return _format_recap(result)
@@ -76,6 +93,14 @@ def _format_recap(result: dict) -> str:
     metric = result["metric"]
     period = format_period(result["filter"])
 
+    sales_count = get_transaction_count(
+        result, "jumlahPenjualan"
+    )
+
+    expense_count = get_transaction_count(
+        result, "jumlahPengeluaran"
+    )
+
     if metric == "ringkasan":
         balance = result["balance"]
         highlights = result["highlights"]
@@ -83,6 +108,18 @@ def _format_recap(result: dict) -> str:
         income = balance["pemasukan"]
         expense = balance["pengeluaran"]
         remaining = balance["selisih"]
+
+        if sales_count == 0 and income != 0:
+            raise ValueError("Data pemasukan tidak konsisten")
+
+        if expense_count == 0 and expense != 0:
+            raise ValueError("Data pengeluaran tidak konsisten")
+
+        if (
+            sales_count is not None
+            and sales_count != highlights["totalNota"]
+        ):
+            raise ValueError("Jumlah nota tidak konsisten")
 
         lines = [
             f"Berikut rekap keuangan warung periode {period}:",
@@ -122,41 +159,90 @@ def _format_recap(result: dict) -> str:
                 ),
             ])
 
-        if (
-            income == 0
-            and expense == 0
-            and highlights["totalNota"] == 0
-        ):
+        if sales_count == 0 and expense_count == 0:
+            if remaining != 0:
+                raise ValueError("Sisa pemasukan tidak konsisten")
+
             lines.extend([
                 "",
-                "Belum ada nominal transaksi tercatat "
+                "Belum ada transaksi yang tercatat "
                 "pada periode tersebut.",
             ])
 
         return "\n".join(lines)
 
     if metric == "pemasukan":
+        income = result["pemasukan"]
+        nominal = format_rupiah(income)
+
+        if sales_count == 0:
+            if income != 0:
+                raise ValueError(
+                    "Data pemasukan tidak konsisten"
+                )
+
+            return (
+                "Belum ada transaksi pemasukan yang tercatat "
+                f"pada periode {period}. "
+                f"Total pemasukan: {nominal}."
+            )
+
         return (
             f"Total pemasukan warung periode {period} "
-            f"adalah {format_rupiah(result['pemasukan'])}."
+            f"adalah {nominal}."
         )
 
     if metric == "pengeluaran":
+        expense = result["pengeluaran"]
+        nominal = format_rupiah(expense)
+
+        if expense_count == 0:
+            if expense != 0:
+                raise ValueError(
+                    "Data pengeluaran tidak konsisten"
+                )
+
+            return (
+                "Belum ada transaksi pengeluaran yang tercatat "
+                f"pada periode {period}. "
+                f"Total pengeluaran: {nominal}."
+            )
+
         return (
             f"Total pengeluaran warung periode {period} "
-            f"adalah {format_rupiah(result['pengeluaran'])}."
+            f"adalah {nominal}."
         )
 
     if metric == "untung_kotor":
         remaining = result["sisaPemasukan"]
 
-        return (
-            f"Sisa pemasukan warung periode {period} "
-            f"adalah {format_rupiah(remaining)}.\n\n"
-            "Sisa pemasukan merupakan selisih antara "
-            "total pemasukan dan pengeluaran, "
-            "bukan perhitungan laba kotor akuntansi."
-        )
+        lines = []
+
+        if sales_count == 0 and expense_count == 0:
+            if remaining != 0:
+                raise ValueError(
+                    "Sisa pemasukan tidak konsisten"
+                )
+
+            lines.append(
+                "Belum ada transaksi yang tercatat "
+                f"pada periode {period}."
+            )
+
+        lines.extend([
+            (
+                f"Sisa pemasukan warung periode {period} "
+                f"adalah {format_rupiah(remaining)}."
+            ),
+            "",
+            (
+                "Sisa pemasukan merupakan selisih antara "
+                "total pemasukan dan pengeluaran, "
+                "bukan perhitungan laba kotor akuntansi."
+            ),
+        ])
+
+        return "\n".join(lines)
 
     if metric == "top_menu":
         menus = result["topMenus"]
