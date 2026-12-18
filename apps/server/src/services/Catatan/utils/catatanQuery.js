@@ -2,7 +2,7 @@ import { buildDateRangeFilter } from '../../../utils/date.js'
 
 const DEFAULT_PAGE_SIZE = 20
 
-// channelField: kolom kanal di tabel terkait (sumberPesanan atau kategori).
+// channelField: kolom kanal di tabel terkait (namaPembeli atau kategori).
 export const buildCatatanWhere = (
   { startDate, endDate, sumberData, kanal } = {},
   channelField,

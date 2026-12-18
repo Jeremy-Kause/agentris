@@ -1,4 +1,4 @@
-# Entrypoint FastAPI untuk layanan klasifikasi intent, analisis sentimen, AI Chat, dan forecast Agentris.
+# Entrypoint FastAPI untuk layanan klasifikasi intent, analisis sentimen, dan forecast Agentris.
 import hmac
 import json
 import logging
@@ -9,14 +9,15 @@ from typing import get_args
 
 import joblib
 from dotenv import load_dotenv
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Query, Request, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from google.genai.errors import APIError
 from pydantic import BaseModel
 
 from app.backend_client import AI_INTERNAL_API_KEY, BackendClientError
-from app.chat_orchestrator import process_chat
+from app.chat_orchestrator import process_transaction
 from app.forecast_model import (
     SalesForecastModel,
     as_forecast_model,
@@ -24,6 +25,7 @@ from app.forecast_model import (
     parse_target_date,
     wib_tomorrow,
 )
+from app.llm_worker import extract_transaction
 from app.schemas import (
     ChatReplyResponse,
     ChatRequest,
@@ -33,6 +35,7 @@ from app.schemas import (
     ErrorCode,
     ErrorDetail,
     ErrorResponse,
+    ExtractRequest,
     ForecastItem,
     ForecastResponse,
     Intent,
@@ -52,6 +55,8 @@ SENTIMENT_MODEL_PATH = MODELS_DIR / "sentiment_model.joblib"
 FORECAST_MODEL_PATH = MODELS_DIR / "forecast_model.joblib"
 INTENT_CONFIG_PATH = MODELS_DIR / "intent_config.json"
 DEFAULT_CONFIRM_THRESHOLD = 0.6
+
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +123,7 @@ async def lifespan(fastapi_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Agentris AI Service", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Agentris AI Service", version="0.1.0", lifespan=lifespan)
 
 
 # Bentuk respons JSON error standar sesuai skema ErrorResponse.
@@ -127,50 +132,29 @@ def error_response(status_code: int, code: ErrorCode, message: str) -> JSONRespo
     return JSONResponse(status_code=status_code, content=body.model_dump())
 
 
-_INITIAL_INTERNAL_API_KEY = AI_INTERNAL_API_KEY
-
-
-def _resolve_internal_api_key() -> str:
-    if AI_INTERNAL_API_KEY is not _INITIAL_INTERNAL_API_KEY:
-        return (AI_INTERNAL_API_KEY or "").strip()
-    return (os.getenv("AI_INTERNAL_API_KEY") or AI_INTERNAL_API_KEY or "").strip()
-
-
 @app.middleware("http")
 async def require_api_key(request: Request, call_next):
     if request.method == "GET" and request.scope["path"] == "/health":
         return await call_next(request)
 
-    expected_key = _resolve_internal_api_key()
-    if not expected_key:
-        return error_response(503, "SERVICE_UNAVAILABLE", "Kunci layanan AI belum dikonfigurasi")
+    if not AI_INTERNAL_API_KEY or not AI_INTERNAL_API_KEY.strip():
+        return error_response(503, "INTERNAL_ERROR", "Kunci layanan AI belum dikonfigurasi")
 
     keys = request.headers.getlist("X-API-Key")
-    if len(keys) != 1 or not hmac.compare_digest(
-        keys[0].strip().encode("utf-8"),
-        expected_key.encode("utf-8"),
-    ):
+    if len(keys) != 1 or not hmac.compare_digest(keys[0].encode(), AI_INTERNAL_API_KEY.encode()):
         return error_response(401, "UNAUTHORIZED", "X-API-Key diperlukan atau tidak valid")
     return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)
-async def handle_validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+async def handle_validation_error(request: Request, _error: RequestValidationError) -> JSONResponse:
     path = request.url.path.rstrip("/")
     if path == "/sentiment":
         message = "reviews wajib berisi 1–50 ulasan dengan id dan text (1–2000 karakter)"
     elif path == "/v1/forecast":
         message = "tanggal harus berupa tanggal kalender valid dengan format YYYY-MM-DD"
-    elif path == "/classify":
-        message = "text wajib diisi (1–500 karakter)"
     else:
-        details = []
-        for item in error.errors():
-            loc = ".".join(str(part) for part in item.get("loc", ()) if part != "body")
-            msg = item.get("msg", "tidak valid")
-            details.append(f"{loc}: {msg}" if loc else msg)
-        message = "; ".join(details) if details else "Input tidak valid"
-
+        message = "text wajib diisi (1–500 karakter)"
     return error_response(422, "VALIDATION_ERROR", message)
 
 
@@ -238,6 +222,37 @@ def sentiment(req: SentimentRequest, request: Request) -> SentimentResponse | JS
         return error_response(500, "INTERNAL_ERROR", "Klasifikasi sentimen gagal")
 
 
+# Endpoint ekstraksi draft transaksi menggunakan Gemini
+@app.post(
+    "/extract",
+    responses={
+        422: {
+            "model": ErrorResponse,
+            "description": "Input tidak valid",
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Ekstraksi transaksi gagal",
+        },
+    },
+)
+def extract(req: ExtractRequest):
+    try:
+        return extract_transaction(req.text, req.intent)
+
+    except Exception as exc:
+        logger.error(
+            "Ekstraksi transaksi gagal: %s",
+            type(exc).__name__,
+        )
+
+        return error_response(
+            500,
+            "INTERNAL_ERROR",
+            "Ekstraksi transaksi gagal",
+        )
+
+
 # Sertakan hasil klasifikasi supaya backend bisa mencatat intent di chat_logs.
 def _with_classification(result, classification: ClassifyResponse):
     if isinstance(result, BaseModel):
@@ -257,11 +272,22 @@ def _with_classification(result, classification: ClassifyResponse):
     "/chat",
     response_model=ChatReplyResponse | ChatToolResponse,
     responses={
-        401: {"model": ErrorResponse, "description": "Internal API Key tidak valid"},
-        422: {"model": ErrorResponse, "description": "Input tidak valid"},
-        429: {"model": ErrorResponse, "description": "Kuota Gemini habis"},
-        500: {"model": ErrorResponse, "description": "Pemrosesan chat gagal"},
-        503: {"model": ErrorResponse, "description": "Layanan AI tidak tersedia"},
+        422: {
+            "model": ErrorResponse,
+            "description": "Input tidak valid",
+        },
+        429: {
+            "model": ErrorResponse,
+            "description": "Kuota Gemini habis",
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Pemrosesan chat gagal",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "Layanan AI tidak tersedia",
+        },
     },
 )
 def chat(req: ChatRequest, request: Request):
@@ -275,7 +301,7 @@ def chat(req: ChatRequest, request: Request):
             return classification
 
         return _with_classification(
-            process_chat(
+            process_transaction(
                 req,
                 classification,
             ),
@@ -294,20 +320,19 @@ def chat(req: ChatRequest, request: Request):
             )
 
         logger.warning(
-            "Layanan chat tidak tersedia: %s (%s)",
+            "Layanan chat tidak tersedia: %s",
             type(exc).__name__,
-            exc,
         )
 
         return error_response(
             503,
-            "SERVICE_UNAVAILABLE",
+            "INTERNAL_ERROR",
             "Layanan AI sedang tidak tersedia, "
             "silakan coba kembali atau gunakan pencatatan manual",
         )
 
     except Exception as exc:
-        logger.exception(
+        logger.error(
             "Pemrosesan chat gagal: %s",
             type(exc).__name__,
         )
@@ -317,6 +342,13 @@ def chat(req: ChatRequest, request: Request):
             "INTERNAL_ERROR",
             "Pemrosesan chat gagal",
         )
+
+
+def _is_valid_internal_api_key(provided_key: str | None) -> bool:
+    expected_key = (AI_INTERNAL_API_KEY or os.getenv("AI_INTERNAL_API_KEY", "")).strip()
+    if not expected_key or not provided_key:
+        return False
+    return hmac.compare_digest(provided_key.strip(), expected_key)
 
 
 @app.get(
@@ -343,7 +375,11 @@ def forecast(
         description="Tanggal target prediksi dalam format YYYY-MM-DD. Bawaan: besok (WIB / Asia/Jakarta).",
         examples=["2026-11-01"],
     ),
+    api_key: str | None = Security(api_key_header),
 ) -> ForecastResponse | JSONResponse:
+    if not _is_valid_internal_api_key(api_key):
+        return error_response(401, "UNAUTHORIZED", "Header X-API-Key tidak valid atau tidak disertakan")
+
     if tanggal is None:
         target_date = wib_tomorrow()
     else:

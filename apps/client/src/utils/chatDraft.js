@@ -50,7 +50,7 @@ export function toDraftForm(tool, payload = {}) {
 
   return {
     tanggal: payload.tanggal ?? '',
-    channel: normalizeChannel(payload.sumberPesanan),
+    channel: normalizeChannel(payload.namaPembeli),
     rows: [
       ...(payload.items ?? []).map((item) =>
         createIncomeRow({ menuId: item.menuId, quantity: item.quantity }),

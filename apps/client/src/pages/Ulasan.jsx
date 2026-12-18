@@ -13,6 +13,7 @@ import ReviewStats from '@/components/ulasan/ReviewStats'
 import { useAlert } from '@/hooks/useAlert'
 import { useAuth } from '@/hooks/useAuth'
 import { useUlasan } from '@/hooks/useUlasan'
+import { AUTH_GUARD_DISABLED } from '@/lib/authConfig'
 import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 
 const SENTIMENT_LABELS = {
@@ -54,7 +55,7 @@ function Ulasan() {
     deleteReview,
   } = useUlasan()
 
-  const canDelete = user?.role === 'owner'
+  const canDelete = AUTH_GUARD_DISABLED ? true : user?.role === 'owner'
 
   const handleAddReview = async (payload) => {
     const result = await addReview(payload)
