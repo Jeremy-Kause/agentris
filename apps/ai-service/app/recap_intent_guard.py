@@ -12,7 +12,7 @@ PERIOD_PATTERN = (
     r"hari ini|kemarin|"
     r"minggu ini|minggu lalu|7 hari terakhir|"
     r"bulan ini|bulan lalu|"
-    r"tahun ini|tahun lalu|"
+    r"tahun ini|tahun lalu|tahun [0-9]{4}|"
     rf"(?:bulan )?(?:{MONTH_PATTERN}) \d{{4}}"
     r")"
 )
@@ -24,6 +24,14 @@ TOP_MENU_PATTERN = (
     r"menu paling banyak terjual|"
     r"menu apa yang paling laris|"
     r"menu apa yang paling banyak terjual)"
+)
+
+
+AVERAGE_ORDER_PATTERN = (
+    r"(?:rata-rata nilai transaksi penjualan|"
+    r"rata-rata nilai transaksi|"
+    r"rata-rata nilai nota penjualan|"
+    r"rata-rata nilai nota)"
 )
 
 
@@ -71,6 +79,13 @@ EXPLICIT_ANALYTICS_PATTERNS = (
         rf"(?:apa |rekap |tampilkan |lihat |berapa )?"
         rf"{TOP_MENU_PATTERN}"
         rf"(?: {PERIOD_PATTERN})?"
+        rf"(?: apa)?"
+    ),
+    re.compile(
+        rf"(?:berapa |rekap |tampilkan |lihat )?"
+        rf"{AVERAGE_ORDER_PATTERN}"
+        rf" {PERIOD_PATTERN}"
+        rf"(?: berapa)?"
     ),
     re.compile(
         rf"(?:bagaimana |rekap |tampilkan |lihat |berapa )?"

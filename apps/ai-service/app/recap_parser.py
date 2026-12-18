@@ -4,7 +4,10 @@ import re
 
 from datetime import date, timedelta
 
-from app.recap_intent_guard import normalize_text
+from app.recap_intent_guard import (
+    AVERAGE_ORDER_PATTERN,
+    normalize_text,
+)
 
 
 MONTHS = {
@@ -27,6 +30,10 @@ MONTH_PATTERN = "|".join(MONTHS)
 
 # Pola jenis rekap yang dikenali secara deterministik.
 METRIC_PATTERNS = (
+    (
+        "ringkasan",
+        rf"(?:rekap )?{AVERAGE_ORDER_PATTERN}",
+    ),
     (
         "ringkasan",
         r"(?:rekap )?(?:"
@@ -86,6 +93,7 @@ RECAP_PATTERNS = tuple(
             rf"{pattern}"
             rf"(?: warung| usaha)? "
             rf"(?P<period>{PERIOD_PATTERN})"
+            rf"(?: apa| berapa)?"
         ),
     )
     for metric, pattern in METRIC_PATTERNS
@@ -122,11 +130,11 @@ ANNUAL_RECAP_PATTERNS = tuple(
     (
         metric,
         re.compile(
-            rf"(?:berapa |tampilkan |lihat )?"
+            rf"(?:berapa |tampilkan |lihat |apa )?"
             rf"{pattern}"
             rf"(?: warung| usaha)? "
             rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
-            rf"(?: berapa)?"
+            rf"(?: berapa| apa)?"
         ),
     )
     for metric, pattern in METRIC_PATTERNS
