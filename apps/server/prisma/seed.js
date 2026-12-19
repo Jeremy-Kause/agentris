@@ -1,8 +1,11 @@
+import { readFile } from 'node:fs/promises'
 import bcrypt from 'bcryptjs'
+import * as menuRepository from '../src/services/Menus/repositories/menuRepository.js'
 import * as userRepository from '../src/services/Users/repositories/userRepository.js'
 import { generateNextUserId } from '../src/services/Users/utils/userFormatter.js'
 import { createUserSchema } from '../src/services/Users/validation/schema.js'
 import prisma from '../src/utils/prisma.js'
+import { MENU_CSV_PATH, parseMenuCsv } from './menuCsv.js'
 
 const OWNER_ENV = {
   nama: 'SEED_OWNER_NAMA',
@@ -48,11 +51,33 @@ const seedOwner = async () => {
   console.log(`Akun pemilik ${created.email} berhasil dibuat (${created.id}).`)
 }
 
-try {
-  await seedOwner()
-} catch (error) {
-  console.error(`Seed gagal. ${error.message}`)
-  process.exitCode = 1
-} finally {
-  await prisma.$disconnect()
+// Menu awal hanya diisi ke tabel yang masih kosong, supaya menu yang sudah diubah pemilik
+// tidak tertimpa dan seed aman dijalankan berulang kali.
+const seedMenus = async () => {
+  if (await menuRepository.findLatestMenu()) {
+    console.log('Tabel menu sudah berisi, menu awal tidak ditambahkan.')
+    return
+  }
+
+  const menus = parseMenuCsv(await readFile(MENU_CSV_PATH, 'utf8'))
+  const { count } = await menuRepository.createMenus(menus)
+
+  console.log(`${count} menu awal dari referensi_menu.csv berhasil ditambahkan.`)
 }
+
+// Setiap bagian dijalankan sendiri-sendiri, jadi menu tetap terisi walaupun data pemilik di .env belum lengkap.
+const SEEDS = [
+  ['akun pemilik', seedOwner],
+  ['menu', seedMenus],
+]
+
+for (const [label, run] of SEEDS) {
+  try {
+    await run()
+  } catch (error) {
+    console.error(`Seed ${label} gagal. ${error.message}`)
+    process.exitCode = 1
+  }
+}
+
+await prisma.$disconnect()
