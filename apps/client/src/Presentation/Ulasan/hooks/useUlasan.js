@@ -4,15 +4,13 @@ import { runMutation } from '@/hooks/useRemoteData'
 import { useUlasanData } from '@/hooks/useUlasanData'
 import { getTodayLocalDate } from '@/utils/date'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
-import { computeSentimentSummary } from '@/utils/reviews'
 
-export function useUlasan() {
+export function useUlasan({ hiddenIds = [] } = {}) {
   const [period, setPeriod] = useState('bulan')
   const [startDate, setStartDate] = useState(() => resolvePeriodBounds('bulan').start)
   const [endDate, setEndDate] = useState(() => resolvePeriodBounds('bulan').end)
   const [sentimentFilter, setSentimentFilter] = useState('semua')
   const [sourceFilter, setSourceFilter] = useState('semua')
-  const [ratingFilter, setRatingFilter] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
   const {
@@ -22,63 +20,60 @@ export function useUlasan() {
     reload,
   } = useUlasanData({ period, startDate, endDate })
 
-  const summary = useMemo(() => {
-    const sentiment = computeSentimentSummary(periodReviews)
-    const { total } = sentiment
+  const invalidDateRange = Boolean(
+    period === 'custom' && startDate && endDate && startDate > endDate,
+  )
 
-    const ratedReviews = periodReviews.filter(
-      (r) => typeof r.rating === 'number' && r.rating >= 1 && r.rating <= 5,
-    )
-    const ratedCount = ratedReviews.length
-    const unratedCount = total - ratedCount
-    const averageRating =
-      ratedCount > 0
-        ? ratedReviews.reduce((sum, r) => sum + r.rating, 0) / ratedCount
-        : 0
+  const aliveReviews = useMemo(() => {
+    if (!hiddenIds.length) return periodReviews
+    const hidden = new Set(hiddenIds)
+    return periodReviews.filter((review) => !hidden.has(review.id))
+  }, [periodReviews, hiddenIds])
 
-    const ratingDistribution = [5, 4, 3, 2, 1].map((star) => {
-      const count = ratedReviews.filter((r) => r.rating === star).length
-      const percentage =
-        ratedCount > 0 ? Math.round((count / ratedCount) * 100) : 0
-      return { star, count, percentage }
-    })
-
-    return {
-      ...sentiment,
-      ratedCount,
-      unratedCount,
-      averageRating,
-      ratingDistribution,
-    }
-  }, [periodReviews])
-
-  const filteredReviews = useMemo(() => {
+  // Ringkasan mengikuti filter platform dan pencarian, tidak disaring oleh sentimen.
+  const baseReviews = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
 
-    return [...periodReviews]
+    return aliveReviews.filter((review) => {
+      if (sourceFilter !== 'semua' && review.sumber !== sourceFilter) {
+        return false
+      }
+      if (query) {
+        const isi = (review.isiUlasan || '').toLowerCase()
+        if (!isi.includes(query)) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [aliveReviews, sourceFilter, searchQuery])
+
+  const summary = useMemo(() => {
+    const total = baseReviews.length
+    const positif = baseReviews.filter((r) => r.sentimen === 'positif').length
+    const negatif = baseReviews.filter((r) => r.sentimen === 'negatif').length
+    const belumDianalisis = total - positif - negatif
+    const pct = (count) => (total > 0 ? Math.round((count / total) * 100) : 0)
+    const width = (count) => (total > 0 ? (count / total) * 100 : 0)
+
+    return {
+      total,
+      positif,
+      negatif,
+      belumDianalisis,
+      positifPct: pct(positif),
+      negatifPct: pct(negatif),
+      positifWidth: width(positif),
+      negatifWidth: width(negatif),
+      noneWidth: width(belumDianalisis),
+    }
+  }, [baseReviews])
+
+  const filteredReviews = useMemo(() => {
+    return [...baseReviews]
       .filter((review) => {
-        if (sentimentFilter !== 'semua' && review.sentimen !== sentimentFilter) {
-          return false
-        }
-        if (sourceFilter !== 'semua' && review.sumber !== sourceFilter) {
-          return false
-        }
-        if (ratingFilter !== null && review.rating !== ratingFilter) {
-          return false
-        }
-        if (query) {
-          const nama = (review.namaPelanggan || '').toLowerCase()
-          const isi = (review.isiUlasan || '').toLowerCase()
-          const sumber = (review.sumberLabel || '').toLowerCase()
-          if (
-            !nama.includes(query) &&
-            !isi.includes(query) &&
-            !sumber.includes(query)
-          ) {
-            return false
-          }
-        }
-        return true
+        if (sentimentFilter === 'semua') return true
+        return review.sentimen === sentimentFilter
       })
       .sort(
         (a, b) =>
@@ -86,44 +81,26 @@ export function useUlasan() {
           (b.createdAt || '').localeCompare(a.createdAt || '') ||
           b.id.localeCompare(a.id),
       )
-  }, [
-    periodReviews,
-    sentimentFilter,
-    sourceFilter,
-    ratingFilter,
-    searchQuery,
-  ])
+  }, [baseReviews, sentimentFilter])
 
   const hasActiveFilters =
     sentimentFilter !== 'semua' ||
     sourceFilter !== 'semua' ||
-    ratingFilter !== null ||
     searchQuery.trim().length > 0
-
-  const toggleSentimentFilter = (nextSentiment) => {
-    setSentimentFilter((current) =>
-      current === nextSentiment ? 'semua' : nextSentiment,
-    )
-  }
-
-  const toggleRatingFilter = (star) => {
-    setRatingFilter((current) => (current === star ? null : star))
-  }
 
   const resetFilters = () => {
     setSentimentFilter('semua')
     setSourceFilter('semua')
-    setRatingFilter(null)
     setSearchQuery('')
   }
 
-  const addReview = async ({ sumber, namaPelanggan, rating, isiUlasan, tanggal }) => {
+  const addReview = async ({ sumber, isiUlasan, tanggal }) => {
     const result = await runMutation(
       () =>
         createUlasanRequest({
           sumber,
-          namaPelanggan: namaPelanggan?.trim() || null,
-          rating: typeof rating === 'number' ? rating : null,
+          namaPelanggan: null,
+          rating: null,
           isiUlasan: isiUlasan.trim(),
           tanggal: tanggal || getTodayLocalDate(),
         }),
@@ -145,6 +122,8 @@ export function useUlasan() {
   return {
     loading,
     error,
+    reload,
+    invalidDateRange,
     period,
     setPeriod,
     startDate,
@@ -153,16 +132,13 @@ export function useUlasan() {
     setEndDate,
     sentimentFilter,
     setSentimentFilter,
-    toggleSentimentFilter,
     sourceFilter,
     setSourceFilter,
-    ratingFilter,
-    setRatingFilter,
-    toggleRatingFilter,
     searchQuery,
     setSearchQuery,
     hasActiveFilters,
     resetFilters,
+    periodTotal: aliveReviews.length,
     summary,
     reviews: filteredReviews,
     addReview,

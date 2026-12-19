@@ -1,8 +1,9 @@
+import { useId } from 'react'
 import { ShoppingBag, X } from 'lucide-react'
-import DropdownSelect from '@/components/common/DropdownSelect'
-import EmptyState from '@/components/common/EmptyState'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { CHANNEL_OPTIONS } from '@/utils/channels'
+import CatatanChannelSegments from '../CatatanChannelSegments'
+import CatatanDateSelect from '../CatatanDateSelect'
 import { formatRupiah } from '@/utils/formatRupiah'
 import MenuBasket from './MenuBasket'
 
@@ -14,6 +15,8 @@ function Basket({
   onDecrease,
   orderSource,
   onOrderSourceChange,
+  transactionDate,
+  onTransactionDateChange,
   isSubmitting = false,
   onConfirm,
   onReset,
@@ -21,6 +24,8 @@ function Basket({
   titleId,
   className = '',
 }) {
+  const generatedId = useId()
+
   return (
     <aside
       className={cn(
@@ -28,7 +33,9 @@ function Basket({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-border pb-3.5">
+      <div className="shrink-0 border-b border-border pb-3.5">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border lg:hidden" />
+        <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-5 w-5 text-foreground" />
           <h2 id={titleId} className="text-xl font-bold text-foreground">
@@ -36,33 +43,38 @@ function Basket({
           </h2>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1">
           {totalItems > 0 && onReset && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={onReset}
-              className="touch-target relative text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-10 px-2 text-sm font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive sm:px-3"
             >
-              Hapus semua
-            </button>
+              Kosongkan
+            </Button>
           )}
-
           {onClose && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
               aria-label="Tutup pesanan"
-              className="-my-2 -mr-2 grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+              className="-my-2 -mr-2 size-11 rounded-full text-muted-foreground"
             >
-              <X className="h-5 w-5" />
-            </button>
+              <X aria-hidden="true" className="size-5" />
+            </Button>
           )}
+        </div>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 short:flex-none short:overflow-visible">
         {items.length === 0 ? (
-          <EmptyState message="Belum ada pesanan. Klik menu untuk menambahkan." />
+          <p className="px-2 py-8 text-center text-sm leading-relaxed text-muted-foreground">
+            Pilih menu dari daftar untuk mulai menyusun pesanan.
+          </p>
         ) : (
           <div className="divide-y divide-border">
             {items.map((item) => (
@@ -79,40 +91,51 @@ function Basket({
         )}
       </div>
 
-      <div className="mt-auto shrink-0 space-y-2.5 border-t border-border pt-3.5 text-base">
+      <div className="mt-auto shrink-0 space-y-3 border-t border-border pt-3.5 text-base">
+        {onTransactionDateChange && (
+          <CatatanDateSelect
+              id={`${generatedId}-transaction-date`}
+              value={transactionDate}
+              onChange={onTransactionDateChange}
+              label="Tanggal pesanan"
+            />
+        )}
+
         {onOrderSourceChange && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Sumber pesanan</span>
-            <DropdownSelect
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-foreground">Sumber pesanan</p>
+            <CatatanChannelSegments
               value={orderSource}
               onChange={onOrderSourceChange}
-              options={CHANNEL_OPTIONS}
-              ariaLabel="Pilih sumber pesanan"
-              className="min-w-36"
+              label="Pilih sumber pesanan"
             />
           </div>
         )}
 
-        <div className="flex items-center justify-between text-muted-foreground">
-          <span>Total item</span>
-          <span className="text-lg font-bold text-foreground">{totalItems} item</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="text-base font-semibold text-foreground">Harga total</span>
-          <span className="text-xl font-extrabold text-foreground">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Total · {totalItems} item
+            </p>
+            {totalItems === 0 && (
+              <p className="mt-1 max-w-52 text-xs leading-relaxed text-muted-foreground">
+                Tambahkan minimal satu menu agar pesanan bisa disimpan.
+              </p>
+            )}
+          </div>
+          <span className="text-xl font-bold text-foreground tabular-nums">
             {formatRupiah(totalPrice)}
           </span>
         </div>
 
-        <button
+        <Button
           type="button"
           disabled={totalItems === 0 || isSubmitting}
           onClick={onConfirm}
-          className="mt-2 w-full rounded-xl bg-primary py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          className="mt-2 h-12 w-full rounded-xl text-base font-semibold"
         >
-          {isSubmitting ? 'Menyimpan...' : 'Konfirmasi Pesanan'}
-        </button>
+          {isSubmitting ? 'Menyimpan...' : 'Simpan pesanan'}
+        </Button>
       </div>
     </aside>
   )

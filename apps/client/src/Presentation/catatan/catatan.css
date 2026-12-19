@@ -1,0 +1,32 @@
+.catatan-audit-theme {
+  --background: #f5f3ef;
+  --foreground: #1f1e1d;
+  --card: #ffffff;
+  --card-foreground: #1f1e1d;
+  --popover: #ffffff;
+  --popover-foreground: #1f1e1d;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #eae6e0;
+  --secondary-foreground: #1f1e1d;
+  --muted: #eae6e0;
+  --muted-foreground: #5b524b;
+  --accent: #eee9e2;
+  --accent-foreground: #1f1e1d;
+  --border: #e4dfd8;
+  --input: #8f8780;
+  --ring: #8f654c;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.catatan-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.catatan-audit-theme [aria-label='Filter kategori menu'] [role='tab'][aria-selected='true'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}

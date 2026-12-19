@@ -1,6 +1,6 @@
 import Menu from './Menu'
 
-function MenuItems({ items = [], quantities = {}, onAdd }) {
+function MenuItems({ items = [], quantities = {}, onAdd, onIncrease, onDecrease }) {
   if (items.length === 0) {
     return (
       <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center">
@@ -23,6 +23,8 @@ function MenuItems({ items = [], quantities = {}, onAdd }) {
             showImage={hasAnyImage}
             quantity={quantities[item.id]}
             onAdd={() => onAdd?.(item.id)}
+            onIncrease={() => onIncrease?.(item.id)}
+            onDecrease={() => onDecrease?.(item.id)}
           />
         ))}
       </div>

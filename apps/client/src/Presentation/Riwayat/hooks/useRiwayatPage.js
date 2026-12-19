@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAlert } from '@/hooks/useAlert'
 import { useRiwayat } from './useRiwayat'
 
@@ -6,6 +6,8 @@ export function useRiwayatPage() {
   const { alert, showSuccess, showError, clearAlert } = useAlert()
   const [editingTx, setEditingTx] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [queuedDelete, setQueuedDelete] = useState(null)
+  const undoTimerRef = useRef(null)
   const riwayat = useRiwayat()
 
   const handleOpenEdit = (row) => {
@@ -33,7 +35,7 @@ export function useRiwayatPage() {
     showSuccess('Pengeluaran berhasil diperbarui')
   }
 
-  const handleConfirmDelete = async (tx) => {
+  const commitDelete = async (tx) => {
     const isIncome = tx.tipe === 'pemasukan'
     const result = isIncome
       ? await riwayat.deleteIncomeNota(tx.transaksiId)
@@ -49,17 +51,40 @@ export function useRiwayatPage() {
     showSuccess(isIncome ? 'Nota berhasil dihapus' : 'Pengeluaran berhasil dihapus')
   }
 
+  const handleConfirmDelete = (tx) => {
+    setPendingDelete(null)
+    setEditingTx(null)
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current)
+      if (queuedDelete) void commitDelete(queuedDelete)
+    }
+    setQueuedDelete(tx)
+    undoTimerRef.current = setTimeout(() => {
+      undoTimerRef.current = null
+      void commitDelete(tx).finally(() => setQueuedDelete(null))
+    }, 5000)
+  }
+
+  const undoDelete = () => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
+    undoTimerRef.current = null
+    setQueuedDelete(null)
+    showSuccess('Penghapusan dibatalkan')
+  }
+
   return {
     ...riwayat,
     alert,
     clearAlert,
     editingTx,
     pendingDelete,
+    queuedDelete,
     setPendingDelete,
     closeEdit: () => setEditingTx(null),
     handleOpenEdit,
     handleSaveIncome,
     handleSaveExpense,
     handleConfirmDelete,
+    undoDelete,
   }
 }

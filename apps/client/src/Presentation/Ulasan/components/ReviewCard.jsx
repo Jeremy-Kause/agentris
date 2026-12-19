@@ -1,121 +1,103 @@
-import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Clock, ShoppingBag, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatMediumDate } from '@/utils/date'
-import { getInitials } from '@/utils/user'
-import StarRating from './StarRating'
+import { formatShortDate } from '@/utils/date'
+import {
+  LONG_REVIEW_CHAR_THRESHOLD,
+  PLATFORM_ICONS,
+} from '../utils/ulasanConfig'
 
-const SENTIMENT_BADGE = {
+const SENTIMENT_META = {
   positif: {
     label: 'Positif',
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    colorClass: 'text-[var(--ulasan-pos)]',
+    Icon: ThumbsUp,
   },
   negatif: {
     label: 'Negatif',
-    className: 'border-rose-200 bg-rose-50 text-rose-600',
+    colorClass: 'text-[var(--ulasan-neg)]',
+    Icon: ThumbsDown,
   },
-  netral: {
-    label: 'Netral',
-    className: 'border-border bg-secondary text-foreground',
+  none: {
+    label: 'Belum dianalisis',
+    colorClass: 'text-[var(--ulasan-none)]',
+    Icon: Clock,
   },
-}
-
-const PENDING_BADGE = {
-  label: 'Belum dianalisis',
-  className: 'border-border bg-background text-muted-foreground',
 }
 
 function ReviewCard({ review, canDelete = false, onRequestDelete }) {
-  const {
-    namaPelanggan,
-    sumberLabel,
-    rating,
-    isiUlasan,
-    sentimen,
-    confidence,
-    tanggal,
-  } = review
+  const [expanded, setExpanded] = useState(false)
+  const { sumber, sumberLabel, isiUlasan = '', sentimen, tanggal } = review
 
-  const displayName = namaPelanggan?.trim() || `Pengulas ${sumberLabel}`
-  const badge = SENTIMENT_BADGE[sentimen] ?? PENDING_BADGE
-  const isNegative = sentimen === 'negatif'
-  const hasRating = typeof rating === 'number' && rating >= 1 && rating <= 5
-  const confidencePct =
-    typeof confidence === 'number' ? Math.round(confidence * 100) : null
+  const sentimentKey =
+    sentimen === 'positif' || sentimen === 'negatif' ? sentimen : 'none'
+  const meta = SENTIMENT_META[sentimentKey]
+  const SentimentIcon = meta.Icon
+  const PlatformIcon = PLATFORM_ICONS[sumber] ?? ShoppingBag
+
+  const dateLabel = formatShortDate(tanggal)
+  const isLong = isiUlasan.length > LONG_REVIEW_CHAR_THRESHOLD
+  const ariaLabel = `Ulasan ${meta.label.toLowerCase()}, ${sumberLabel}, ${dateLabel}`
 
   return (
     <article
-      className={cn(
-        'rounded-2xl border border-border bg-card p-4 shadow-xs sm:py-5 transition-colors hover:border-foreground/20 sm:px-6',
-        isNegative && 'border-l-[3px] border-l-rose-500',
-      )}
+      aria-label={ariaLabel}
+      className="flex flex-col gap-2 rounded-[14px] border border-border bg-card py-2.5 pr-1 pl-4 sm:gap-3 sm:rounded-2xl sm:py-4 sm:pr-2 sm:pb-[18px] sm:pl-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span
-            aria-hidden="true"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-foreground select-none"
-          >
-            {getInitials(displayName)}
-          </span>
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <span
+          className={cn(
+            'inline-flex h-8 shrink-0 items-center gap-1.5 text-[15px] font-bold whitespace-nowrap sm:gap-2',
+            meta.colorClass,
+          )}
+        >
+          <SentimentIcon aria-hidden="true" className="size-[18px] shrink-0 stroke-[2.4]" />
+          <span>{meta.label}</span>
+        </span>
 
-          <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-foreground">
-              {displayName}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {formatMediumDate(tanggal)} · {sumberLabel}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 max-sm:flex-1 max-sm:justify-between">
-          <span
-            title={
-              confidencePct !== null
-                ? `Keyakinan klasifikasi sentimen AI: ${confidencePct}%`
-                : undefined
-            }
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums',
-              badge.className,
-            )}
-          >
-            <span>{badge.label}</span>
-            {confidencePct !== null && <span>{confidencePct}%</span>}
+        <div className="flex min-w-0 items-center gap-0.5">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground sm:text-[13.5px]">
+            <PlatformIcon
+              aria-hidden="true"
+              className="hidden size-[15px] shrink-0 stroke-[2] sm:block"
+            />
+            <span className="truncate whitespace-nowrap">
+              {sumberLabel} · {dateLabel}
+            </span>
           </span>
 
           {canDelete && (
             <button
               type="button"
               onClick={() => onRequestDelete?.(review)}
-              aria-label={`Hapus ulasan dari ${displayName}`}
-              title="Hapus ulasan"
-              className="grid h-9 w-9 place-items-center pointer-coarse:h-11 pointer-coarse:w-11 rounded-xl text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+              aria-label="Hapus ulasan"
+              className="-my-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-[var(--ulasan-neg-soft)] hover:text-[var(--ulasan-neg)] sm:my-0"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 aria-hidden="true" className="size-[18px] stroke-[2.2]" />
             </button>
           )}
         </div>
       </div>
 
-      <div className="mt-3.5 flex items-center gap-2">
-        {hasRating ? (
-          <>
-            <StarRating value={rating} size="sm" />
-            <span className="text-sm font-medium text-muted-foreground tabular-nums">
-              {rating}/5
-            </span>
-          </>
-        ) : (
-          <span className="text-sm font-medium text-muted-foreground">
-            Tanpa rating
-          </span>
+      <p
+        className={cn(
+          'max-w-[820px] pr-3 text-[15px] leading-[23px] text-foreground sm:pr-4 sm:text-base sm:leading-[26px]',
+          isLong && !expanded && 'line-clamp-4',
         )}
-      </div>
-
-      <p className="mt-2.5 text-base leading-relaxed text-foreground">
+      >
         {isiUlasan}
       </p>
+
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          className="-mt-1 h-9 cursor-pointer self-start px-1 text-[14.5px] font-bold text-primary underline underline-offset-2"
+        >
+          {expanded ? 'Lebih sedikit' : 'Selengkapnya'}
+        </button>
+      )}
     </article>
   )
 }

@@ -1,13 +1,3 @@
-// Pilihan cepat nama item di form pengeluaran (teks UI, bukan data transaksi).
-export const EXPENSE_QUICK_ITEMS = [
-  'Beras',
-  'Ayam',
-  'Telur',
-  'Sayuran',
-  'Minyak goreng',
-  'Kemasan',
-]
-
 // Contoh kalimat untuk mencatat lewat chat.
 export const CHAT_EXAMPLES = {
   pemasukan: 'Terjual 3 soto ayam & 2 teh es',

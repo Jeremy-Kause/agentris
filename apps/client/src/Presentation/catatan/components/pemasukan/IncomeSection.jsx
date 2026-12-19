@@ -1,19 +1,22 @@
 import { useId, useMemo, useState } from 'react'
-import DateInput from '@/components/common/DateInput'
+import { Link } from 'react-router-dom'
 import EmptyState from '@/components/common/EmptyState'
 import FilterChips from '@/components/common/FilterChips'
 import Modal from '@/components/common/Modal'
 import Search from '@/components/common/Search'
-import { useBasket } from '@/Presentation/Catatan/hooks/useBasket'
+import { useAuth } from '@/hooks/useAuth'
+import { useBasket } from '@/Presentation/catatan/hooks/useBasket'
 import { useMenus } from '@/hooks/useMenus'
 import { DEFAULT_CHANNEL } from '@/utils/channels'
 import { getTodayLocalDate } from '@/utils/date'
+import { formatRupiah } from '@/utils/formatRupiah'
 import Basket from './Basket'
 import BasketBar from './BasketBar'
 import MenuItems from './MenuItems'
 
-function IncomeSection({ onSubmit, onInteract }) {
+function IncomeSection({ onSubmit, onInteract, onNotice }) {
   const { activeMenus, loading, error } = useMenus()
+  const { user } = useAuth()
 
   const categories = useMemo(
     () => [
@@ -69,34 +72,76 @@ function IncomeSection({ onSubmit, onInteract }) {
 
   const handleConfirmOrder = async () => {
     if (basket.items.length === 0 || !transactionDate) {
-      onSubmit?.({ ok: false })
+      onNotice?.({
+        type: 'error',
+        message: !transactionDate
+          ? 'Pilih tanggal transaksi sebelum menyimpan.'
+          : 'Tambahkan menu ke pesanan sebelum menyimpan.',
+      })
       return
     }
 
     setIsSubmitting(true)
-    const saved = await onSubmit?.({
-      ok: true,
-      data: {
+    const snapshot = {
+      quantities: basket.quantities,
+      orderSource,
+      transactionDate,
+    }
+
+    try {
+      const saved = await onSubmit?.({
         tanggal: transactionDate,
         sumberPesanan: orderSource,
         items: basket.items.map((item) => ({
           menuId: item.id,
           quantity: item.quantity,
         })),
-      },
-    })
-    setIsSubmitting(false)
+      })
 
-    if (saved) {
-      basket.reset()
-      setOrderSource(DEFAULT_CHANNEL)
-      setIsBasketOpen(false)
+      if (saved?.ok) {
+        basket.reset()
+        setOrderSource(DEFAULT_CHANNEL)
+        setIsBasketOpen(false)
+        onNotice?.({
+          type: 'success',
+          message: `Pesanan ${formatRupiah(basket.totalPrice)} tersimpan.`,
+          actions: [
+            ...(saved.undo
+              ? [{
+                  label: 'Urungkan',
+                  onClick: async () => {
+                    const result = await saved.undo()
+                    if (result?.ok !== false) {
+                      basket.restore(snapshot.quantities)
+                      setOrderSource(snapshot.orderSource)
+                      setTransactionDate(snapshot.transactionDate)
+                    }
+                  },
+                }]
+              : []),
+            { label: 'Lihat di Riwayat', to: '/riwayat' },
+          ],
+        })
+      }
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
   const handleReset = () => {
+    const previousQuantities = basket.quantities
     basket.reset()
     setIsBasketOpen(false)
+    onNotice?.({
+      type: 'success',
+      message: 'Pesanan dikosongkan.',
+      actions: [
+        {
+          label: 'Urungkan',
+          onClick: () => basket.restore(previousQuantities),
+        },
+      ],
+    })
   }
 
   const basketProps = {
@@ -107,6 +152,8 @@ function IncomeSection({ onSubmit, onInteract }) {
     onDecrease: handleDecrease,
     orderSource,
     onOrderSourceChange: setOrderSource,
+    transactionDate,
+    onTransactionDateChange: setTransactionDate,
     isSubmitting,
     onConfirm: handleConfirmOrder,
     onReset: handleReset,
@@ -116,13 +163,14 @@ function IncomeSection({ onSubmit, onInteract }) {
     <div className="grid flex-1 min-h-0 grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="flex min-h-0 flex-col lg:col-span-2">
         <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <DateInput
-            id="transaction-date"
-            value={transactionDate}
-            onChange={setTransactionDate}
-            className="w-full sm:w-auto"
+          <Search
+            value={searchQuery}
+            onChange={(value) => {
+              onInteract?.()
+              setSearchQuery(value)
+            }}
+            className="[&_input]:border-[#8F8780] [&_input]:placeholder:text-[#7A6F66]"
           />
-          <Search value={searchQuery} onChange={setSearchQuery} />
         </div>
 
         <FilterChips
@@ -133,24 +181,39 @@ function IncomeSection({ onSubmit, onInteract }) {
           value={effectiveCategory}
           onChange={setActiveCategory}
           ariaLabel="Filter kategori menu"
-          className="mb-4 shrink-0 max-sm:-mx-4 max-sm:px-4"
+          className="mb-4 shrink-0 max-sm:-mx-4 max-sm:px-4 [&_[role=tab]]:border-[#8F8780]"
         />
 
         <div className="flex-1 min-h-0">
-          {error || loading || filteredMenus.length === 0 ? (
+          {error || loading ? (
             <EmptyState
-              message={
-                error ||
-                (loading
-                  ? 'Memuat daftar menu...'
-                  : 'Belum ada menu aktif. Tambahkan lewat halaman Kelola Menu.')
-              }
+              message={error || 'Memuat daftar menu...'}
             />
+          ) : activeMenus.length === 0 ? (
+            <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center">
+              <p className="max-w-md text-base text-muted-foreground">
+                Belum ada menu aktif untuk dicatat.
+              </p>
+              {user?.role === 'owner' ? (
+                <Link
+                  to="/menu"
+                  className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Kelola menu
+                </Link>
+              ) : (
+                <p className="mt-2 text-sm font-medium text-foreground">
+                  Minta pemilik menambahkan menu.
+                </p>
+              )}
+            </div>
           ) : (
             <MenuItems
               items={filteredMenus}
               quantities={basket.quantities}
               onAdd={handleIncrease}
+              onIncrease={handleIncrease}
+              onDecrease={handleDecrease}
             />
           )}
         </div>

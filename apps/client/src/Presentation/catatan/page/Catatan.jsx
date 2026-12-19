@@ -1,58 +1,82 @@
-import IncomeSection from '@/Presentation/Catatan/components/pemasukan/IncomeSection'
-import ExpenseForm from '@/Presentation/Catatan/components/pengeluaran/ExpenseForm'
-import ChatPromptButton from '@/Presentation/ChatBot/components/ChatPromptButton'
+import IncomeSection from '@/Presentation/catatan/components/pemasukan/IncomeSection'
+import ExpenseForm from '@/Presentation/catatan/components/pengeluaran/ExpenseForm'
 import PageHeader from '@/components/common/PageHeader'
-import PillBar from '@/components/common/PillBar'
-import Toast from '@/components/common/Toast'
 import PageLayout from '@/components/layout/PageLayout'
+import CatatanModeTabs from '../components/CatatanModeTabs'
+import CatatanDateSelect from '../components/CatatanDateSelect'
+import CatatanNotice from '../components/CatatanNotice'
 import { useCatatanPage } from '../hooks/useCatatanPage'
-import { CATATAN_TABS, CHAT_HINTS } from '../utils/catatanConfig'
+import '../catatan.css'
 
 function Catatan() {
   const {
     activeTab,
+    expenseDate,
+    setExpenseDate,
     handleTabChange,
-    alert,
-    clearAlert,
+    notice,
+    showNotice,
+    clearNotice,
     handleConfirmOrder,
     handleAddExpense,
   } = useCatatanPage()
 
   return (
-    <PageLayout
-      fullHeight
-      overlay={<Toast alert={alert} onClose={clearAlert} />}
-      // Di desktop kotak catat selalu terlihat, jadi tombol chat tidak perlu menutupi tombol konfirmasi.
-      chatButtonClassName="lg:hidden"
-    >
-      <PageHeader
-        title="Catatan"
-        actions={
-          <PillBar
-            items={CATATAN_TABS}
-            activeValue={activeTab}
-            onChange={handleTabChange}
-            ariaLabel="Jenis catatan"
-          />
-        }
+    <div className="catatan-audit-theme">
+      <PageLayout
+        fullHeight
+        overlay={<CatatanNotice notice={notice} onClose={clearNotice} />}
+        // Audit menampilkan tombol chat mengambang pada desktop, tanpa menutup ringkasan pesanan di mobile.
+        chatButtonClassName="hidden lg:flex"
       >
-        <ChatPromptButton>
-          <span className="font-semibold text-foreground">Catat lewat chat:</span>{' '}
-          {CHAT_HINTS[activeTab]}
-        </ChatPromptButton>
-      </PageHeader>
+        <PageHeader
+          title="Catatan"
+          titleClassName="font-brand"
+          actions={(
+            <div className="flex items-center gap-2">
+              {activeTab === 'pengeluaran' && (
+                <CatatanDateSelect
+                  id="expense-date-compact"
+                  value={expenseDate}
+                  onChange={(value) => {
+                    clearNotice()
+                    setExpenseDate(value)
+                  }}
+                  error={!expenseDate ? 'Pilih tanggal pengeluaran.' : ''}
+                  variant="compact"
+                  className="sm:hidden"
+                />
+              )}
+              <div className="hidden sm:block">
+                <CatatanModeTabs value={activeTab} onChange={handleTabChange} />
+              </div>
+            </div>
+          )}
+        >
+          <div className="sm:hidden">
+            <CatatanModeTabs value={activeTab} onChange={handleTabChange} />
+          </div>
+        </PageHeader>
 
-      {activeTab === 'pemasukan' ? (
-        <IncomeSection
-          onSubmit={handleConfirmOrder}
-          onInteract={clearAlert}
-        />
-      ) : (
-        <div className="flex-1 min-h-0">
-          <ExpenseForm onSubmit={handleAddExpense} />
-        </div>
-      )}
-    </PageLayout>
+        {activeTab === 'pemasukan' ? (
+          <IncomeSection
+            onSubmit={handleConfirmOrder}
+            onInteract={clearNotice}
+            onNotice={showNotice}
+          />
+        ) : (
+          <div className="flex-1 min-h-0">
+            <ExpenseForm
+              onSubmit={handleAddExpense}
+              onInteract={clearNotice}
+              onNotice={showNotice}
+              tanggal={expenseDate}
+              onTanggalChange={setExpenseDate}
+            />
+          </div>
+        )}
+      </PageLayout>
+    </div>
   )
 }
 

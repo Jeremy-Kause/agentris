@@ -9,14 +9,14 @@ components, hooks, and utilities stay in the client root directories.
 | Page | Page file | Local components | Local hooks | Local utils / styles |
 | --- | --- | --- | --- | --- |
 | Akun | `Akun/page/Akun.jsx` | `AccountList`, `StaffFormModal` | `useAkunPage`, `useUserAccounts` | - |
-| Catatan | `Catatan/page/Catatan.jsx` | `Basket`, `BasketBar`, `IncomeSection`, `Menu`, `MenuBasket`, `MenuItems`, `ExpenseForm`, `ExpenseFormFooter`, `ExpenseFormHeader`, `ExpenseItemRow` | `useCatatanPage`, `useBasket`, `useExpenseForm` | `catatanConfig.js` |
+| Catatan | `catatan/page/Catatan.jsx` | `Basket`, `BasketBar`, `CatatanChannelSegments`, `CatatanDateSelect`, `CatatanModeTabs`, `CatatanNotice`, `IncomeSection`, `Menu`, `MenuBasket`, `MenuItems`, `ExpenseForm`, `ExpenseFormFooter`, `ExpenseFormHeader`, `ExpenseItemRow`, `ExpenseSummaryPanel`, `QuickItemChips` | `useCatatanPage`, `useBasket`, `useExpenseForm` | `catatan.css`, `catatanConfig.js`, `expensePrice.js`, `expenseValidation.js` |
 | Dashboard | `Dashboard/page/Dashboard.jsx` | `RecentTransactions`, `RevenueAreaChart`, `RevenueBarChart`, `RevenueChart`, `ReviewSentiment`, `Terlaris`, `TerlarisItem`, `TerlarisList` | `useDashboard` | `dashboardChart.js` |
 | Login | `Authentication/page/Login.jsx` | - | `useLoginForm` | - |
 | Menu | `Menus/page/Menu.jsx` | `DeleteMenuDialog`, `MenuAvailabilitySwitch`, `MenuCategoryFilters`, `MenuDialog`, `MenuFormModal`, `MenuNotice`, `MenuStatusFilter`, `MenuTable` | `useMenuPage`, `useMenuManagement` | `styles/MenuPage.css` |
 | Not Found | `NotFound/page/NotFound.jsx` | - | - | - |
 | ChatBot (app-wide feature) | - | `AssistantText`, `BubbleChat`, `ChatBot`, `ChatConfirmation`, `ChatDraftForm`, `ChatHistoryStatus`, `ChatInput`, `ChatManualLink`, `ChatMessageList`, `ChatPromptButton`, `ChatQuickEntry`, `ChatSuggestions`, `ChatToggleButton`, `ChatWelcome`, `ChatWindow`, `DraftExpenseRow`, `DraftIncomeRow` | `useChatBot`, `useChatDraft` | `chatDraft.js` |
 | Panduan | `Panduan/page/Panduan.jsx` | `GuideExamples`, `GuideSection` | `usePanduanPage` | `guideContent.js`, `panduanPageConfig.js` |
-| Riwayat | `Riwayat/page/Riwayat.jsx` | `DeleteTransactionDialog`, `EditTransactionModal`, `Transaksi` | `useRiwayatPage`, `useRiwayat` | - |
+| Riwayat | `Riwayat/page/Riwayat.jsx` | `DeleteTransactionDialog`, `EditTransactionModal`, `RiwayatBalance`, `RiwayatChannelSegments`, `RiwayatDateSelect`, `RiwayatFilterSheet`, `TransactionDetailSheet`, `TransactionHistory`, `TransactionHistoryRow`, `TransactionUndoToast` | `useRiwayatPage`, `useRiwayat` | `moneyInput.js`, `periodLabel.js`, `transactionHistory.js`, `riwayat.css` |
 | Ulasan | `Ulasan/page/Ulasan.jsx` | `AddReviewModal`, `DeleteReviewDialog`, `RatingSummary`, `ReviewCard`, `ReviewList`, `ReviewStats`, `StarRating` | `useUlasanPage`, `useUlasan` | `ulasanConfig.js` |
 
 ## Shared dependencies by page
@@ -24,9 +24,9 @@ components, hooks, and utilities stay in the client root directories.
 - **Akun:** global `PageHeader`, `Toast`, `PageLayout`, auth form controls,
   `Alert`, and `EmptyState`; `useAlert`, `useAuth`, `useRemoteData`;
   `authValidation`, `fieldA11y`, and `user`.
-- **Catatan:** global `PageHeader`, `PillBar`, `Toast`, `PageLayout`; ChatBot's
-  `ChatPromptButton`; `useAlert`, `useMenus`, `useRemoteData`; `channels`,
-  `constants`, `date`, `formatRupiah`, and `handleInputChange`.
+- **Catatan:** global `Button`, `FilterChips`, `Input`, `Modal`, `PageHeader`,
+  `PageLayout`, and `Search`; ChatBot via `PageLayout`; `useAuth`, `useMenus`,
+  `useRemoteData`; `channels`, `date`, `formatRupiah`, and `transactionEvents`.
 - **Dashboard:** global `Alert`, `Balance`, `DateRangeFilter`, `DropdownSelect`,
   `PageHeader`, `PageLayout`, `Panel`, `EmptyState`, chart UI, `TransaksiList`,
   and ChatBot's `ChatQuickEntry`; `useAuth`, `useCatatanData`, `useUlasanData`;
@@ -38,11 +38,10 @@ components, hooks, and utilities stay in the client root directories.
 - **Panduan:** global `PageHeader`, `PageLayout`, and `Emphasis`; `useAuth`,
   `useChat`; `constants`. Its guide content is local; onboarding steps stay in
   shared `utils/panduan.js`.
-- **Riwayat:** global `Balance`, `DateRangeFilter`, `DropdownSelect`,
-  `PageHeader`, `Toast`, `PageLayout`, auth controls, common filters, `Panel`,
-  `Search`, and `TransaksiList`; `useAlert`, `useCatatanData`, `useMenus`,
-  `useRemoteData`; `channels`, `date`, `formatRupiah`, `periodFilter`, and
-  `transactionStats`.
+- **Riwayat:** global `Button`, `DropdownSelect`, `FormField`,
+  `Input`, `Modal`, `PageHeader`, `TextInput`, `Toast`, and `PageLayout`;
+  `useAlert`, `useCatatanData`, `useMenus`, `useRemoteData`;
+  `channels`, `date`, `formatRupiah`, `periodFilter`, and `transactionStats`.
 - **Ulasan:** global `DateRangeFilter`, `DropdownSelect`, `PageHeader`, `Toast`,
   `PageLayout`, auth fields, `DateInput`, `Modal`, `EmptyState`, and `Search`;
   `useAlert`, `useAuth`, `useUlasanData`, `useRemoteData`; `date`,
@@ -54,8 +53,8 @@ components, hooks, and utilities stay in the client root directories.
 - `src/components`: library wrappers and shared auth, common, layout, UI, and
   onboarding components. `PageLayout` mounts the ChatBot module as an app-wide
   feature.
-- `src/components/transactions`: `TransaksiList` and `TransaksiItem`, shared by
-  Dashboard and Riwayat.
+- `src/components/transactions`: `TransaksiList` and `TransaksiItem`, used by
+  Dashboard. Riwayat owns its grouped `TransactionHistory` list.
 - `src/hooks`: `useAlert`, `useAuth`, `useCatatanData`, `useChat`, `useMenus`,
   `useOnboarding`, `useRemoteData`, and `useUlasanData`.
 - `src/utils`: shared validation, formatting, date, channel, filter, guide,

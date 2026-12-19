@@ -23,6 +23,7 @@ export function useBasket(menus = []) {
   }
 
   const reset = () => setQuantities({})
+  const restore = (snapshot) => setQuantities(snapshot ?? {})
 
   const items = menus
     .filter((item) => (quantities[item.id] ?? 0) > 0)
@@ -42,5 +43,6 @@ export function useBasket(menus = []) {
     increase,
     decrease,
     reset,
+    restore,
   }
 }

@@ -1,4 +1,5 @@
 import Modal from '@/components/common/Modal'
+import { formatFullDate } from '@/utils/date'
 import { formatRupiah } from '@/utils/formatRupiah'
 
 function DeleteTransactionDialog({ transaction, onCancel, onConfirm }) {
@@ -23,7 +24,7 @@ function DeleteTransactionDialog({ transaction, onCancel, onConfirm }) {
 
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Transaksi tanggal{' '}
-        <strong className="text-foreground">{transaction.tanggal}</strong>{' '}
+        <strong className="text-foreground">{formatFullDate(transaction.tanggal)}</strong>{' '}
         senilai{' '}
         <strong className="text-foreground tabular-nums">
           {formatRupiah(total)}

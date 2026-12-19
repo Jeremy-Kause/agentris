@@ -76,13 +76,12 @@ function buildNotaEntries(transactions = []) {
 }
 
 export function useRiwayat() {
-  const [period, setPeriod] = useState('bulan')
+  const [period, setPeriod] = useState('minggu')
   const [typeFilter, setTypeFilter] = useState('semua')
   const [channelFilter, setChannelFilter] = useState('semua')
-  const [viewMode, setViewMode] = useState('nota')
   const [searchQuery, setSearchQuery] = useState('')
-  const [startDate, setStartDate] = useState(() => resolvePeriodBounds('bulan').start)
-  const [endDate, setEndDate] = useState(() => resolvePeriodBounds('bulan').end)
+  const [startDate, setStartDate] = useState(() => resolvePeriodBounds('minggu').start)
+  const [endDate, setEndDate] = useState(() => resolvePeriodBounds('minggu').end)
 
   const {
     transactions: periodTransactions,
@@ -91,11 +90,6 @@ export function useRiwayat() {
     reload,
   } = useCatatanData({ period, startDate, endDate })
   const allTransactions = periodTransactions
-
-  const balance = useMemo(
-    () => computeBalance(periodTransactions),
-    [periodTransactions],
-  )
 
   const typeFiltered = useMemo(
     () =>
@@ -106,29 +100,6 @@ export function useRiwayat() {
       ),
     [periodTransactions, typeFilter, channelFilter],
   )
-
-  const filteredItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    const matched = query
-      ? typeFiltered.filter((row) => {
-          const item = (row.namaItem || '').toLowerCase()
-          const nota = (row.transaksiId || row.id || '').toLowerCase()
-          const channel = (
-            (row.tipe === 'pengeluaran' ? row.kategori : row.sumberPesanan) ||
-            ''
-          ).toLowerCase()
-          const note = (row.keterangan || '').toLowerCase()
-          return (
-            item.includes(query) ||
-            nota.includes(query) ||
-            channel.includes(query) ||
-            note.includes(query)
-          )
-        })
-      : typeFiltered
-
-    return [...matched].sort(sortByDateDesc)
-  }, [typeFiltered, searchQuery])
 
   const groupedNotas = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -154,7 +125,8 @@ export function useRiwayat() {
     })
   }, [typeFiltered, searchQuery])
 
-  const transactions = viewMode === 'nota' ? groupedNotas : filteredItems
+  const transactions = groupedNotas
+  const balance = useMemo(() => computeBalance(transactions), [transactions])
 
   // Ambil seluruh item satu nota dari data penuh (bukan hasil filter) saat akan diedit
   const getEditableTransaction = useCallback(
@@ -247,8 +219,6 @@ export function useRiwayat() {
     setTypeFilter,
     channelFilter,
     setChannelFilter,
-    viewMode,
-    setViewMode,
     searchQuery,
     setSearchQuery,
     startDate,
@@ -257,6 +227,7 @@ export function useRiwayat() {
     setEndDate,
     balance,
     transactions,
+    reload,
     getEditableTransaction,
     updateIncomeNota,
     deleteIncomeNota,

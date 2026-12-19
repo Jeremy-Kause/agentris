@@ -1,133 +1,125 @@
-import EmptyState from '@/components/common/EmptyState'
-import { cn } from '@/lib/utils'
-import { getUnlabeledSentimentNote } from '@/utils/reviews'
+import { ThumbsDown, ThumbsUp } from 'lucide-react'
 
-function ReviewStats({
-  summary,
-  loading = false,
-  activeSentiment = 'semua',
-  onToggleSentiment,
-}) {
+function ReviewStats({ summary, loading = false }) {
   const {
     total = 0,
     positif = 0,
     negatif = 0,
+    belumDianalisis = 0,
     positifPct = 0,
     negatifPct = 0,
+    positifWidth = 0,
+    negatifWidth = 0,
+    noneWidth = 0,
   } = summary ?? {}
-  const unlabeledNote = getUnlabeledSentimentNote(summary)
 
-  const sentimentTiles = [
-    {
-      key: 'positif',
-      label: 'Positif',
-      pct: positifPct,
-      count: positif,
-      surfaceClass: 'bg-emerald-50/90 hover:bg-emerald-50',
-      activeRingClass: 'ring-2 ring-emerald-600/40',
-      textClass: 'text-emerald-700',
-    },
-    {
-      key: 'negatif',
-      label: 'Negatif',
-      pct: negatifPct,
-      count: negatif,
-      surfaceClass: 'bg-rose-50/90 hover:bg-rose-50',
-      activeRingClass: 'ring-2 ring-rose-500/40',
-      textClass: 'text-rose-700',
-    },
-  ]
+  if (loading) {
+    return (
+      <section
+        aria-label="Memuat ringkasan sentimen"
+        aria-busy="true"
+        className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:gap-[18px] sm:rounded-2xl sm:px-6 sm:py-5"
+      >
+        <div className="h-3.5 w-32 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" />
+        <div className="grid grid-cols-2 gap-4 sm:gap-6">
+          <div className="h-10 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" />
+          <div className="h-10 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" />
+        </div>
+        <div className="h-2.5 w-full animate-pulse rounded-full bg-secondary motion-reduce:animate-none sm:h-3" />
+      </section>
+    )
+  }
+
+  const barLabel = `Positif ${positif}, negatif ${negatif}${
+    belumDianalisis > 0 ? `, belum dianalisis ${belumDianalisis}` : ''
+  }`
 
   return (
-    <section className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-        <h2 className="text-lg font-bold text-foreground sm:text-xl">
-          Analisis Sentimen AI
-        </h2>
-        <span className="text-xs font-medium text-muted-foreground">
-          Klik kartu untuk filter
+    <section
+      aria-label="Ringkasan sentimen"
+      className="flex flex-col gap-2.5 rounded-[14px] border border-border bg-card px-3.5 py-3 sm:gap-[18px] sm:rounded-2xl sm:px-6 sm:py-5"
+    >
+      <div className="hidden items-baseline justify-between sm:flex">
+        <span className="text-sm font-bold text-secondary-foreground">
+          Sentimen ulasan
+        </span>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {total} ulasan
         </span>
       </div>
 
-      {loading || total === 0 ? (
-        <EmptyState
-          message={
-            loading
-              ? 'Memuat statistik ulasan...'
-              : 'Belum ada statistik ulasan pada periode ini.'
-          }
-          className="mt-4"
-        />
-      ) : (
-        <div className="mt-4 flex flex-1 sm:mt-5 flex-col justify-between gap-4">
-          {unlabeledNote && (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {unlabeledNote}
-            </p>
-          )}
-
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-            {positifPct > 0 && (
-              <div
-                className="h-full bg-emerald-600 transition-all duration-300"
-                style={{ width: `${positifPct}%` }}
-                title={`Positif: ${positifPct}%`}
-              />
-            )}
-            {negatifPct > 0 && (
-              <div
-                className="h-full bg-rose-500 transition-all duration-300"
-                style={{ width: `${negatifPct}%` }}
-                title={`Negatif: ${negatifPct}%`}
-              />
-            )}
+      <div className="grid grid-cols-2 gap-3 sm:gap-6">
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--ulasan-pos-soft)] sm:size-12">
+            <ThumbsUp
+              aria-hidden="true"
+              className="size-[18px] stroke-[2.2] text-[var(--ulasan-pos)] sm:size-6"
+            />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[13px] leading-[18px] text-muted-foreground sm:text-sm">
+              Positif · {positif}
+              <span className="hidden sm:inline"> ulasan</span>
+            </span>
+            <span className="font-brand text-[22px] leading-7 font-extrabold text-[var(--ulasan-pos)] tabular-nums sm:text-[32px] sm:leading-10">
+              {positifPct}%
+            </span>
           </div>
+        </div>
 
-          <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-3.5">
-            {sentimentTiles.map(
-              ({
-                key,
-                label,
-                pct,
-                count,
-                surfaceClass,
-                activeRingClass,
-                textClass,
-              }) => {
-                const isActive = activeSentiment === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onToggleSentiment?.(key)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'flex flex-col justify-center rounded-xl px-4 py-3.5 text-left sm:px-5 sm:py-4 transition-all cursor-pointer',
-                      surfaceClass,
-                      isActive && activeRingClass,
-                    )}
-                  >
-                    <p
-                      className={cn(
-                        'text-sm font-semibold tabular-nums',
-                        textClass,
-                      )}
-                    >
-                      {label} · {count}
-                    </p>
-                    <p
-                      className={cn(
-                        'mt-1.5 text-3xl font-extrabold tracking-tight tabular-nums',
-                        textClass,
-                      )}
-                    >
-                      {pct}%
-                    </p>
-                  </button>
-                )
-              },
-            )}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--ulasan-neg-soft)] sm:size-12">
+            <ThumbsDown
+              aria-hidden="true"
+              className="size-[18px] stroke-[2.2] text-[var(--ulasan-neg)] sm:size-6"
+            />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[13px] leading-[18px] text-muted-foreground sm:text-sm">
+              Negatif · {negatif}
+              <span className="hidden sm:inline"> ulasan</span>
+            </span>
+            <span className="font-brand text-[22px] leading-7 font-extrabold text-[var(--ulasan-neg)] tabular-nums sm:text-[32px] sm:leading-10">
+              {negatifPct}%
+            </span>
           </div>
+        </div>
+      </div>
+
+      <div
+        role="img"
+        aria-label={barLabel}
+        className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary sm:h-3"
+      >
+        {positifWidth > 0 && (
+          <div
+            className="h-full bg-[var(--ulasan-pos)] transition-[width] duration-300"
+            style={{ width: `${positifWidth}%` }}
+          />
+        )}
+        {negatifWidth > 0 && (
+          <div
+            className="h-full bg-[var(--ulasan-neg)] transition-[width] duration-300"
+            style={{ width: `${negatifWidth}%` }}
+          />
+        )}
+        {noneWidth > 0 && (
+          <div
+            className="h-full bg-[var(--ulasan-none-bar)] transition-[width] duration-300"
+            style={{ width: `${noneWidth}%` }}
+          />
+        )}
+      </div>
+
+      {belumDianalisis > 0 && (
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground sm:-mt-1.5 sm:text-[13.5px]">
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full bg-[var(--ulasan-none-bar)]"
+          />
+          <span className="tabular-nums">
+            {belumDianalisis} ulasan belum dianalisis AI
+          </span>
         </div>
       )}
     </section>

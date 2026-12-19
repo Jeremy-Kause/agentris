@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { DEFAULT_CHANNEL } from '@/utils/channels'
 import { getTodayLocalDate } from '@/utils/date'
+import { parsePriceInput } from '../utils/expensePrice'
+import { validateExpenseForm } from '../utils/expenseValidation'
 
 function createEmptyRow() {
   return {
@@ -10,8 +12,10 @@ function createEmptyRow() {
   }
 }
 
-export function useExpenseForm() {
-  const [tanggal, setTanggal] = useState(getTodayLocalDate)
+export function useExpenseForm({ tanggal: controlledDate, onTanggalChange } = {}) {
+  const [internalTanggal, setInternalTanggal] = useState(getTodayLocalDate)
+  const tanggal = controlledDate ?? internalTanggal
+  const setTanggal = onTanggalChange ?? setInternalTanggal
   const [kategori, setKategori] = useState(DEFAULT_CHANNEL)
   const [rows, setRows] = useState(() => [createEmptyRow()])
 
@@ -33,8 +37,12 @@ export function useExpenseForm() {
   }
 
   const clearItems = () => {
+    const previousRows = rows
     setRows([createEmptyRow()])
+    return previousRows
   }
+
+  const restoreRows = (previousRows) => setRows(previousRows)
 
   const resetForm = () => {
     setRows([createEmptyRow()])
@@ -55,7 +63,7 @@ export function useExpenseForm() {
 
   const filledItemCount = rows.filter((row) => row.item.trim() !== '').length
   const totalBelanja = rows.reduce((sum, row) => {
-    const num = Number(row.harga)
+    const num = parsePriceInput(row.harga)
     return Number.isFinite(num) && num > 0 ? sum + num : sum
   }, 0)
 
@@ -65,39 +73,8 @@ export function useExpenseForm() {
       (row) => row.item.trim() !== '' || String(row.harga).trim() !== '',
     )
 
-  const validateAndBuildPayload = () => {
-    const nonEmptyRows = rows.filter(
-      (row) => row.item.trim() !== '' || String(row.harga).trim() !== '',
-    )
-
-    const hasInvalidRow = nonEmptyRows.some((row) => {
-      const numericPrice = Number(row.harga)
-      return (
-        row.item.trim() === '' ||
-        !Number.isFinite(numericPrice) ||
-        numericPrice <= 0
-      )
-    })
-
-    if (!tanggal || nonEmptyRows.length === 0 || hasInvalidRow) {
-      return { ok: false }
-    }
-
-    const items = nonEmptyRows.map((row) => ({
-      item: row.item.trim(),
-      harga: Math.round(Number(row.harga)),
-    }))
-
-    return {
-      ok: true,
-      data: {
-        tanggal,
-        kategori,
-        items,
-        total: items.reduce((sum, row) => sum + row.harga, 0),
-      },
-    }
-  }
+  const validateAndBuildPayload = () =>
+    validateExpenseForm(rows, tanggal, kategori)
 
   return {
     tanggal,
@@ -113,6 +90,7 @@ export function useExpenseForm() {
     removeRow,
     selectQuickItem,
     clearItems,
+    restoreRows,
     resetForm,
     validateAndBuildPayload,
   }

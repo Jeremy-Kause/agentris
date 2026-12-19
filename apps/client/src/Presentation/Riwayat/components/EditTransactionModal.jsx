@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react'
 import { Minus, Plus, Trash2, X } from 'lucide-react'
 import FormField from '@/components/auth/FormField'
 import TextInput from '@/components/auth/TextInput'
-import DateInput from '@/components/common/DateInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
 import Modal from '@/components/common/Modal'
 import { useMenus } from '@/hooks/useMenus'
 import { cn } from '@/lib/utils'
-import { CHANNEL_OPTIONS, normalizeChannel } from '@/utils/channels'
+import { normalizeChannel } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
+import RiwayatChannelSegments from './RiwayatChannelSegments'
+import RiwayatDateSelect from './RiwayatDateSelect'
+import { formatMoneyInput, parseMoneyInput } from '../utils/moneyInput'
 
 function EditTransactionModal({
   transaction,
@@ -38,7 +40,7 @@ function EditTransactionModal({
   )
   const [notaItems, setNotaItems] = useState(() =>
     isIncome
-      ? (transaction?.items ?? []).map((item) => ({ ...item }))
+      ? (transaction?.items ?? []).map((item) => ({ ...item, originalQuantity: item.originalQuantity ?? item.jumlah }))
       : [],
   )
   const [pickedMenuId, setPickedMenuId] = useState('')
@@ -47,7 +49,7 @@ function EditTransactionModal({
   const [namaItem, setNamaItem] = useState(transaction?.namaItem ?? '')
   const [nominal, setNominal] = useState(
     !isIncome && transaction?.totalHarga !== undefined
-      ? String(transaction.totalHarga)
+      ? formatMoneyInput(transaction.totalHarga)
       : '',
   )
   const [keterangan, setKeterangan] = useState(transaction?.keterangan ?? '')
@@ -61,6 +63,10 @@ function EditTransactionModal({
     0,
   )
   const totalNotaQty = notaItems.reduce((sum, item) => sum + item.jumlah, 0)
+  const originalTotal = (transaction.items ?? []).reduce(
+    (sum, item) => sum + item.jumlah * (item.hargaSatuan ?? (item.jumlah ? item.totalHarga / item.jumlah : item.totalHarga)),
+    0,
+  )
 
   const handleUpdateQty = (index, delta) => {
     setNotaItems((prev) =>
@@ -101,6 +107,7 @@ function EditTransactionModal({
           menuId: menu.id,
           namaItem: menu.name,
           jumlah: 1,
+          originalQuantity: 0,
           hargaSatuan: menu.price,
         },
       ]
@@ -138,7 +145,7 @@ function EditTransactionModal({
     if (!namaItem.trim()) {
       nextErrors.namaItem = 'Nama item pengeluaran wajib diisi.'
     }
-    const parsedNominal = Number(nominal)
+    const parsedNominal = parseMoneyInput(nominal)
     if (!nominal || !Number.isFinite(parsedNominal) || parsedNominal < 1) {
       nextErrors.nominal = 'Nominal pengeluaran minimal Rp1.'
     }
@@ -200,10 +207,8 @@ function EditTransactionModal({
       >
         <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5">
           <div>
-            <DateInput
+            <RiwayatDateSelect
               id="edit-tx-date"
-              label="Tanggal transaksi"
-              layout="stacked"
               value={tanggal}
               onChange={(value) => {
                 setTanggal(value)
@@ -217,17 +222,14 @@ function EditTransactionModal({
 
           {isIncome ? (
             <>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-foreground">
+              <div className="space-y-1.5">
+                <span className="text-sm font-semibold text-foreground">
                   Sumber pesanan
                 </span>
-                <DropdownSelect
+                <RiwayatChannelSegments
                   value={sumberPesanan}
                   onChange={setSumberPesanan}
-                  options={CHANNEL_OPTIONS}
-                  ariaLabel="Pilih sumber pesanan"
-                  align="start"
-                  className="w-full"
+                  label="Pilih sumber pesanan"
                 />
               </div>
 
@@ -250,7 +252,7 @@ function EditTransactionModal({
                       <div
                         key={item.id || `${item.namaItem}-${index}`}
                         className={cn(
-                          'flex items-center justify-between gap-x-3 gap-y-2 rounded-xl border p-3.5 max-sm:flex-wrap',
+                          'flex items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-border bg-card p-3.5 max-sm:flex-wrap',
                           isHighlighted
                             ? 'border-foreground/35 bg-secondary/50'
                             : 'border-border bg-background/50',
@@ -269,6 +271,13 @@ function EditTransactionModal({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
+                          <span className="mr-auto text-xs font-semibold text-muted-foreground sm:hidden">
+                            {item.isNew
+                              ? 'Baru'
+                              : item.jumlah !== item.originalQuantity
+                                ? `Semula ${item.originalQuantity}`
+                                : ''}
+                          </span>
                           <button
                             type="button"
                             onClick={() => handleUpdateQty(index, -1)}
@@ -292,6 +301,14 @@ function EditTransactionModal({
                             <Plus className="h-3.5 w-3.5" />
                           </button>
 
+                          <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
+                            {item.isNew
+                              ? 'Baru'
+                              : item.jumlah !== item.originalQuantity
+                                ? `Semula ${item.originalQuantity}`
+                                : ''}
+                          </span>
+
                           <button
                             type="button"
                             onClick={() => handleRemoveNotaItem(index)}
@@ -311,6 +328,10 @@ function EditTransactionModal({
                     )
                   })}
                 </div>
+
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Nota harus memiliki minimal satu item. Untuk menghapus seluruh nota, gunakan tombol Hapus Nota di bawah.
+                </p>
 
                 {menuOptions.length > 0 && (
                   <div className="rounded-xl border border-dashed border-border bg-background/40 p-3">
@@ -338,29 +359,26 @@ function EditTransactionModal({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-xl bg-background px-4 py-3">
-                  <span className="text-sm font-semibold text-muted-foreground">
-                    Total Nota Baru
-                  </span>
-                  <span className="text-xl font-extrabold text-emerald-700 tabular-nums">
-                    {formatRupiah(totalNota)}
-                  </span>
+                <div className="space-y-1 rounded-xl bg-background px-4 py-3">
+                  <span className="text-xs font-semibold text-muted-foreground">Perubahan total nota</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-muted-foreground tabular-nums">{formatRupiah(originalTotal)}</span>
+                    <span aria-hidden="true" className="text-muted-foreground">→</span>
+                    <span className="text-lg font-extrabold text-emerald-700 tabular-nums">{formatRupiah(totalNota)}</span>
+                  </div>
                 </div>
               </div>
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-foreground">
+              <div className="space-y-1.5">
+                <span className="text-sm font-semibold text-foreground">
                   Kategori pengeluaran
                 </span>
-                <DropdownSelect
+                <RiwayatChannelSegments
                   value={kategori}
                   onChange={setKategori}
-                  options={CHANNEL_OPTIONS}
-                  ariaLabel="Pilih kategori pengeluaran"
-                  align="start"
-                  className="w-full"
+                  label="Pilih kanal belanja"
                 />
               </div>
 
@@ -394,18 +412,16 @@ function EditTransactionModal({
                   </span>
                   <input
                     id="edit-expense-price"
-                    type="number"
-                    min="1"
-                    step="100"
+                    type="text"
                     inputMode="numeric"
                     value={nominal}
                     onChange={(event) => {
-                      setNominal(event.target.value)
+                      setNominal(formatMoneyInput(event.target.value))
                       setErrors((prev) => ({ ...prev, nominal: undefined }))
                     }}
-                    placeholder="50000"
+                    placeholder="50.000"
                     aria-invalid={Boolean(errors.nominal)}
-                    className="w-full rounded-xl border border-border bg-card py-3 pr-4 pl-11 text-base text-foreground tabular-nums placeholder:text-muted-foreground/70 focus:border-foreground/50 focus:outline-none aria-invalid:border-destructive"
+                    className="w-full rounded-xl border border-input bg-card py-3 pr-4 pl-11 text-base text-foreground tabular-nums placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none aria-invalid:border-destructive"
                   />
                 </div>
               </FormField>
