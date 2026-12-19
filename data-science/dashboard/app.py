@@ -1,13 +1,16 @@
 """Agentris standalone sales analytics dashboard for Streamlit."""
 from hashlib import sha256
 
-from datetime import date
+from datetime import date, timedelta
+
+import requests
+from api_client import Agentris, LoginRequired
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
-from forecast import day_name_id, load_forecast_model, wib_tomorrow
+from forecast import fit_sales, day_name_id, load_forecast_model, wib_tomorrow
 from sales import DEMO, REQUIRED, filter_sales, read_sales, summarize
 
 st.set_page_config(page_title="Dashboard Streamlit | Agentris Data Science", page_icon="📊", layout="wide")
@@ -48,8 +51,7 @@ def forecast_model():
 CATEGORY_ORDER = ["Soto", "Penyetan", "Nasi Goreng", "Minuman", "Donat"]
 
 
-def render_forecast_tab():
-    model = forecast_model()
+def render_forecast_tab(model):
     tomorrow = wib_tomorrow()
 
     st.markdown("#### Saran persiapan porsi per menu")
@@ -63,8 +65,8 @@ def render_forecast_tab():
         target_date = st.date_input(
             "Pilih tanggal",
             value=tomorrow,
-            min_value=date(2026, 8, 8),
-            max_value=date(2027, 12, 31),
+            min_value=date(2026, 8, 8) if model.sumber_data == "sintetis" else tomorrow,
+            max_value=max(date(2027, 12, 31), tomorrow + timedelta(days=30)),
             format="DD/MM/YYYY",
             key="forecast_target_date",
         )
@@ -317,7 +319,7 @@ def portions(df, field, title):
     )
 
 
-def charts(df, ranking):
+def charts(df, ranking, model):
     daily = df.groupby("tanggal", as_index=False).agg(
         omzet=("subtotal", "sum"), nota=("id_transaksi", "nunique")
     )
@@ -352,7 +354,12 @@ def charts(df, ranking):
         st.caption("Jika jumlah unit sama, omzet yang lebih tinggi didahulukan.")
     forecast_tab, channel, details = st.tabs(["Saran persiapan porsi", "Asal pesanan", "Rincian penjualan"])
     with forecast_tab:
-        render_forecast_tab()
+        if model is None:
+            st.info("Saran porsi tersedia pada simulasi atau melalui API dengan minimal 14 hari penjualan dan menu aktif yang cocok.")
+        else:
+            if model.sumber_data != "sintetis":
+                st.caption("Estimasi dari periode API sebelum filter lokal. Hari tanpa nota di antara tanggal penjualan dianggap nol.")
+            render_forecast_tab(model)
     with channel:
         portions(df, "kanal", "Omzet menurut asal pesanan")
         st.caption("Umum mencakup semua penanda pembeli selain GoFood dan ShopeeFood.")
@@ -378,7 +385,72 @@ def charts(df, ranking):
         }), hide_index=True)
 
 
+def live_report():
+    state = st.session_state
+    if "agentris" not in state:
+        try:
+            base = st.secrets["API_BASE_URL"]
+        except (FileNotFoundError, KeyError):
+            st.info("Atur API_BASE_URL di Streamlit Secrets terlebih dahulu.")
+            return
+        with st.form("login", clear_on_submit=True):
+            email = st.text_input("Email")
+            password = st.text_input("Kata sandi", type="password")
+            if st.form_submit_button("Masuk"):
+                try:
+                    client = Agentris(base)
+                    client.login(email.strip(), password)
+                except (LoginRequired, requests.RequestException, ValueError):
+                    st.error("Gagal masuk. Periksa akun dan koneksi server.")
+                    return
+                state.agentris = client
+                st.rerun()
+        return
+
+    client = state.agentris
+    if st.sidebar.button("Keluar"):
+        try:
+            client.logout()
+        except (LoginRequired, requests.RequestException):
+            st.warning("Sesi lokal ditutup. Logout server tidak terkonfirmasi.")
+        del state.agentris
+        st.rerun()
+    today = wib_tomorrow() - timedelta(days=1)
+    interval = st.sidebar.date_input("Periode API (WIB)", (today - timedelta(days=29), today),
+                                     max_value=today)
+    if len(interval) != 2:
+        st.info("Pilih tanggal akhir.")
+        return
+    st.sidebar.button("Muat ulang data", help="Ambil kembali transaksi pada periode ini.")
+    try:
+        df = client.sales(*interval)
+        if df.empty:
+            st.info("Belum ada penjualan pada periode ini.")
+            return
+        model = None
+        if df.tanggal.nunique() >= 14:
+            try:
+                menus = client.menus()
+                if set(df.jenis_makanan) & set(menus.nama_menu):
+                    model = fit_sales(df, menus, "aplikasi+chat")
+            except (requests.RequestException, ValueError, KeyError, AttributeError, TypeError):
+                st.warning("Saran porsi tidak tersedia. Periksa menu atau koneksi.")
+        show_report(None, df, model)
+    except LoginRequired:
+        del state.agentris
+        st.warning("Sesi berakhir. Silakan masuk kembali.")
+    except requests.RequestException:
+        st.error("Gagal mengambil penjualan. Periksa koneksi dan hak akses.")
+    except ValueError as exc:
+        st.error(str(exc))
+
+
 def main():
+    if "agentris" in st.session_state or st.sidebar.radio(
+        "Sumber data", ["Simulasi / unggahan", "Agentris (login)"]
+    ) == "Agentris (login)":
+        live_report()
+        return
     # Reserve the final position for optional tools, even when a file is invalid.
     report = st.container()
     with st.expander("Unggah atau ganti data penjualan (CSV / Excel)"):
@@ -401,9 +473,13 @@ def month_name(value):
     return f"{MONTHS[value.month - 1]} {value.year}"
 
 
-def show_report(upload):
+def show_report(upload, live=None, model=None):
     try:
-        if upload is None:
+        if live is not None:
+            df = live
+            key, source = "live", "Agentris · aplikasi dan chat"
+        elif upload is None:
+            model = forecast_model()
             df = demo(DEMO.read_bytes())
             key, source = "demo", "Data simulasi"
         else:
@@ -412,7 +488,7 @@ def show_report(upload):
             df = read_sales(data, upload.name)
             source = "Berkas unggahan"
             if "sumber_data" in df:
-                source += " • " + df.sumber_data.iloc[0].capitalize()
+                source += " • " + ", ".join(sorted(df.sumber_data.unique()))
     except ValueError as exc:
         st.error(str(exc))
         st.info("Perbaiki berkas atau hapus unggahan untuk kembali ke simulasi.")
@@ -455,7 +531,7 @@ def show_report(upload):
         return
     start, end = interval
     period_text = f"{start.day} {month_name(start)} sampai {end.day} {month_name(end)}"
-    if upload is None:
+    if key == "demo":
         period_text += " · Contoh perhitungan, bukan hasil penjualan warung."
     st.caption(period_text)
     selected = filter_sales(df, start, end, channels, menus, payments)
@@ -470,7 +546,7 @@ def show_report(upload):
     for card, label, value in zip(cards, ["Omzet", "Jumlah nota", "Rata-rata per nota", "Menu terlaris"],
                                   [rupiah(revenue), number(count), rupiah(average), best.jenis_makanan]):
         card.metric(label, value, border=True)
-    charts(selected, ranking)
+    charts(selected, ranking, model)
 
 
 main()

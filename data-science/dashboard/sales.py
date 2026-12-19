@@ -69,10 +69,12 @@ def read_sales(data, filename):
         if not df.jam.str.fullmatch(r"(?:[01]?[0-9]|2[0-3])(?::[0-5][0-9](?::[0-5][0-9])?)?").all():
             raise ValueError("Isi jam dengan 0 sampai 23 atau HH:MM.")
         df["jam"] = df.jam.str.split(":").str[0].astype(int)
-    if "sumber_data" in df and not df.sumber_data.isin(["primer", "sintetis"]).all():
-        raise ValueError("sumber_data harus primer atau sintetis.")
-    if "sumber_data" in df and df.sumber_data.nunique() > 1:
+    if "sumber_data" in df and not df.sumber_data.isin(["primer", "sintetis", "aplikasi", "chat"]).all():
+        raise ValueError("sumber_data harus primer, sintetis, aplikasi, atau chat.")
+    if "sumber_data" in df and df.sumber_data.eq("sintetis").nunique() > 1:
         raise ValueError("Pisahkan sumber_data primer dan sintetis sebelum mengunggah.")
+    if "sumber_data" in df and df.sumber_data.isin(["primer", "sintetis"]).any():
+        df = df.drop(columns="jam", errors="ignore")
     df["kanal"] = df.nama_pembeli.where(df.nama_pembeli.isin(CHANNELS), "Umum")
     return df.drop(columns="nama_pembeli")
 

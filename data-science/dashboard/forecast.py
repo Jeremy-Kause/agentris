@@ -48,6 +48,12 @@ def _fit_from_datasets() -> SalesForecastModel:
     """Latih ulang model terpilih secara ringan saat artefak joblib belum tersedia (mis. Streamlit Cloud)."""
     sales_df = pd.read_csv(SALES_CSV)
     menu_df = pd.read_csv(MENU_CSV)
+    return fit_sales(sales_df, menu_df, "sintetis")
+
+
+def fit_sales(sales_df, menu_df, source):
+    if menu_df.empty or sales_df.empty:
+        raise ValueError("Data tidak cukup.")
     full_panel = build_daily_panel(sales_df, menu_df)
     featured = add_time_features(full_panel)
 
@@ -56,6 +62,8 @@ def _fit_from_datasets() -> SalesForecastModel:
     warmup_cutoff = pd.Timestamp(min_date.date() + timedelta(days=WARMUP_DAYS))
     model_df = featured[featured["tanggal"] >= warmup_cutoff].copy()
 
+    if model_df.empty:
+        raise ValueError("Riwayat terlalu singkat.")
     preprocessor = ColumnTransformer(
         transformers=[
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), list(CAT_FEATURES)),
@@ -98,7 +106,7 @@ def _fit_from_datasets() -> SalesForecastModel:
         for nama, grp in full_panel.groupby("nama_menu", sort=False)
     }
 
-    report = load_evaluation_report() or {}
+    report = (load_evaluation_report() or {}) if source == "sintetis" else {}
     selected_metrics = report.get("selection", {}).get("selected_metrics") if isinstance(report, dict) else None
 
     return SalesForecastModel(
@@ -110,7 +118,7 @@ def _fit_from_datasets() -> SalesForecastModel:
         menus=menus_meta,
         history_by_menu=history_by_menu,
         last_observed_date=max_date.date().isoformat(),
-        sumber_data="sintetis",
+        sumber_data=source,
         metrics=selected_metrics if isinstance(selected_metrics, dict) else None,
     )
 
