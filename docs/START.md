@@ -242,7 +242,7 @@ npm run prisma:deploy
 npm run prisma:generate
 ```
 
-Buat akun pemilik dari `SEED_OWNER_NAMA`, `SEED_OWNER_EMAIL`, dan `SEED_OWNER_PASSWORD` di `.env`:
+Buat akun pemilik dari `SEED_OWNER_NAMA`, `SEED_OWNER_EMAIL`, dan `SEED_OWNER_PASSWORD` di `.env`, sekaligus mengisi 23 menu awal (hanya bila tabel menu masih kosong):
 ```bash
 npm run prisma:seed
 ```

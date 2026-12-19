@@ -34,7 +34,7 @@ Semua secret (password database, `GEMINI_API_KEY`, token) diisi langsung di dash
    npm run prisma:seed
    ```
 
-   Seed hanya membuat akun pemilik. Daftar menu belum ikut terisi, jadi pemilik perlu menambahkan menu lewat halaman **Menu** setelah login.
+   Seed membuat akun pemilik dan mengisi 23 menu awal dari [`referensi_menu.csv`](../data-science/datasets/reference/referensi_menu.csv). Menu hanya diisi bila tabelnya masih kosong, jadi seed aman dijalankan ulang. Setelah login, pemilik bisa mengubah harga atau menambah menu lewat halaman **Menu**.
 
 ## 2. Render: backend dan AI service
 
