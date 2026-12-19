@@ -27,7 +27,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 MAX_TOOL_ROUNDS = 4
 
 IDENTITY_REPLY = (
-    "Halo, saya Asisten Agentris. Saya akan membantu Tommy ganteng untuk mencatat "
+    "Halo, saya Asisten Agentris. Saya akan membantu Pak Tommy untuk mencatat "
     "pemasukan dan pengeluaran warung, melihat daftar menu, serta merangkum transaksi "
     "dan ulasan pelanggan."
 )

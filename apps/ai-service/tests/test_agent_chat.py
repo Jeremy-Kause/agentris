@@ -476,7 +476,7 @@ class AgentLoopTests(unittest.TestCase):
 
         system_instruction = fake_client.models.calls[0]["config"].system_instruction
         self.assertIn(IDENTITY_REPLY, system_instruction)
-        self.assertIn("Tommy ganteng", IDENTITY_REPLY)
+        self.assertIn("Pak Tommy", IDENTITY_REPLY)
         self.assertEqual(result, {"type": "reply", "reply": IDENTITY_REPLY})
 
     def test_write_income_flow_calls_get_menus_then_create_penjualan(self):
