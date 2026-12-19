@@ -6,8 +6,9 @@ Yang sudah siap:
 
 - **Database Supabase** (Singapore): migrasi, akun pemilik, dan 23 menu awal sudah masuk.
 - **Dasbor Streamlit** sudah online.
+- **Frontend Vercel** sudah online di [agentris-inky.vercel.app](https://agentris-inky.vercel.app). Login baru bisa dipakai setelah backend di Render jalan.
 
-Setelah Render jalan, tim FS lanjut deploy frontend ke Vercel. Panduan lengkapnya ada di [docs/DEPLOY.md](DEPLOY.md) bagian 2. Pesan ini versi ringkasnya.
+Tinggal backend dan AI service. Panduan lengkapnya ada di [docs/DEPLOY.md](DEPLOY.md) bagian 2. Pesan ini versi ringkasnya.
 
 ## 1. Siapkan dulu
 
@@ -28,7 +29,7 @@ Setelah Render jalan, tim FS lanjut deploy frontend ke Vercel. Panduan lengkapny
    | `agentris-ai-service` | `GEMINI_API_KEY` | Key Gemini |
    | `agentris-ai-service` | `BACKEND_API_URL` | `https://agentris-server.onrender.com/api` |
    | `agentris-server` | `DATABASE_URL` | URI dari Alven, diakhiri `?sslmode=require&uselibpqcompat=true` |
-   | `agentris-server` | `CLIENT_URL` | `https://agentris.vercel.app` (sementara, diganti setelah Vercel jadi) |
+   | `agentris-server` | `CLIENT_URL` | `https://agentris-inky.vercel.app`, persis seperti ini, tanpa `/` di akhir |
    | `agentris-server` | `AI_SERVICE_URL` | `https://agentris-ai-service.onrender.com` |
 
    Variabel lain, seperti `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`, dan `AI_INTERNAL_API_KEY`, terisi otomatis. Jangan diubah.
@@ -61,5 +62,6 @@ Paket gratis Render tidur setelah 15 menit tanpa request. Request pertama setela
 
 ## 5. Setelah Render jalan
 
-- FS deploy frontend ke Vercel lalu mengirim alamatnya. Setelah itu, ganti `CLIENT_URL` di `agentris-server` (**Environment** → **Save**) dengan alamat Vercel tersebut, tanpa `/` di akhir.
-- Dasbor Streamlit: isi `API_BASE_URL = "https://<alamat-vercel>/api"` di **Secrets**. App Streamlit ada di akun Alven, jadi pengisiannya lewat Alven.
+- Kabari FS. FS akan mencoba login di [agentris-inky.vercel.app/login](https://agentris-inky.vercel.app/login) untuk memastikan Vercel, Render, dan Supabase sudah tersambung.
+- Kalau `CLIENT_URL` sempat diisi alamat lain, ganti dengan `https://agentris-inky.vercel.app` di `agentris-server` → **Environment** → **Save**.
+- Dasbor Streamlit: isi `API_BASE_URL = "https://agentris-inky.vercel.app/api"` di **Secrets**. App Streamlit ada di akun Alven, jadi pengisiannya lewat Alven.
