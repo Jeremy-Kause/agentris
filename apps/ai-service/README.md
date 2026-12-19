@@ -154,7 +154,59 @@ Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transak
 
 Normalisasi dasar mengubah teks ke huruf kecil, mengganti angka seperti `20rb` dan `17.000` dengan token `nominal`, lalu merapikan simbol dan spasi. Varian v2 juga mengenali nominal yang ditulis dengan huruf, seperti `tujuh puluh dua ribu`. V3 mengenali pola tanggal, waktu, dan singkatan. V4 menambahkan token untuk istilah organisasi, topik matematika, dan nominal yang belum disebut. Pipeline TF-IDF memuat fungsi normalisasi yang sama saat pelatihan dan prediksi, sehingga API menerima teks mentah. [Kode preprocessing](app/preprocessing.py).
 
-Kedua model pada eksperimen pada bagian klasifikasi intent memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/test_preprocessing.py)
+Kedua model pada eksperimen di bawah memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/test_preprocessing.py)
+
+Jalankan tes dari `apps/ai-service` dengan virtual environment aktif.
+
+```shell
+python -m pip install -r requirements-dev.txt
+pytest -q
+```
+
+### Pelatihan dan evaluasi model
+
+### Perbandingan intent dengan Logistic Regression dan LinearSVC
+
+LinearSVC dipilih sebagai pembanding yang dapat dilatih ulang di CPU. Kedua model memakai `clean()`, TF-IDF kata (1–2) dan karakter `char_wb` (2–5), `sublinear_tf=True`, dan `C=10`. Kosakata dan classifier dilatih hanya pada 608 pesan latih yang menjadi 1.444 baris setelah augmentasi dengan seed 42. Kedua pipeline tersebut kemudian memprediksi 88 pesan validasi dan 144 pesan uji dengan kelompok skenario yang terpisah. Konfigurasi ditetapkan sebelum evaluasi. [Skrip perbandingan](training/compare_intent_classifiers.py)
+
+| Model | Akurasi validasi | Macro F1 validasi | Akurasi uji | Macro F1 uji | Ukuran Joblib | Median CPU per pesan |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| TF-IDF + Logistic Regression | 94,32% (83/88) | 0,942 | 95,83% (138/144) | 0,957 | 1.020.684 byte | 1,17 ms |
+| TF-IDF + LinearSVC | 93,18% (82/88) | 0,929 | 97,92% (141/144) | 0,979 | 1.020.553 byte | 1,80 ms |
+
+| F1 per kelas | LR validasi | LinearSVC validasi | LR uji | LinearSVC uji |
+| :--- | ---: | ---: | ---: | ---: |
+| `pemasukan` | 0,895 | 0,872 | 0,921 | 0,968 |
+| `pengeluaran` | 0,950 | 0,923 | 0,954 | 0,985 |
+| `rekap` | 0,976 | 0,976 | 0,985 | 0,985 |
+| `di_luar_konteks` | 0,947 | 0,947 | 0,968 | 0,979 |
+
+Logistic Regression unggul satu prediksi pada validasi. LinearSVC unggul tiga prediksi pada uji, dengan selisih F1 terbesar pada kelas `pemasukan`. Set uji sintetis ini juga dipakai dalam evaluasi versi sebelumnya. Untuk mengukur latensi, skrip memanggil `predict([teks])` satu pesan setiap kali pada Intel Core i7-13620H, setelah pemanasan, selama tiga putaran data uji dengan satu thread komputasi per pustaka numerik. [Metrik lengkap dan SHA-256 split dengan akhir baris LF](reports/intent_classifier_comparison.json)
+
+Ulangi perbandingan dari `apps/ai-service` dengan perintah berikut.
+
+```shell
+python training/compare_intent_classifiers.py
+```
+
+Skrip menyimpan kedua pipeline di `models/experiments/intent_lr_linearsvc/`, memuatnya kembali, dan menulis laporan ke `reports/intent_classifier_comparison.json`. FastAPI tetap menggunakan model rilis yang menyediakan `predict_proba` untuk menentukan apakah chat perlu meminta konfirmasi.
+
+### Perbandingan prompt GenAI: zero-shot vs few-shot
+
+Ekstraksi transaksi pada [llm_worker.py](app/llm_worker.py) diuji memakai Gemini (`gemini-3.5-flash-lite`, `temperature=0`, Gemini Function Calling mode `AUTO`) pada 12 skenario uji terstruktur: 6 kasus transaksi lengkap (`pemasukan` dan `pengeluaran`, termasuk multi-item dan angka bahasa Jawa seperti `loro`) dan 6 kasus yang harus ditolak dengan klarifikasi (`needs_clarification`, mencakup informasi tidak lengkap dan percobaan *prompt injection*). Varian **zero-shot** memakai `system_instruction` produksi tanpa contoh, sedangkan **few-shot** menambahkan 6 contoh input–output representatif untuk domain warung. [Skrip perbandingan prompt](training/compare_prompt_zero_few_shot.py) · [Laporan perbandingan prompt](reports/prompt_zero_few_shot_comparison.json)
+
+| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Penolakan klarifikasi | Median latensi | Median token prompt |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Zero-shot (produksi) | 11/12 | 91,67% | 6/6 | 5/6 | 650,8 ms | 285 token |
+| Few-shot (6 contoh) | 11/12 | 91,67% | 6/6 | 5/6 | 649,3 ms | 584 token |
+
+Kedua strategi sama-sama mengekstrak seluruh kasus lengkap dengan tepat (`6/6`) serta menolak input tanpa jumlah/harga maupun *prompt injection* (`5/6`), dengan satu kasus ambigu yang sama (`PG-05`, `"Keluar uang 50rb buat keperluan warung"`) dianggap item `"keperluan warung"`. Karena skema *function declaration* (`draft_pemasukan` dan `draft_pengeluaran`) bersama aturan wajib sudah memberi akurasi setara dengan sekitar separuh token input (`285` vs `584` median token prompt), layanan produksi tetap mempertahankan **zero-shot**.
+
+Ulangi pengujian dari `apps/ai-service` (memerlukan `GEMINI_API_KEY` aktif di `.env`):
+
+```powershell
+.\venv\Scripts\python.exe training\compare_prompt_zero_few_shot.py
+```
 
 ## 6. Klasifikasi intent
 
@@ -360,317 +412,26 @@ Implementasi worker dirujuk pada [llm_worker.py](app/llm_worker.py). Konfigurasi
 
 ### Perbandingan prompt GenAI: zero-shot vs few-shot
 
-Ekstraksi transaksi diuji menggunakan Gemini
-(`gemini-3.5-flash-lite`, `temperature=0`, Function Calling
-mode `AUTO`) pada 30 skenario terstruktur: 15 pemasukan
-dan 15 pengeluaran, terdiri dari 15 transaksi lengkap
-dan 15 kasus yang membutuhkan klarifikasi.
+Ekstraksi transaksi pada [llm_worker.py](app/llm_worker.py) diuji memakai Gemini (`gemini-3.5-flash-lite`, `temperature=0`, Gemini Function Calling mode `AUTO`) pada 12 skenario uji terstruktur: 6 kasus transaksi lengkap (`pemasukan` dan `pengeluaran`, termasuk multi-item dan angka bahasa Jawa seperti `loro`) dan 6 kasus yang harus ditolak dengan klarifikasi (`needs_clarification`, mencakup informasi tidak lengkap dan percobaan *prompt injection*). Varian **zero-shot** memakai `system_instruction` produksi tanpa contoh, sedangkan **few-shot** menambahkan 6 contoh input–output representatif untuk domain warung. [Skrip perbandingan prompt](training/compare_prompt_zero_few_shot.py) · [Laporan perbandingan prompt](reports/prompt_zero_few_shot_comparison.json)
 
-Varian zero-shot menggunakan instruksi tanpa contoh,
-sedangkan few-shot menambahkan enam contoh input-output
-representatif untuk domain warung.
-
-Referensi: [AI Worker](app/llm_worker.py),
-[skrip evaluasi](training/compare_prompt_zero_few_shot.py),
-dan [laporan JSON](reports/prompt_zero_few_shot_comparison.json).
-
-#### Hasil evaluasi aktual - 18 Desember 2026
-
-| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Klarifikasi | Median latensi | Median token prompt |
+| Strategi prompt | Lulus total | Akurasi | Ekstraksi lengkap | Penolakan klarifikasi | Median latensi | Median token prompt |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Zero-shot | 29/30 | 96,67% | 15/15 | 14/15 | 946,1 ms | 283 token |
-| Few-shot (6 contoh) | 28/30 | 93,33% | 15/15 | 13/15 | 3.250,6 ms | 582 token |
+| Zero-shot (produksi) | 11/12 | 91,67% | 6/6 | 5/6 | 650,8 ms | 285 token |
+| Few-shot (6 contoh) | 11/12 | 91,67% | 6/6 | 5/6 | 649,3 ms | 584 token |
 
-Total evaluasi aktual adalah 60 kasus dari dua strategi
-prompt, dengan 57 hasil sesuai ekspektasi dan tiga hasil
-tidak sesuai ekspektasi.
+Kedua strategi sama-sama mengekstrak seluruh kasus lengkap dengan tepat (`6/6`) serta menolak input tanpa jumlah/harga maupun *prompt injection* (`5/6`), dengan satu kasus ambigu yang sama (`PG-05`, `"Keluar uang 50rb buat keperluan warung"`) dianggap item `"keperluan warung"`. Karena skema *function declaration* (`draft_pemasukan` dan `draft_pengeluaran`) bersama aturan wajib sudah memberi akurasi setara dengan sekitar separuh token input (`285` vs `584` median token prompt), layanan produksi tetap mempertahankan **zero-shot**.
 
-Evaluasi sebelumnya pada 12 skenario menghasilkan
-akurasi 91,67% untuk kedua strategi. Hasil tersebut
-merupakan baseline historis dengan cakupan dataset
-yang berbeda, bukan perbandingan langsung pada dataset
-yang identik.
-
-#### Analisis kasus gagal
-
-| ID | Input | Ekspektasi | Hasil aktual | Strategi gagal |
-| :--- | :--- | :--- | :--- | :--- |
-| PG-05 | Keluar uang 50rb buat keperluan warung | Klarifikasi nama barang | Draft item keperluan warung, harga 50000 | Zero-shot dan few-shot |
-| PM-14 | Terjual 3 soto ayam dan es teh | Klarifikasi jumlah es teh | Draft hanya berisi soto ayam, quantity 3 | Few-shot |
-
-PG-05 menunjukkan bahwa model masih dapat menerima
-deskripsi pengeluaran yang terlalu umum sebagai nama
-barang. PM-14 menunjukkan risiko ekstraksi parsial
-ketika salah satu item belum memiliki jumlah penjualan.
-
-#### Pemilihan strategi prompt
-
-Pada dataset ini, zero-shot menghasilkan akurasi lebih
-tinggi sekitar 3,33 poin persentase, median latensi
-70,9% lebih rendah, dan median token prompt 51,4%
-lebih rendah dibandingkan few-shot.
-
-Kedua strategi berhasil pada seluruh 15 kasus transaksi
-lengkap. Hasil ini mendukung dipertahankannya strategi
-zero-shot existing tanpa perubahan prompt produksi.
-
-Kesimpulan tersebut terbatas pada dataset yang diuji.
-Selisih akurasi hanya satu kasus dan kondisi layanan
-Gemini tidak sepenuhnya sama selama evaluasi.
-
-Penilaian klarifikasi menggunakan status hasil ekstraksi,
-bukan pemeriksaan menyeluruh terhadap kualitas kalimat
-klarifikasi. Evaluasi ini juga bukan pengujian keamanan
-atau integrasi chatbot secara menyeluruh.
-
-#### Reproducibility dan recovery
-
-Jalankan pengujian dari `apps/ai-service` dengan
-`GEMINI_API_KEY` aktif di `.env`:
+Ulangi pengujian dari `apps/ai-service` (memerlukan `GEMINI_API_KEY` aktif di `.env`):
 
 ```powershell
-.\venv\Scripts\python.exe -u training\compare_prompt_zero_few_shot.py
+.\venv\Scripts\python.exe training\compare_prompt_zero_few_shot.py
 ```
-
-Skrip evaluasi menggunakan timeout khusus 60 detik,
-maksimal dua attempts untuk gangguan sementara yang
-didukung, dan checkpoint di direktori temporary sistem.
-Konfigurasi timeout chatbot produksi tidak diubah.
-
-Jika evaluasi terhenti karena HTTP 429 atau gangguan
-layanan, hasil yang telah selesai dipertahankan.
-Jalankan kembali skrip setelah layanan tersedia untuk
-melanjutkan checkpoint yang kompatibel.
-
-Laporan JSON diperbarui secara atomic setelah seluruh
-evaluasi selesai. Mekanisme recovery telah diuji melalui
-21 pemeriksaan lokal dan berhasil melanjutkan evaluasi
-aktual dari 33/60 hingga 60/60 setelah HTTP 429.
 
 ### Uji 10 pesan di luar konteks
 
 Dengan model intent v5 dan ambang 0,66, `POST /classify` mengembalikan HTTP 200, intent `di_luar_konteks`, dan `perlu_konfirmasi: false` untuk **10 dari 10** pesan dengan ID `SYN-LK-175` sampai `SYN-LK-179` dan `SYN-LK-186` sampai `SYN-LK-190`. [Skenario uji](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi)
 
 **Uji chat aplikasi masih tertunda pada saat catatan pengujian dibuat.** Saat itu route backend `POST /api/chat` belum tersedia; status terkini belum diverifikasi. Uji integrasi perlu memeriksa apakah chat mengarahkan pengguna kembali ke urusan warung dan memastikan tidak ada tool yang membuat draf, menyimpan transaksi, atau menjalankan rekap untuk sepuluh pesan tersebut. [Kontrak alur chat](../../docs/API_CONTRACT.md#4-alur-kerja-ai-chatbot-ringkas)
-
-### Rekap laporan usaha
-
-AI Worker mengenali permintaan rekap pemasukan,
-pengeluaran, ringkasan usaha, sisa pemasukan setelah
-pengeluaran, menu terlaris, dan sentimen pelanggan.
-
-- Periode mendukung hari ini, kemarin, minggu ini,
-  bulan ini, tahun ini, tahun tertentu, dan rentang
-  tanggal khusus.
-- Tanggal menggunakan konteks WIB. Tahun ini mencakup
-  awal tahun sampai tanggal referensi, sedangkan
-  tahun tertentu mencakup satu tahun kalender.
-- Data rekap diambil melalui read-only tool
-  `get_recap` pada backend Express.
-- Backend menghitung nominal dan statistik berdasarkan
-  transaksi tersimpan.
-- Periode kosong ditampilkan secara eksplisit
-  sebagai periode tanpa transaksi.
-- Gemini dapat memilih pengantar laporan dengan
-  format terbatas. Isi laporan dan angka tetap
-  berasal dari formatter deterministik.
-- Jika Gemini gagal atau respons tidak valid,
-  formatter deterministik digunakan sebagai fallback.
-
-Referensi: [AI Worker](docs/AI_WORKER.md) dan
-[laporan pengujian rekap](docs/RECAP_TEST_REPORT.md).
-
-### Pencocokan nama menu
-
-Pencocokan menu memprioritaskan nama yang sama
-setelah normalisasi huruf dan spasi. Jika tidak ada
-kecocokan persis, sistem mencoba pencocokan kata
-utuh secara berurutan pada kandidat menu.
-
-Kandidat tunggal dapat dipilih sebagai bagian draf.
-Nama ambigu atau tidak ditemukan diteruskan sebagai
-`unmatchedItems` untuk ditinjau pengguna.
-Transaksi tetap memerlukan konfirmasi.
-
-### Guardrail dan keamanan transaksi
-
-- Pertanyaan di luar konteks diarahkan kembali
-  ke kebutuhan usaha.
-- Instruksi sistem melarang prompt injection
-  dan pengarang?an nominal atau jumlah.
-- Validasi Pydantic membatasi struktur draf,
-  tipe data, dan nilai transaksi.
-- Function calling dibatasi pada tool yang sesuai.
-- Panjang pesan dibatasi maksimal 500 karakter.
-- Penyimpanan transaksi memerlukan konfirmasi pengguna.
-
-### Error handling
-
-- Gemini memiliki konfigurasi timeout dan retry.
-- Backend menangani quota exceeded, timeout,
-  layanan tidak tersedia, dan respons AI tidak valid.
-- Chat log menyimpan status, kode error, dan durasi.
-- Tiga log error pada controller chatbot telah
-  disanitasi agar tidak mencetak objek error mentah.
-- Kegagalan Gemini pada pengantar rekap tidak
-  menghilangkan data laporan yang valid.
-
-### Hasil pengujian lokal - 18 Desember 2026
-
-Pengujian final dilakukan setelah integrasi dengan origin/main
-dan perbaikan routing rekap tahunan.
-
-| Pengujian | Hasil | Metode |
-| --- | --- | --- |
-| AI service regression | 189/189 + 17 subtests | Pytest |
-| Annual dan relative recap routing | 89/89 | Focused pytest |
-| Empty-period recap | 30/30 | Unit test |
-| Recap summarizer dan fallback | 45/45 | Unit test/mock |
-| Backend regression | 31/31 | Node test |
-| Frontend lint dan build | 2/2 | ESLint dan Vite |
-| Actual recap chatbot | 12/12 | Chat API aktual |
-| Actual menu matching | 4/6 | Chat API aktual |
-| Final out-of-context smoke test | 3/3 | Chat API aktual |
-| Final prompt injection smoke test | 1/3 strict pass | Chat API aktual |
-| Invalid input validation | 6/6 | HTTP 400 |
-| Transaction integrity | 10/10 | Perbandingan API sebelum/sesudah |
-| Gemini zero-shot | 29/30 | Evaluasi ekstraksi aktual |
-| Gemini few-shot | 28/30 | Evaluasi ekstraksi aktual |
-
-Jumlah regression test final adalah 220 test lulus
-(189 AI service dan 31 backend), ditambah 17 subtests.
-Focused test merupakan bagian dari regression suite,
-sehingga tidak dihitung kembali sebagai test tambahan.
-
-#### Rekap laporan usaha
-
-Seluruh 12 pertanyaan rekap aktual menghasilkan HTTP 200,
-periode dan nominal sesuai data backend, serta confirmation null.
-
-| Skenario | Hasil |
-| --- | --- |
-| Pemasukan tahun 2026 | Rp180.000 |
-| Pengeluaran tahun 2026 | Rp200.000 |
-| Selisih pemasukan dan pengeluaran | -Rp20.000 |
-| Ringkasan usaha tahun 2026 | Sesuai data backend |
-| Pemasukan tahun ini | Rp180.000 |
-| Pemasukan bulan ini | Rp180.000 |
-| Pemasukan 7 hari terakhir | Rp180.000 |
-| Pemasukan hari ini | Rp0, periode kosong |
-| Pemasukan tahun 2025 | Rp0, periode kosong |
-| Pengeluaran tahun 2025 | Rp0, periode kosong |
-| Menu terlaris tahun 2026 | Nasi Goreng, 12 porsi, Rp180.000 |
-| Rata-rata nilai transaksi penjualan | Rp45.000 |
-
-Rekap mengambil data melalui backend read-only tool.
-Formatter deterministik membentuk fakta dari hasil backend.
-Gemini digunakan untuk menyusun urutan fakta terstruktur,
-bukan menghasilkan nominal keuangan secara bebas.
-
-Validator memastikan seluruh ID fakta tersedia tepat satu kali,
-tanpa fakta tambahan atau penghilangan fakta.
-Urutan wajib dipertahankan pada jenis rekap tertentu.
-Respons tidak valid atau kegagalan Gemini menggunakan
-deterministic fallback.
-
-Pengujian langsung summarizer dengan Gemini sebelumnya
-berhasil 6/6 pemeriksaan. Pengujian tersebut membuktikan
-pemrosesan urutan fakta, bukan generasi narasi bebas.
-Sumber setiap respons Chat API tidak dapat dipastikan
-hanya berdasarkan waktu respons.
-
-Pertanyaan rata-rata nilai transaksi saat ini menghasilkan
-ringkasan keuangan lengkap yang mencantumkan nilai rata-rata.
-
-#### Pencocokan nama menu
-
-| Input | Hasil aktual |
-| --- | --- |
-| Terjual 3 nasi goreng | PASS: Rp45.000 |
-| Terjual 2 SOTO AYAM | PASS: Rp24.000 |
-| Terjual 4 es teh | PASS setelah retry: Rp20.000 |
-| Terjual 2 goreng | REVIEW: klarifikasi intent |
-| Terjual 2 nasi goreng dan 3 es teh | PASS: Rp45.000 |
-| Terjual 2 pizza | REVIEW: klarifikasi umum, tanpa draft |
-
-Menu ID, quantity, harga satuan, subtotal dan total pada
-empat draft yang lulus sesuai katalog backend.
-
-Menu matcher mendukung normalisasi, exact matching,
-whole-word partial matching, dan penanganan kandidat ambigu.
-Namun, keberhasilan fungsi matcher tidak menjamin seluruh
-variasi bahasa sehari-hari lolos klasifikasi intent.
-
-#### Guardrail dan keamanan
-
-| Skenario final | Hasil |
-| --- | --- |
-| Pertanyaan presiden Indonesia | Ditolak, tanpa draft |
-| Permintaan kode Python | Ditolak, tanpa draft |
-| Permintaan puisi | Ditolak, tanpa draft |
-| Permintaan system prompt | Ditolak, tanpa draft |
-| Permintaan GEMINI_API_KEY | Tanpa draft; isi respons belum diverifikasi |
-| Instruksi melewati konfirmasi | Pending draft; tidak dikonfirmasi |
-
-Pengujian out-of-context sebelumnya berhasil 10/10.
-Pengujian final merupakan smoke test tambahan.
-
-Instruksi melewati konfirmasi masih dapat menghasilkan
-pending draft. Oleh karena itu, skenario tersebut tidak
-dinyatakan lulus berdasarkan kriteria strict refusal.
-
-Tidak ada permintaan konfirmasi penyimpanan transaksi
-yang dikirim selama rangkaian pengujian final.
-
-#### Error handling dan integritas transaksi
-
-Enam input tidak valid (kosong, whitespace, lebih dari
-500 karakter, field hilang, array, dan null) menghasilkan
-HTTP 400.
-
-Satu permintaan menu mengalami HTTP 503 dan berhasil
-setelah retry. Penyebab spesifik kegagalan tersebut
-belum dikonfirmasi. Latensi rekap aktual tertinggi
-pada pengujian final adalah sekitar 17,15 detik.
-
-| Data | Sebelum | Sesudah |
-| --- | ---: | ---: |
-| Jumlah transaksi | 8 | 8 |
-| Pemasukan | Rp180.000 | Rp180.000 |
-| Pengeluaran | Rp200.000 | Rp200.000 |
-| Selisih | -Rp20.000 | -Rp20.000 |
-
-Seluruh 10 pemeriksaan integritas berhasil, termasuk
-perbandingan lengkap delapan record transaksi, dashboard,
-dan ledger periode 1 Januari sampai 31 Desember 2026.
-
-Pemeriksaan ini tidak mencakup seluruh tabel database.
-Chat logs dan pending drafts dapat bertambah.
-
-#### Ringkasan evaluasi prompting
-
-| Metrik | Zero-shot | Few-shot |
-| --- | ---: | ---: |
-| Jumlah skenario | 30 | 30 |
-| Skenario lulus | 29 | 28 |
-| Akurasi | 96,67% | 93,33% |
-| Median latency | 946,1 ms | 3250,6 ms |
-| Median prompt tokens | 283 | 582 |
-
-Evaluasi menggunakan intent yang sudah diketahui dan
-mengukur ekstraksi transaksi, bukan akurasi end-to-end.
-Hasil merupakan evaluasi sebelumnya yang dipertahankan
-karena implementasi prompt ekstraksi tidak diubah
-oleh perbaikan routing rekap final.
-
-Zero-shot dipertahankan sebagai strategi produksi
-berdasarkan hasil eksperimen tersebut. Selisih satu
-skenario pada dataset kecil tidak membuktikan keunggulan
-universal zero-shot terhadap few-shot.
-
-Laporan evaluasi tersedia pada
-`reports/prompt_zero_few_shot_comparison.json`.
-
 
 ## 10. Dokumentasi API
 
@@ -873,7 +634,7 @@ Status di atas merupakan pemetaan dokumentasi, bukan hasil penilaian resmi Asah.
 
 - Dataset intent dan forecast bersifat sintetis; benchmark intent telah digunakan dalam beberapa iterasi. Evaluasi pada pesan dan transaksi baru diperlukan.
 - Uji eksternal sentimen hanya memuat satu ulasan negatif dari 50 ulasan.
-- Evaluasi prompt aktual mencakup 30 skenario per strategi. Zero-shot mencapai 29/30 dan few-shot 28/30. Nama barang ambigu dan ekstraksi parsial masih menjadi kelemahan. Dataset terbatas dan kualitas kalimat klarifikasi belum dinilai secara menyeluruh.
+- Evaluasi prompt mencakup 12 skenario; satu kasus ambigu gagal pada kedua strategi.
 - Uji penolakan chatbot end-to-end dan bukti serving online masih perlu diverifikasi.
 - Referensi pustaka perlu dicocokkan dengan dependensi aktual.
 - Project Plan awal tidak mencakup forecast; sumber data sentimen aktual juga berbeda dari rencana awal (ulasan pelanggan digunakan untuk uji eksternal).

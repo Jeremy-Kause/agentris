@@ -11,6 +11,7 @@ ErrorCode = Literal[
     "UNAUTHORIZED",
     "VALIDATION_ERROR",
     "MODEL_NOT_READY",
+    "SERVICE_UNAVAILABLE",
     "INTERNAL_ERROR",
     "QUOTA_EXCEEDED",
 ]
@@ -75,18 +76,11 @@ class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
-
-# Skema request ekstraksi transaksi
-class ExtractRequest(ClassifyRequest):
-    intent: Literal["pemasukan", "pengeluaran"]
-
-
-
 # Skema request percakapan AI Worker
 class ChatRequest(ClassifyRequest):
     referenceDate: str = Field(
         strict=True,
-        pattern=r"^\d{4}-\d{2}-\d{2}$"
+        pattern=r"^\d{4}-\d{2}-\d{2}$",
     )
 
     userRole: Literal["owner", "staff"]
@@ -111,12 +105,9 @@ class ChatReplyResponse(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
-# Skema pemanggilan tool
+# Skema pemanggilan WRITE tool dinamis dari manifest backend
 class ChatToolCall(BaseModel):
-    name: Literal[
-        "create_penjualan",
-        "create_pengeluaran"
-    ]
+    name: str = Field(min_length=1)
     arguments: dict
 
 
