@@ -1,4 +1,4 @@
-import ChatBot from '@/components/chatbot/ChatBot'
+import ChatBot from '@/Presentation/ChatBot/components/ChatBot'
 import ChatProvider from '@/context/ChatProvider'
 import Onboarding from '@/components/panduan/Onboarding'
 import { cn } from '@/lib/utils'
