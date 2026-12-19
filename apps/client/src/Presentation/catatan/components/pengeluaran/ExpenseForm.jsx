@@ -239,7 +239,7 @@ function ExpenseForm({
           </button>
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+        <div className="fixed inset-x-0 bottom-24 z-30 md:bottom-0 lg:hidden">
           <ExpenseFormFooter
             filledItemCount={filledItemCount}
             totalBelanja={totalBelanja}

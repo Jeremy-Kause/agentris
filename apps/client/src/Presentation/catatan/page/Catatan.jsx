@@ -32,6 +32,7 @@ function Catatan() {
         <PageHeader
           title="Catatan"
           titleClassName="font-brand"
+          hideTitleRowOnMobile={activeTab !== 'pengeluaran'}
           actions={(
             <div className="flex items-center gap-2">
               {activeTab === 'pengeluaran' && (

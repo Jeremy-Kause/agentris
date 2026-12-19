@@ -45,6 +45,7 @@ function MenuPage() {
 
   return (
     <PageLayout
+      fullHeight
       mainClassName="menu-page"
       overlay={
         <>
@@ -67,9 +68,9 @@ function MenuPage() {
         </>
       }
     >
-      <div className="space-y-5 sm:space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 sm:gap-5">
+        <header className="flex shrink-0 flex-wrap items-center justify-end gap-4 sm:justify-between">
+          <div className="hidden min-w-0 sm:block">
             <h1 className="font-brand text-2xl font-extrabold tracking-tight text-foreground sm:text-[2rem]">
               Kelola Menu
             </h1>
@@ -90,7 +91,7 @@ function MenuPage() {
           </button>
         </header>
 
-        <section aria-label="Pencarian dan filter menu" className="space-y-3">
+        <section aria-label="Pencarian dan filter menu" className="shrink-0 space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <MenuStatusFilter
               value={statusFilter}
@@ -110,8 +111,6 @@ function MenuPage() {
             counts={categoryCounts}
             value={categoryFilter}
             onChange={setCategoryFilter}
-            hasActiveFilters={hasActiveFilters}
-            onReset={resetFilters}
           />
         </section>
 

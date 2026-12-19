@@ -12,7 +12,7 @@ function MenuItems({ items = [], quantities = {}, onAdd, onIncrease, onDecrease 
   const hasAnyImage = items.some((item) => Boolean(item.image))
 
   return (
-    <div className="lg:h-full lg:overflow-y-auto lg:p-1 lg:-m-1 lg:pr-2">
+    <div className="max-h-[calc(100dvh-16rem)] overflow-y-auto overscroll-contain bg-transparent p-1 -m-1 pr-1.5 lg:h-full lg:max-h-none lg:pr-2">
       <div className="grid grid-cols-2 gap-3 pb-4 sm:grid-cols-3 sm:gap-4">
         {items.map((item) => (
           <Menu

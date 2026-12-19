@@ -15,7 +15,7 @@ components, hooks, and utilities stay in the client root directories.
 | Menu | `Menus/page/Menu.jsx` | `DeleteMenuDialog`, `MenuAvailabilitySwitch`, `MenuCategoryFilters`, `MenuDialog`, `MenuFormModal`, `MenuNotice`, `MenuStatusFilter`, `MenuTable` | `useMenuPage`, `useMenuManagement` | `styles/MenuPage.css` |
 | Not Found | `NotFound/page/NotFound.jsx` | - | - | - |
 | ChatBot (app-wide feature) | - | `AssistantText`, `BubbleChat`, `ChatBot`, `ChatConfirmation`, `ChatDraftForm`, `ChatHistoryStatus`, `ChatInput`, `ChatManualLink`, `ChatMessageList`, `ChatPromptButton`, `ChatQuickEntry`, `ChatSuggestions`, `ChatToggleButton`, `ChatWelcome`, `ChatWindow`, `DraftExpenseRow`, `DraftIncomeRow` | `useChatBot`, `useChatDraft` | `chatDraft.js` |
-| Panduan | `Panduan/page/Panduan.jsx` | `GuideExamples`, `GuideSection` | `usePanduanPage` | `guideContent.js`, `panduanPageConfig.js` |
+| Panduan | tab di `Akun/page/Akun.jsx` (`Panduan/components/PanduanContent.jsx`) | `GuideExamples`, `GuideSection` | `usePanduanPage` | `guideContent.js`, `panduanPageConfig.js` |
 | Riwayat | `Riwayat/page/Riwayat.jsx` | `DeleteTransactionDialog`, `EditTransactionModal`, `RiwayatBalance`, `RiwayatChannelSegments`, `RiwayatDateSelect`, `RiwayatFilterSheet`, `TransactionDetailSheet`, `TransactionHistory`, `TransactionHistoryRow`, `TransactionUndoToast` | `useRiwayatPage`, `useRiwayat` | `moneyInput.js`, `periodLabel.js`, `transactionHistory.js`, `riwayat.css` |
 | Ulasan | `Ulasan/page/Ulasan.jsx` | `AddReviewModal`, `DeleteReviewDialog`, `RatingSummary`, `ReviewCard`, `ReviewList`, `ReviewStats`, `StarRating` | `useUlasanPage`, `useUlasan` | `ulasanConfig.js` |
 

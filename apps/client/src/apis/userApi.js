@@ -9,3 +9,7 @@ export async function createStaffRequest({ nama, email, password }) {
   const response = await api.post('/users', { nama, email, password })
   return response.data.data.user
 }
+
+export async function changePasswordRequest({ passwordLama, passwordBaru }) {
+  await api.patch('/auth/me/password', { passwordLama, passwordBaru })
+}

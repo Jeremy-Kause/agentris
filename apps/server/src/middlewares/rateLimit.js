@@ -25,3 +25,27 @@ export const loginRateLimiter = rateLimit({
     )
   },
 })
+
+const PASSWORD_MAX_FAILED_ATTEMPTS = 5
+
+// Sesi yang dicuri tidak boleh dipakai menebak password lama. Hanya respons 400
+// (password lama salah) yang dihitung, per akun.
+export const passwordRateLimiter = rateLimit({
+  windowMs: LOGIN_WINDOW_MS,
+  limit: PASSWORD_MAX_FAILED_ATTEMPTS,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user.id,
+  requestWasSuccessful: (req, res) => res.statusCode !== 400,
+  handler: (req, res, next) => {
+    const remainingMs = req.rateLimit.resetTime.getTime() - Date.now()
+    const remainingMinutes = Math.max(1, Math.ceil(remainingMs / MINUTE_MS))
+
+    next(
+      new TooManyRequestsError(
+        `Terlalu banyak percobaan ganti password yang gagal. Coba lagi dalam ${remainingMinutes} menit.`,
+      ),
+    )
+  },
+})

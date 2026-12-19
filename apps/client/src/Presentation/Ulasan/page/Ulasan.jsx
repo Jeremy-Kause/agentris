@@ -92,9 +92,16 @@ function Ulasan() {
     >
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
-          <h1 className="font-brand text-[26px] leading-8 font-extrabold tracking-[-0.02em] text-foreground sm:text-[32px] sm:leading-10">
+          <h1 className="hidden font-brand text-[26px] leading-8 font-extrabold tracking-[-0.02em] text-foreground sm:block sm:text-[32px] sm:leading-10">
             Ulasan
           </h1>
+
+          <div className="flex items-center gap-2 text-[14.5px] font-semibold text-foreground tabular-nums sm:hidden">
+            <CalendarDays aria-hidden="true" className="size-4 stroke-[2] text-primary" />
+            <span>
+              {periodLabel} · {rangeText}
+            </span>
+          </div>
 
           <div className="flex items-center gap-3.5">
             <span className="hidden items-center gap-2 text-[15px] font-semibold text-foreground tabular-nums lg:inline-flex">
@@ -157,7 +164,7 @@ function Ulasan() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-1 text-[15px] font-semibold text-foreground tabular-nums lg:hidden">
+        <div className="hidden items-center gap-2 px-1 text-[15px] font-semibold text-foreground tabular-nums sm:flex lg:hidden">
           <CalendarDays aria-hidden="true" className="size-4 stroke-[2] text-primary" />
           <span>
             {periodLabel} · {rangeText}

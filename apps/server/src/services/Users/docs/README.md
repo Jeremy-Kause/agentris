@@ -8,6 +8,7 @@ Format respons dan status code umum ada di [API Contract](../../../../../../docs
 | `GET` | [`/api/auth/me`](#get-apiauthme) | Login (semua role) |
 | `GET` | [`/api/users`](#get-apiusers) | Login, role `owner` |
 | `POST` | [`/api/users`](#post-apiusers) | Login, role `owner` |
+| `PATCH` | [`/api/auth/me/password`](#patch-apiauthmepassword) | Login (semua role) |
 
 ## GET /api/auth/me
 
@@ -75,6 +76,29 @@ Response `201`:
 ```
 
 Error: `400` input tidak valid, `403` bukan `owner`, `409` `Email sudah terdaftar`.
+
+## PATCH /api/auth/me/password
+
+Mengganti password akun yang sedang login (tanpa `id` di alamat). Perangkat lain diminta masuk lagi: semua refresh token akun itu dicabut kecuali token perangkat yang dipakai.
+
+Request:
+
+```json
+{ "passwordLama": "<password sekarang>", "passwordBaru": "<minimal 8 karakter>" }
+```
+
+| Field | Aturan |
+| :--- | :--- |
+| `passwordLama` | wajib, maks. 100 karakter |
+| `passwordBaru` | wajib, 8–100 karakter, harus berbeda dari `passwordLama`, disimpan sebagai hash `bcrypt` |
+
+Response `200`:
+
+```json
+{ "status": "success", "message": "Password berhasil diganti" }
+```
+
+Error: `400` input tidak valid atau `Password sekarang salah` (sengaja bukan `401`: klien menganggap `401` sebagai sesi habis lalu mencoba memperbarui sesi), `401` belum login, `429` lebih dari 5 password lama salah dalam 15 menit untuk akun yang sama.
 
 ---
 

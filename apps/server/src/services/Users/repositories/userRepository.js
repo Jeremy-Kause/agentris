@@ -29,3 +29,7 @@ export const findUserById = (id) => {
 export const createUser = (data) => {
   return prisma.user.create({ data })
 }
+
+export const updatePasswordHash = (id, passwordHash) => {
+  return prisma.user.update({ where: { id }, data: { passwordHash } })
+}

@@ -28,7 +28,6 @@
   --dashboard-danger-soft: #fee2e2;
   --dashboard-none-bar: #8f8780;
   --dashboard-placeholder: #7a6f66;
-  min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
 }

@@ -22,27 +22,6 @@ function RevenueChart({
 }) {
   const [selectedKey, setSelectedKey] = useState(null)
 
-  if (loading) {
-    return (
-      <section
-        aria-label="Memuat grafik pemasukan dan pengeluaran"
-        aria-busy="true"
-        className="flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-6"
-      >
-        <div className="h-5 w-52 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" />
-        <div className="flex h-[220px] items-end gap-3 pt-4 sm:h-[260px]">
-          {[60, 85, 45, 70, 55, 100, 65].map((height, index) => (
-            <div
-              key={index}
-              className="flex-1 animate-pulse rounded-t-lg bg-secondary motion-reduce:animate-none"
-              style={{ height: `${height}%` }}
-            />
-          ))}
-        </div>
-      </section>
-    )
-  }
-
   const hasAnyValue = data.some(
     (point) => (point.pemasukan ?? 0) > 0 || (point.pengeluaran ?? 0) > 0,
   )
@@ -55,14 +34,32 @@ function RevenueChart({
 
   return (
     <section
-      aria-label="Grafik pemasukan dan pengeluaran"
+      aria-label={
+        loading
+          ? 'Memuat grafik pemasukan dan pengeluaran'
+          : 'Grafik pemasukan dan pengeluaran'
+      }
+      aria-busy={loading || undefined}
       className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:gap-4 sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <h2 className="font-brand text-[17px] leading-6 font-extrabold text-foreground sm:text-lg sm:leading-[26px]">
           Pemasukan dan pengeluaran
         </h2>
       </div>
+
+      {loading ? (
+        <div className="flex h-[220px] items-end gap-3 pt-4 sm:h-[260px]">
+          {[60, 85, 45, 70, 55, 100, 65].map((height, index) => (
+            <div
+              key={index}
+              className="flex-1 animate-pulse rounded-t-lg bg-secondary motion-reduce:animate-none"
+              style={{ height: `${height}%` }}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] text-secondary-foreground sm:text-[13.5px]">
         <div className="flex items-center gap-4 sm:gap-5">
@@ -178,6 +175,8 @@ function RevenueChart({
               </tbody>
             </table>
           </div>
+        </>
+      )}
         </>
       )}
     </section>

@@ -29,11 +29,11 @@ function Basket({
     <aside
       aria-label="Pesanan"
       className={cn(
-        'flex h-full flex-col rounded-2xl border border-border bg-card p-[22px] short:overflow-y-auto',
+        'flex h-full min-h-0 flex-col rounded-2xl border border-border bg-card p-[22px] short:overflow-y-auto',
         className,
       )}
     >
-      <div className={cn('shrink-0', isSheet ? 'px-5 pt-2.5 pb-2' : 'pb-[18px]')}>
+      <div className={cn('shrink-0', isSheet ? 'px-5 pt-2.5 pb-2' : 'pb-4')}>
         {isSheet && (
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--catatan-handle)]" />
         )}
@@ -72,8 +72,8 @@ function Basket({
 
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain short:flex-none short:overflow-visible',
-          isSheet ? 'px-5 pt-1 pb-4' : '-mx-1 px-1 pb-1',
+          'flex shrink-0 flex-col gap-4',
+          isSheet ? 'px-5 pt-1 pb-4' : '-mx-1 px-1 pb-4',
         )}
       >
         {onTransactionDateChange && (
@@ -97,26 +97,38 @@ function Basket({
             />
           </div>
         )}
+      </div>
 
-        <div className="border-t border-border">
-          {items.length === 0 ? (
-            <p className="py-5 text-[15px] text-muted-foreground">
-              Pilih menu dulu.
-            </p>
-          ) : (
-            <div className="divide-y divide-[var(--catatan-divider)] border-b border-[var(--catatan-divider)]">
-              {items.map((item) => (
-                <MenuBasket
-                  key={item.id}
-                  name={item.name}
-                  price={item.price}
-                  quantity={item.quantity}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+      <div
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border short:flex-none short:overflow-visible',
+          isSheet ? 'px-5' : 'pr-0.5',
+        )}
+      >
+        {items.length === 0 ? (
+          <p className="py-5 text-[15px] text-muted-foreground">
+            Pilih menu dulu.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--catatan-divider)] border-b border-[var(--catatan-divider)]">
+            {items.map((item) => (
+              <MenuBasket
+                key={item.id}
+                name={item.name}
+                price={item.price}
+                quantity={item.quantity}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
+      <div
+        className={cn(
+          'mt-auto shrink-0 space-y-3.5 border-t border-border',
+          isSheet ? 'px-5 pt-3.5 pb-6' : 'pt-4',
+        )}
+      >
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[15px] text-muted-foreground">
             Total · {totalItems} item
@@ -126,30 +138,15 @@ function Basket({
           </span>
         </div>
 
-        {!isSheet && (
-          <Button
-            type="button"
-            disabled={totalItems === 0 || isSubmitting}
-            onClick={onConfirm}
-            className="h-[52px] w-full shrink-0 rounded-[14px] text-base font-semibold disabled:bg-[var(--catatan-disabled-bg)] disabled:text-[var(--catatan-disabled-fg)] disabled:opacity-100"
-          >
-            {isSubmitting ? 'Menyimpan...' : 'Simpan pesanan'}
-          </Button>
-        )}
+        <Button
+          type="button"
+          disabled={totalItems === 0 || isSubmitting}
+          onClick={onConfirm}
+          className="h-[52px] w-full rounded-[14px] text-base font-semibold disabled:bg-[var(--catatan-disabled-bg)] disabled:text-[var(--catatan-disabled-fg)] disabled:opacity-100"
+        >
+          {isSubmitting ? 'Menyimpan...' : 'Simpan pesanan'}
+        </Button>
       </div>
-
-      {isSheet && (
-        <div className="shrink-0 border-t border-border px-5 pt-3 pb-6">
-          <Button
-            type="button"
-            disabled={totalItems === 0 || isSubmitting}
-            onClick={onConfirm}
-            className="h-[52px] w-full rounded-[14px] text-base font-semibold disabled:bg-[var(--catatan-disabled-bg)] disabled:text-[var(--catatan-disabled-fg)] disabled:opacity-100"
-          >
-            {isSubmitting ? 'Menyimpan...' : 'Simpan pesanan'}
-          </Button>
-        </div>
-      )}
     </aside>
   )
 }

@@ -155,9 +155,9 @@ function Riwayat() {
           </>
         }
       >
-        <section className="flex flex-col gap-3">
+        <section className="hidden flex-col gap-3 sm:flex">
           <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
-            <h1 className="font-brand text-[26px] leading-8 font-extrabold tracking-[-0.02em] text-foreground sm:text-[32px] sm:leading-10">
+            <h1 className="font-brand text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground">
               Riwayat
             </h1>
 

@@ -161,7 +161,7 @@ function IncomeSection({ onSubmit, onInteract, onNotice }) {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="flex min-h-0 flex-col gap-3 sm:gap-4 lg:col-span-2 lg:h-full">
         <div className="shrink-0">
           <Search
@@ -225,8 +225,8 @@ function IncomeSection({ onSubmit, onInteract, onNotice }) {
         </div>
       </div>
 
-      <div className="hidden min-h-0 lg:col-span-1 lg:block lg:max-h-full">
-        <Basket {...basketProps} className="h-auto max-h-full" />
+      <div className="hidden min-h-0 lg:col-span-1 lg:block lg:h-full">
+        <Basket {...basketProps} className="h-full" />
       </div>
 
       {basket.totalItems > 0 && (

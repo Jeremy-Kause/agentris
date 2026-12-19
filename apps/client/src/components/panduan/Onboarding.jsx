@@ -15,7 +15,7 @@ function OnboardingDialog({ onFinish }) {
 
   const openGuide = () => {
     onFinish()
-    navigate('/panduan')
+    navigate('/akun?tab=panduan')
   }
 
   return (

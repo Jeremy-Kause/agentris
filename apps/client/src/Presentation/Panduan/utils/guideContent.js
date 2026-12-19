@@ -22,7 +22,7 @@ export const GUIDE_SECTIONS = [
       alt: 'Jendela chat berisi pesan "Terjual 3 soto ayam dan 2 teh es" dan catatan yang bisa diubah: menu dan jumlahnya, tanggal, pembeli, total, serta tombol Batal dan Simpan.',
     },
     steps: [
-      'Ketuk tombol **Catat lewat chat** di pojok kanan bawah.',
+      'Ketuk tombol **Catat lewat chat**.',
       'Tulis seperti chat biasa, misalnya "terjual 3 soto ayam dan 2 teh es" atau "belanja ayam 2 kg 74rb".',
       'Cek catatan yang disiapkan: menu, jumlah, tanggal, pembeli, dan totalnya.',
       'Kalau ada yang salah, ubah langsung di catatan itu. Kalau sudah benar, tekan **Simpan**. Tidak jadi? Tekan **Batal**.',
@@ -89,8 +89,8 @@ export const GUIDE_SECTIONS = [
     summary: 'Supaya karyawan bisa ikut mencatat.',
     ownerOnly: true,
     steps: [
-      'Ketuk lingkaran berisi inisial namamu di pojok kanan atas.',
-      'Tekan **Tambah Akun Staf**, lalu isi nama, email, dan password karyawan.',
+      'Ketuk lingkaran berisi inisial namamu di pojok kanan atas, lalu pilih tab **Akun staf**.',
+      'Tekan **Tambah akun staf**, lalu isi nama, email, dan password karyawan.',
       'Berikan email dan password itu langsung ke karyawan. Karyawan bisa mencatat, tetapi tidak bisa mengubah menu atau akun.',
     ],
   },

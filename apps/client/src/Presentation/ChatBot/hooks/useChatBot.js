@@ -7,7 +7,11 @@ import {
 } from '@/apis/chatApi'
 import { useAlert } from '@/hooks/useAlert'
 import { notifyTransactionsChanged } from '@/utils/transactionEvents'
-import { extractChatDates, toWibDateKey } from '../utils/chatDate'
+import {
+  extractChatDates,
+  matchesDateFilter,
+  toWibDateKey,
+} from '../utils/chatDate'
 
 const HISTORY_PAGE_SIZE = 20
 
@@ -169,8 +173,8 @@ export function useChatBot() {
     const createdAt = new Date().toISOString()
     const dateKey = toWibDateKey(createdAt)
 
-    // Bila sedang menyaring tanggal lama, kembalikan ke semua agar pesan baru langsung terlihat.
-    if (dateFilter !== 'semua' && dateFilter !== dateKey) {
+    // Bila sedang menyaring tanggal yang tidak mencakup hari ini, kembalikan ke semua agar pesan baru langsung terlihat.
+    if (dateFilter !== 'semua' && !matchesDateFilter(dateKey, dateFilter)) {
       setDateFilter('semua')
     }
 
@@ -316,7 +320,7 @@ export function useChatBot() {
 
   const filteredMessages = useMemo(() => {
     if (dateFilter === 'semua') return messages
-    return messages.filter((msg) => msg.dateKey === dateFilter)
+    return messages.filter((msg) => matchesDateFilter(msg.dateKey, dateFilter))
   }, [dateFilter, messages])
 
   return {

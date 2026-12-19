@@ -21,7 +21,6 @@ function Dashboard() {
     setStartDate,
     endDate,
     setEndDate,
-    invalidDateRange,
     activeFilterRange,
     isInitialLoading,
     isRefreshing,
@@ -43,18 +42,30 @@ function Dashboard() {
 
   const anyRefreshing = isRefreshing || reviewsRefreshing
 
+  const periodControl = (
+    <DashboardPeriodBar
+      period={period}
+      onPeriodChange={setPeriod}
+      startDate={startDate}
+      endDate={endDate}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+      activeRange={activeFilterRange}
+    />
+  )
+
   return (
-    <div className="dashboard-audit-theme">
+    <div className="dashboard-audit-theme min-h-dvh">
       <PageLayout mainClassName="gap-3 sm:gap-5">
-        <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-brand text-[26px] leading-8 font-extrabold tracking-tight text-foreground sm:text-[32px] sm:leading-10">
+        <header className="flex items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="min-w-0 truncate font-brand text-[22px] leading-7 font-extrabold tracking-tight text-foreground sm:text-[32px] sm:leading-10">
               {user?.nama ? `Halo, ${user.nama}` : 'Halo'}
             </h1>
             {anyRefreshing && (
               <span
                 role="status"
-                className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-semibold text-secondary-foreground"
+                className="hidden h-8 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-semibold text-secondary-foreground sm:inline-flex"
               >
                 <LoaderCircle
                   aria-hidden="true"
@@ -64,18 +75,23 @@ function Dashboard() {
               </span>
             )}
           </div>
-
-          <DashboardPeriodBar
-            period={period}
-            onPeriodChange={setPeriod}
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-            activeRange={activeFilterRange}
-            invalidDateRange={invalidDateRange}
-          />
+          <div className="shrink-0">{periodControl}</div>
         </header>
+
+        {anyRefreshing && (
+          <div className="sm:hidden">
+            <span
+              role="status"
+              className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13px] font-semibold text-secondary-foreground"
+            >
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-3.5 animate-spin text-primary motion-reduce:animate-none"
+              />
+              Memperbarui…
+            </span>
+          </div>
+        )}
 
         {dashboardError ? (
           <>

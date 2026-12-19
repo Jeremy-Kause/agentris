@@ -21,3 +21,15 @@ export const revokeRefreshTokenByHash = (tokenHash) => {
     },
   })
 }
+
+// Mengakhiri sesi di perangkat lain; token perangkat yang sedang dipakai tetap berlaku.
+export const revokeOtherRefreshTokens = (userId, keepTokenHash) => {
+  return prisma.refreshToken.updateMany({
+    where: {
+      userId,
+      revokedAt: null,
+      ...(keepTokenHash ? { tokenHash: { not: keepTokenHash } } : {}),
+    },
+    data: { revokedAt: new Date() },
+  })
+}

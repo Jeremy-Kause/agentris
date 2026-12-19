@@ -15,5 +15,5 @@ export function useUserAccounts() {
     return result
   }
 
-  return { users: data, loading, error, addStaff }
+  return { users: data, loading, error, reload, addStaff }
 }

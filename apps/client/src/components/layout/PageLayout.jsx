@@ -23,7 +23,8 @@ function PageLayout({
       <main
         className={cn(
           'mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-2 sm:gap-6 sm:px-6 lg:px-8',
-          fullHeight ? 'flex-1 min-h-0 pb-24 lg:pb-6' : 'pb-24',
+          'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8',
+          fullHeight && 'min-h-0 flex-1 lg:pb-6',
           mainClassName,
         )}
       >

@@ -1,7 +1,29 @@
-import { CalendarDays } from 'lucide-react'
-import DateRangeFilter from '@/components/common/DateRangeFilter'
+import { useState } from 'react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  ChevronDown,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { parseLocalDate } from '@/utils/date'
 import { DASHBOARD_PERIODS, formatPeriodRangeText } from '../utils/dashboardFormat'
+
+function toDateKey(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 function DashboardPeriodBar({
   period,
@@ -11,103 +33,181 @@ function DashboardPeriodBar({
   onStartDateChange,
   onEndDateChange,
   activeRange,
-  invalidDateRange = false,
 }) {
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState('list')
+  const [draftRange, setDraftRange] = useState(undefined)
+
   const isCustom = period === 'custom'
-  const rangeText = formatPeriodRangeText(
-    period,
-    activeRange?.startDate || startDate,
-    activeRange?.endDate || endDate,
-  )
+  const activeStart = activeRange?.startDate || startDate
+  const activeEnd = activeRange?.endDate || endDate
+  const rangeText = formatPeriodRangeText(period, activeStart, activeEnd)
+  const currentPresetLabel =
+    DASHBOARD_PERIODS.find((item) => item.value === period)?.label ?? 'Rentang'
+
+  const handleOpenChange = (nextOpen) => {
+    setOpen(nextOpen)
+    if (!nextOpen) setMode('list')
+  }
+
+  const handleSelectPreset = (nextPeriod) => {
+    onPeriodChange?.(nextPeriod)
+    setOpen(false)
+    setMode('list')
+  }
+
+  const openRangeView = () => {
+    const from = parseLocalDate(activeStart)
+    const to = parseLocalDate(activeEnd)
+    setDraftRange(from ? { from, to: to ?? from } : undefined)
+    setMode('range')
+  }
+
+  const handleApplyRange = () => {
+    if (!draftRange?.from) return
+    const fromKey = toDateKey(draftRange.from)
+    const toKey = toDateKey(draftRange.to || draftRange.from)
+    if (!fromKey) return
+
+    const [sortedStart, sortedEnd] =
+      fromKey <= toKey ? [fromKey, toKey] : [toKey, fromKey]
+    onStartDateChange?.(sortedStart)
+    onEndDateChange?.(sortedEnd)
+    onPeriodChange?.('custom')
+    setOpen(false)
+    setMode('list')
+  }
+
+  const draftPreview = draftRange?.from
+    ? formatPeriodRangeText(
+        'custom',
+        toDateKey(draftRange.from),
+        toDateKey(draftRange.to || draftRange.from),
+      )
+    : 'Pilih rentang tanggal'
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-3.5">
-        <span className="hidden items-center gap-2 text-[15px] font-semibold tabular-nums text-foreground lg:inline-flex">
-          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />
-          <span>{rangeText}</span>
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger
+        type="button"
+        aria-label={`Filter periode: ${currentPresetLabel}, ${rangeText}`}
+        className="inline-flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-3 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-secondary/60 pointer-coarse:h-11"
+      >
+        <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />
+        <span className="truncate tabular-nums">
+          <span className="sm:hidden">{isCustom ? rangeText : currentPresetLabel}</span>
+          <span className="hidden sm:inline">
+            {isCustom ? rangeText : `${currentPresetLabel} · ${rangeText}`}
+          </span>
         </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      </PopoverTrigger>
 
-        <div
-          role="tablist"
-          aria-label="Periode"
-          className="grid grid-cols-4 gap-1 rounded-[14px] bg-secondary p-1 lg:inline-flex"
-        >
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className={cn(
+          'dashboard-audit-theme z-50 rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl',
+          mode === 'range' ? 'w-auto p-3' : 'w-60 p-2',
+        )}
+      >
+        <div className={cn('flex flex-col gap-0.5', mode !== 'list' && 'hidden')}>
+          <p className="px-3 py-1.5 text-xs font-semibold text-muted-foreground tabular-nums">
+            {rangeText}
+          </p>
+
           {DASHBOARD_PERIODS.map((item) => {
             const active = period === item.value
             return (
               <button
                 key={item.value}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onPeriodChange?.(item.value)}
+                onClick={() => handleSelectPreset(item.value)}
                 className={cn(
-                  'h-11 min-w-0 cursor-pointer rounded-[10px] px-2 text-sm font-semibold whitespace-nowrap transition-colors lg:h-10 lg:px-4 lg:text-[14.5px]',
+                  'flex h-10 w-full cursor-pointer items-center justify-between rounded-xl px-3 text-left text-sm font-medium transition-colors',
                   active
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-secondary-foreground hover:text-foreground',
+                    ? 'bg-accent font-semibold text-primary'
+                    : 'text-foreground hover:bg-secondary/70',
                 )}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {active && (
+                  <Check aria-hidden="true" className="size-4 text-primary" />
+                )}
               </button>
             )
           })}
 
+          <div className="my-1 h-px bg-[var(--dashboard-divider)]" />
+
           <button
             type="button"
-            role="tab"
-            aria-selected={isCustom}
-            aria-label="Pilih tanggal sendiri"
-            onClick={() => onPeriodChange?.('custom')}
+            onClick={openRangeView}
             className={cn(
-              'hidden h-10 cursor-pointer items-center gap-1.5 rounded-[10px] px-3.5 text-[14.5px] font-semibold whitespace-nowrap transition-colors lg:inline-flex',
+              'flex h-10 w-full cursor-pointer items-center justify-between rounded-xl px-3 text-left text-sm font-semibold transition-colors',
               isCustom
-                ? 'bg-primary text-primary-foreground'
-                : 'text-secondary-foreground hover:text-foreground',
+                ? 'bg-accent text-primary'
+                : 'text-primary hover:bg-secondary/70',
             )}
           >
-            <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
-            <span>Pilih tanggal</span>
+            <span className="inline-flex items-center gap-2">
+              <CalendarRange aria-hidden="true" className="size-4 shrink-0" />
+              <span>Rentang tanggal</span>
+            </span>
+            {isCustom && (
+              <Check aria-hidden="true" className="size-4 shrink-0" />
+            )}
           </button>
         </div>
 
-        <div className="flex items-center justify-between px-1 lg:hidden">
-          <span className="text-[15px] font-semibold tabular-nums text-foreground">
-            {rangeText}
-          </span>
-          <button
-            type="button"
-            aria-expanded={isCustom}
-            onClick={() => onPeriodChange?.(isCustom ? 'minggu' : 'custom')}
-            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-sm font-bold text-primary transition-colors hover:bg-secondary/70"
-          >
-            <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
-            <span>{isCustom ? 'Tutup tanggal' : 'Pilih tanggal'}</span>
-          </button>
-        </div>
-      </div>
-
-      {isCustom && (
-        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 sm:p-4">
-          <DateRangeFilter
-            idPrefix="dashboard"
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={onStartDateChange}
-            onEndDateChange={onEndDateChange}
-          />
-          {invalidDateRange && (
-            <p
-              role="alert"
-              className="text-sm font-semibold text-[var(--dashboard-danger)]"
+        <div className={cn('flex flex-col gap-2.5', mode !== 'range' && 'hidden')}>
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--dashboard-divider)] pb-2">
+            <button
+              type="button"
+              onClick={() => setMode('list')}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
             >
-              Tanggal awal tidak boleh melebihi tanggal akhir.
-            </p>
-          )}
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
+              <span>Kembali</span>
+            </button>
+            <span className="text-xs font-bold text-foreground tabular-nums">
+              {draftPreview}
+            </span>
+          </div>
+
+          <Calendar
+            mode="range"
+            selected={draftRange}
+            onSelect={setDraftRange}
+            className="p-0 [--cell-size:--spacing(8)]"
+          />
+
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--dashboard-divider)] pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setMode('list')}
+              className="h-9 cursor-pointer rounded-xl border-input"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!draftRange?.from}
+              onClick={handleApplyRange}
+              className="h-9 cursor-pointer rounded-xl px-4"
+            >
+              Terapkan
+            </Button>
+          </div>
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 

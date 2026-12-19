@@ -1,7 +1,10 @@
 import bcrypt from 'bcryptjs'
 import * as userRepository from '../repositories/userRepository.js'
 import { formatUser, generateNextUserId } from '../utils/userFormatter.js'
-import { ConflictError, NotFoundError } from '../../../exceptions/index.js'
+import * as authRepository from '../../Authentication/repositories/authRepository.js'
+import { hashToken } from '../../Authentication/utils/authHelpers.js'
+import { ConflictError, InvariantError, NotFoundError } from '../../../exceptions/index.js'
+import { REFRESH_TOKEN_COOKIE } from '../../../security/cookieOptions.js'
 import response from '../../../utils/response.js'
 
 export const getUsers = async (req, res) => {
@@ -46,4 +49,26 @@ export const getMe = async (req, res) => {
   }
 
   return response(res, 200, 'Profil berhasil diambil', formatUser(user))
+}
+
+// Password lama yang salah dijawab 400, bukan 401: klien menganggap 401 sebagai sesi habis.
+export const changePassword = async (req, res) => {
+  const { passwordLama, passwordBaru } = req.validate
+
+  const user = await userRepository.findUserById(req.user.id)
+  if (!user) {
+    throw new NotFoundError('Pengguna tidak ditemukan')
+  }
+
+  const isValid = await bcrypt.compare(passwordLama, user.passwordHash)
+  if (!isValid) {
+    throw new InvariantError('Password sekarang salah')
+  }
+
+  await userRepository.updatePasswordHash(user.id, await bcrypt.hash(passwordBaru, 10))
+
+  const currentToken = req.cookies?.[REFRESH_TOKEN_COOKIE]
+  await authRepository.revokeOtherRefreshTokens(user.id, currentToken && hashToken(currentToken))
+
+  return response(res, 200, 'Password berhasil diganti')
 }

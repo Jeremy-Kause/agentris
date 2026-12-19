@@ -14,7 +14,7 @@ export function validateLogin({ email, password }) {
   return errors
 }
 
-export function validateNewAccount({ nama, email, password, confirmPassword }) {
+export function validateNewAccount({ nama, email, password }) {
   const errors = validateLogin({ email, password })
   const trimmedName = nama.trim()
 
@@ -28,11 +28,18 @@ export function validateNewAccount({ nama, email, password, confirmPassword }) {
     errors.password = 'Password harus 8–100 karakter.'
   }
 
-  if (!confirmPassword) {
-    errors.confirmPassword = 'Ulangi password.'
-  } else if (confirmPassword !== password) {
-    errors.confirmPassword = 'Password tidak sama.'
-  }
+  return errors
+}
 
+export function validateChangePassword({ passwordLama, passwordBaru }) {
+  const errors = {}
+  if (!passwordLama) errors.passwordLama = 'Password sekarang wajib diisi.'
+  if (!passwordBaru) {
+    errors.passwordBaru = 'Password baru wajib diisi.'
+  } else if (passwordBaru.length < 8 || passwordBaru.length > 100) {
+    errors.passwordBaru = 'Password baru harus 8–100 karakter.'
+  } else if (passwordBaru === passwordLama) {
+    errors.passwordBaru = 'Password baru harus berbeda dari password sekarang.'
+  }
   return errors
 }

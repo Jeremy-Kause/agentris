@@ -8,7 +8,7 @@ import Modal from '@/components/common/Modal'
 import { validateNewAccount } from '@/utils/authValidation'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
-const INITIAL_VALUES = { nama: '', email: '', password: '', confirmPassword: '' }
+const INITIAL_VALUES = { nama: '', email: '', password: '' }
 const PASSWORD_HINT = 'Minimal 8 karakter. Berikan langsung ke staf, jangan lewat grup.'
 
 function StaffFormModal({ onClose, onSave }) {
@@ -112,18 +112,6 @@ function StaffFormModal({ onClose, onSave }) {
               autoComplete="new-password"
               placeholder="Buat password"
               value={values.password}
-              onChange={handleChange}
-              disabled={submitting}
-            />
-          </FormField>
-
-          <FormField id="staff-confirm" label="Ulangi password" error={errors.confirmPassword}>
-            <PasswordInput
-              {...fieldA11yProps('staff-confirm', errors.confirmPassword)}
-              name="confirmPassword"
-              autoComplete="new-password"
-              placeholder="Ketik ulang password"
-              value={values.confirmPassword}
               onChange={handleChange}
               disabled={submitting}
             />

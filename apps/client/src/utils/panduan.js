@@ -18,6 +18,6 @@ export const ONBOARDING_STEPS = [
   {
     icon: LayoutDashboard,
     title: 'Lihat hasilnya',
-    text: '**Dasbor** menunjukkan uang masuk, uang keluar, dan sisanya. Salah catat? Ubah di **Riwayat**. Langkah lengkapnya ada di **Panduan**, tombol tanda tanya di kanan atas.',
+    text: '**Dasbor** menunjukkan uang masuk, uang keluar, dan sisanya. Salah catat? Ubah di **Riwayat**. Langkah lengkapnya ada di **Panduan**: ketuk lingkaran inisialmu, lalu pilih tab **Panduan**.',
   },
 ]

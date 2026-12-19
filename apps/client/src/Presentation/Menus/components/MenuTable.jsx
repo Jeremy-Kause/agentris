@@ -197,11 +197,13 @@ function MenuTable({
   return (
     <section
       aria-label="Daftar menu"
-      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+      className="flex min-h-0 flex-1 flex-col bg-transparent"
     >
-      <div className="hidden lg:block">
-        <table className="w-full table-fixed border-collapse text-left">
-          <thead className="h-12 border-b border-border bg-background/70 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="max-h-[calc(100dvh-16rem)] min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent pr-0.5 lg:max-h-none">
+        <div className="overflow-clip rounded-2xl border border-border bg-card shadow-xs">
+          <div className="hidden lg:block">
+            <table className="w-full table-fixed border-collapse text-left">
+              <thead className="sticky top-0 z-10 h-12 border-b border-border bg-background/90 text-xs font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur-xs">
             <tr>
               <th
                 scope="col"
@@ -336,9 +338,11 @@ function MenuTable({
         })}
       </ul>
 
-      <p className="border-t border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:px-5">
-        Menampilkan {menus.length} dari {total} menu
-      </p>
+          <p className="border-t border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:px-5">
+            Menampilkan {menus.length} dari {total} menu
+          </p>
+        </div>
+      </div>
     </section>
   )
 }
