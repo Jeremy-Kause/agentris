@@ -61,6 +61,8 @@ class Agentris:
 
     def menus(self):
         rows = self.get("/menus", {"aktif": "true"}).json()["data"]
+        if not rows:
+            return pd.DataFrame(columns=["id_menu", "nama_menu", "kategori", "harga"])
         return pd.DataFrame(rows).rename(columns={
             "id": "id_menu", "name": "nama_menu", "price": "harga"
         })

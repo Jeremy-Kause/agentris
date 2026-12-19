@@ -64,6 +64,11 @@ def fit_sales(sales_df, menu_df, source):
 
     if model_df.empty:
         raise ValueError("Riwayat terlalu singkat.")
+    # Pertahankan min_samples_leaf=15 untuk riwayat panjang (>=37 hari / data simulasi 92 hari),
+    # tetapi kecilkan secara proporsional pada riwayat live singkat (14-36 hari) agar menu aktif
+    # dengan <15 baris pasca-warmup tidak tergabung dengan menu 0 porsi dan runtuh ke nol.
+    n_train_days = int(model_df["tanggal"].nunique())
+    min_samples_leaf = min(15, max(2, n_train_days // 2))
     preprocessor = ColumnTransformer(
         transformers=[
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), list(CAT_FEATURES)),
@@ -79,7 +84,7 @@ def fit_sales(sales_df, menu_df, source):
                     criterion="absolute_error",
                     n_estimators=120,
                     max_depth=4,
-                    min_samples_leaf=15,
+                    min_samples_leaf=min_samples_leaf,
                     random_state=42,
                     n_jobs=-1,
                 ),
@@ -133,4 +138,4 @@ def load_forecast_model() -> SalesForecastModel:
     return _fit_from_datasets()
 
 
-__all__ = ["day_name_id", "load_evaluation_report", "load_forecast_model", "wib_tomorrow"]
+__all__ = ["day_name_id", "fit_sales", "load_evaluation_report", "load_forecast_model", "wib_tomorrow"]

@@ -355,10 +355,10 @@ def charts(df, ranking, model):
     forecast_tab, channel, details = st.tabs(["Saran persiapan porsi", "Asal pesanan", "Rincian penjualan"])
     with forecast_tab:
         if model is None:
-            st.info("Saran porsi tersedia pada simulasi atau melalui API dengan minimal 14 hari penjualan dan menu aktif yang cocok.")
+            st.info("Saran porsi tersedia pada data simulasi atau setelah ada minimal 14 hari catatan penjualan aktif di aplikasi.")
         else:
             if model.sumber_data != "sintetis":
-                st.caption("Estimasi dari periode API sebelum filter lokal. Hari tanpa nota di antara tanggal penjualan dianggap nol.")
+                st.caption("Perkiraan dihitung dari seluruh catatan penjualan pada periode yang dipilih. Hari tanpa catatan transaksi dianggap 0 porsi.")
             render_forecast_tab(model)
     with channel:
         portions(df, "kanal", "Omzet menurut asal pesanan")
@@ -388,6 +388,7 @@ def charts(df, ranking, model):
 def live_report():
     state = st.session_state
     if "agentris" not in state:
+        state.pop("live_cache", None)
         try:
             base = st.secrets["API_BASE_URL"]
         except (FileNotFoundError, KeyError):
@@ -404,6 +405,7 @@ def live_report():
                     st.error("Gagal masuk. Periksa akun dan koneksi server.")
                     return
                 state.agentris = client
+                state.pop("live_cache", None)
                 st.rerun()
         return
 
@@ -413,7 +415,8 @@ def live_report():
             client.logout()
         except (LoginRequired, requests.RequestException):
             st.warning("Sesi lokal ditutup. Logout server tidak terkonfirmasi.")
-        del state.agentris
+        state.pop("agentris", None)
+        state.pop("live_cache", None)
         st.rerun()
     today = wib_tomorrow() - timedelta(days=1)
     interval = st.sidebar.date_input("Periode API (WIB)", (today - timedelta(days=29), today),
@@ -421,28 +424,46 @@ def live_report():
     if len(interval) != 2:
         st.info("Pilih tanggal akhir.")
         return
-    st.sidebar.button("Muat ulang data", help="Ambil kembali transaksi pada periode ini.")
-    try:
-        df = client.sales(*interval)
-        if df.empty:
-            st.info("Belum ada penjualan pada periode ini.")
+    force_reload = st.sidebar.button("Muat ulang data", help="Ambil kembali transaksi pada periode ini.")
+    cached = state.get("live_cache")
+    if force_reload or not cached or cached.get("interval") != interval:
+        try:
+            df = client.sales(*interval)
+            model = None
+            forecast_warning = None
+            if not df.empty and df.tanggal.nunique() >= 14:
+                try:
+                    menus = client.menus()
+                    if set(df.jenis_makanan) & set(menus.nama_menu):
+                        model = fit_sales(df, menus, "aplikasi+chat")
+                except (requests.RequestException, ValueError, KeyError, AttributeError, TypeError):
+                    forecast_warning = "Saran porsi tidak tersedia. Periksa menu atau koneksi."
+            cached = {
+                "interval": interval,
+                "df": df,
+                "model": model,
+                "forecast_warning": forecast_warning,
+            }
+            state.live_cache = cached
+        except LoginRequired:
+            state.pop("agentris", None)
+            state.pop("live_cache", None)
+            st.warning("Sesi berakhir. Silakan masuk kembali.")
             return
-        model = None
-        if df.tanggal.nunique() >= 14:
-            try:
-                menus = client.menus()
-                if set(df.jenis_makanan) & set(menus.nama_menu):
-                    model = fit_sales(df, menus, "aplikasi+chat")
-            except (requests.RequestException, ValueError, KeyError, AttributeError, TypeError):
-                st.warning("Saran porsi tidak tersedia. Periksa menu atau koneksi.")
-        show_report(None, df, model)
-    except LoginRequired:
-        del state.agentris
-        st.warning("Sesi berakhir. Silakan masuk kembali.")
-    except requests.RequestException:
-        st.error("Gagal mengambil penjualan. Periksa koneksi dan hak akses.")
-    except ValueError as exc:
-        st.error(str(exc))
+        except requests.RequestException:
+            st.error("Gagal mengambil penjualan. Periksa koneksi dan hak akses.")
+            return
+        except ValueError as exc:
+            st.error(str(exc))
+            return
+
+    df = cached["df"]
+    if df.empty:
+        st.info("Belum ada penjualan pada periode ini.")
+        return
+    if cached.get("forecast_warning"):
+        st.warning(cached["forecast_warning"])
+    show_report(None, df, cached["model"])
 
 
 def main():

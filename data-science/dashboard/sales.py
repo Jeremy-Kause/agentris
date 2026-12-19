@@ -72,7 +72,7 @@ def read_sales(data, filename):
     if "sumber_data" in df and not df.sumber_data.isin(["primer", "sintetis", "aplikasi", "chat"]).all():
         raise ValueError("sumber_data harus primer, sintetis, aplikasi, atau chat.")
     if "sumber_data" in df and df.sumber_data.eq("sintetis").nunique() > 1:
-        raise ValueError("Pisahkan sumber_data primer dan sintetis sebelum mengunggah.")
+        raise ValueError("Pisahkan data sintetis dari data asli sebelum mengunggah.")
     if "sumber_data" in df and df.sumber_data.isin(["primer", "sintetis"]).any():
         df = df.drop(columns="jam", errors="ignore")
     df["kanal"] = df.nama_pembeli.where(df.nama_pembeli.isin(CHANNELS), "Umum")
