@@ -384,13 +384,15 @@ setelah backend direstart.
 - Pengguna dapat mengedit draft sebelum menyimpan; backend menghitung
   ulang total dan menyimpan draft asli AI sebagai `originalPayload`.
 
-Status draft:
+Status draft tersimpan di database:
 
 - pending
 - processing
 - approved
 - rejected
 - failed
+
+Status `expired` dihitung secara dinamis pada respons API (`draftFormatter.js`) ketika draft `pending` telah melewati masa berlaku 15 menit.
 
 ## 12. Security
 
@@ -403,7 +405,8 @@ Mekanisme keamanan yang diterapkan:
 - Pemeriksaan kepemilikan draft.
 - Pemisahan read tool dan write tool.
 - Konfirmasi pengguna sebelum penulisan database.
-- Pencegahan eksekusi ulang draft dalam satu proses backend.
+- Pencegahan eksekusi ulang draft melalui transisi status atomik (`pending` → `processing`) di PostgreSQL.
+- Sanitasi log `console.error` di backend ChatBot (`chatLogHelper.js` dan `chatConfirmationController.js`) agar hanya mencatat nama class error (`error.constructor.name`).
 - Validasi harga menu berdasarkan database.
 - Environment variables untuk menyimpan secret.
 
@@ -521,7 +524,7 @@ Hasil audit dependency bukan jaminan keamanan seluruh aplikasi.
 - Confidence classifier masih memerlukan evaluasi lanjutan.
 - Latensi bergantung pada ketersediaan Gemini dan jumlah putaran Read-Tool Loop.
 - Cakupan data dashboard antar akun perlu dikonfirmasi bersama tim.
-- Model sentiment belum tersedia pada environment pengujian lokal.
+- Artefak `models/forecast_model.joblib` bersifat opsional saat pengembangan lokal (jika belum diunduh/dilatih, `/v1/forecast` mengembalikan `503 MODEL_NOT_READY`); `models/intent_model.joblib` dan `models/sentiment_model.joblib` sudah tersedia di repo lokal hasil `download_models.py`.
 - Pemeriksaan ulang harga menu belum atomik dengan penulisan database.
 - Vulnerability dependency Node.js belum diselesaikan.
 
@@ -539,7 +542,7 @@ Penyesuaian tersebut perlu disepakati sebelum deployment.
 
 ## 18. Implementation Status
 
-Branch: feature/jalil-ai-worker
+Status integrasi terkini: arsitektur Dynamic Tool Manifest dipulihkan di atas `origin/main` melalui branch `fix/restore-modular-architecture` (menggantikan implementasi lama `feature/jalil-ai-worker` dan jalur rekap legacy).
 
 Scope:
 

@@ -205,7 +205,10 @@ export function createChatConfirmationHandlers(dependencies = {}) {
       try {
         await deps.updateChatConfirmationStatus(actionId, 'processing', 'failed')
       } catch (updateError) {
-        console.error('Gagal menandai draft chat gagal', updateError)
+        console.error(
+          'Gagal menandai draft chat gagal',
+          updateError instanceof Error ? updateError.constructor.name : 'UnknownError',
+        )
       }
 
       throw error
@@ -222,7 +225,10 @@ export function createChatConfirmationHandlers(dependencies = {}) {
         refTransaksiId,
       })
     } catch (error) {
-      console.error('Gagal menandai draft chat disetujui', error)
+      console.error(
+        'Gagal menandai draft chat disetujui',
+        error instanceof Error ? error.constructor.name : 'UnknownError',
+      )
     }
 
     const { reply, resultSummary } = formatConfirmationReply(

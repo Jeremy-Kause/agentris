@@ -1,6 +1,8 @@
 
 # Agentris — ChatBot Recap Testing Report
 
+> **Arsip Historis:** Laporan ini mencatat pengujian fitur rekap pada branch lama `feature/jalil-ai-recap` sebelum migrasi ke arsitektur **Dynamic Tool Manifest** (`get_transactions` dan `get_sentiment_summary`). Dokumentasi arsitektur aktif berada di [AI_WORKER.md](AI_WORKER.md).
+
 ## 1. Overview
 
 | Item | Description |

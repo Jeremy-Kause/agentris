@@ -32,7 +32,10 @@ export async function saveChatLog(createChatLogFn, data) {
   try {
     await createChatLogFn(data)
   } catch (error) {
-    console.error('Gagal menyimpan chat_logs', error)
+    console.error(
+      'Gagal menyimpan chat_logs',
+      error instanceof Error ? error.constructor.name : 'UnknownError',
+    )
   }
 }
 
