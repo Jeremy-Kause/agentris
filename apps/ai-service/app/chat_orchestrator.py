@@ -2,7 +2,7 @@
 
 import re
 
-from app.llm_worker import run_agent_chat
+from app.llm_worker import IDENTITY_REPLY, run_agent_chat
 from app.schemas import ChatReplyResponse, ChatRequest, ClassifyResponse
 from app.tool_manifest import ToolCatalog, get_tool_catalog
 
@@ -15,6 +15,20 @@ _READ_DOMAIN_HINT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Pertanyaan tentang identitas asisten. Model intent menilainya di luar konteks,
+# jadi dijawab di sini sebelum guardrail menolak.
+_IDENTITY_QUESTION_PATTERN = re.compile(
+    r"\b(?:"
+    r"siapa\s+(?:nama\s*)?(?:kamu|kau|anda|lu|lo|elu|elo|mu|dirimu|namamu)"
+    r"|(?:nama\s*)?(?:kamu|kau|anda|lu|lo|elu|elo)\s+(?:itu\s+)?siapa"
+    r"|namamu\s+siapa"
+    r"|perkenalkan\s+(?:diri|dirimu)"
+    r"|(?:tugas|peran|fungsi)\s*(?:mu|kamu|anda|lu|lo)\b"
+    r"|(?:kamu|kau|anda|lu|lo)\s+bisa\s+(?:bantu\s+)?apa"
+    r")",
+    re.IGNORECASE,
+)
+
 _REKAP_READ_TOOLS = {"get_transactions", "get_sentiment_summary"}
 
 
@@ -24,6 +38,8 @@ def route_before_manifest(
 ) -> ChatReplyResponse | None:
     """Guardrail cepat tanpa memanggil backend/LLM untuk pesan di luar konteks."""
     if classification.intent == "di_luar_konteks":
+        if _IDENTITY_QUESTION_PATTERN.search(text or ""):
+            return ChatReplyResponse(reply=IDENTITY_REPLY)
         should_block = classification.confidence >= OUT_OF_CONTEXT_BLOCK_THRESHOLD or (
             classification.confidence >= OUT_OF_CONTEXT_SOFT_BLOCK_THRESHOLD
             and not _READ_DOMAIN_HINT_PATTERN.search(text or "")
