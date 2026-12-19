@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AlertCircle, CalendarDays, ChevronDown } from 'lucide-react'
 import Toast from '@/components/common/Toast'
 import PageLayout from '@/components/layout/PageLayout'
-import { Input } from '@/components/ui/input'
+import DateRangePicker from '@/components/common/DateRangePicker'
 import { cn } from '@/lib/utils'
 import { computeBalance } from '@/utils/transactionStats'
 import EditTransactionModal from '../components/EditTransactionModal'
@@ -225,32 +225,16 @@ function Riwayat() {
 
           {period === 'custom' && (
             <div className="hidden flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 lg:flex">
-              <div className="grid max-w-lg grid-cols-2 gap-3">
-                <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-                  Dari
-                  <Input
-                    type="date"
-                    value={startDate}
-                    onChange={(event) => setStartDate(event.currentTarget.value)}
-                    className="h-12 rounded-xl border-input bg-card px-3.5 text-[15px] text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-[15px]"
-                  />
-                </label>
-                <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-                  Sampai
-                  <Input
-                    type="date"
-                    value={endDate}
-                    aria-invalid={invalidDateRange}
-                    onChange={(event) => setEndDate(event.currentTarget.value)}
-                    className={cn(
-                      'h-12 rounded-xl bg-card px-3.5 text-[15px] text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-[15px]',
-                      invalidDateRange
-                        ? 'border-2 border-[var(--riwayat-danger)]'
-                        : 'border-input',
-                    )}
-                  />
-                </label>
-              </div>
+              <DateRangePicker
+                className="max-w-lg"
+                startDate={startDate}
+                endDate={endDate}
+                invalid={invalidDateRange}
+                onChange={(from, to) => {
+                  setStartDate(from)
+                  setEndDate(to)
+                }}
+              />
               {invalidDateRange && (
                 <p
                   role="alert"

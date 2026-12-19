@@ -1,5 +1,5 @@
 import { CalendarDays, Check, X } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import DateRangePicker from '@/components/common/DateRangePicker'
 import { cn } from '@/lib/utils'
 import { CHANNEL_FILTER_OPTIONS } from '@/utils/channels'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
@@ -190,32 +190,15 @@ function RiwayatFilterSheet({
 
         {period === 'custom' && (
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted-foreground">
-                Dari
-                <Input
-                  type="date"
-                  value={startDate}
-                  onChange={(event) => onStartDateChange?.(event.currentTarget.value)}
-                  className="h-11 rounded-xl border-input bg-card text-sm text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0"
-                />
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted-foreground">
-                Sampai
-                <Input
-                  type="date"
-                  value={endDate}
-                  aria-invalid={invalidRange}
-                  onChange={(event) => onEndDateChange?.(event.currentTarget.value)}
-                  className={cn(
-                    'h-11 rounded-xl bg-card text-sm text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0',
-                    invalidRange
-                      ? 'border-2 border-[var(--riwayat-danger)]'
-                      : 'border-input',
-                  )}
-                />
-              </label>
-            </div>
+            <DateRangePicker
+              startDate={startDate}
+              endDate={endDate}
+              invalid={invalidRange}
+              onChange={(from, to) => {
+                onStartDateChange?.(from)
+                onEndDateChange?.(to)
+              }}
+            />
             {invalidRange && (
               <p role="alert" className="text-sm font-medium text-[var(--riwayat-danger)]">
                 Tanggal akhir harus setelah tanggal awal.

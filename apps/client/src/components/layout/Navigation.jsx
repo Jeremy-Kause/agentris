@@ -29,7 +29,7 @@ function MobileChatButton() {
       onClick={toggleOpen}
       aria-label="Catat lewat chat"
       aria-expanded={isOpen}
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-[#8f8780] bg-card text-[#4a2a1a] transition-colors hover:bg-secondary dark:border-[#8a827c] dark:text-[#a97556]"
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-input bg-card text-primary transition-colors hover:bg-secondary"
     >
       <MessageCircle aria-hidden="true" className="size-[22px]" />
     </button>
@@ -42,12 +42,13 @@ function Navigation() {
   const navItems = isOwner ? OWNER_NAV_ITEMS : BASE_NAV_ITEMS
 
   return (
-    <header className="w-full bg-background px-4 pt-3 pb-1 sm:px-6 md:pt-4 md:pb-4 lg:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
+    <header className="w-full bg-background pt-3 pb-1 md:pt-4 md:pb-4">
+      {/* Padding di dalam max-w-7xl, sama dengan <main>, supaya tepi logo dan isi halaman sejajar. */}
+      <div className="mx-auto flex max-w-7xl flex-col px-4 sm:px-6 lg:px-8 gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
         <div className="flex items-center justify-between md:justify-start">
           <Link
             to="/"
-            className="font-brand text-2xl font-extrabold tracking-tight text-foreground select-none"
+            className="font-brand text-2xl font-extrabold tracking-tight text-primary select-none"
           >
             AGENTRIS
           </Link>
@@ -63,7 +64,7 @@ function Navigation() {
           <PillBar
             items={navItems}
             ariaLabel="Navigasi utama"
-            className="max-md:border max-md:border-border max-md:bg-card max-md:shadow-[0_8px_24px_rgba(31,26,23,0.18)]"
+            className="max-md:border max-md:border-border max-md:bg-card max-md:shadow-[0_8px_24px_rgba(31,26,23,0.18)] dark:shadow-none"
           />
         </div>
 

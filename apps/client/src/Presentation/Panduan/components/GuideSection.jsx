@@ -26,7 +26,7 @@ function GuideSection({ section, defaultOpen = false, children }) {
           <ol className="space-y-3">
             {steps.map((step, index) => (
               <li key={step} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-sm font-semibold text-background">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                   {index + 1}
                 </span>
                 <p className="pt-0.5 text-base leading-relaxed text-muted-foreground">

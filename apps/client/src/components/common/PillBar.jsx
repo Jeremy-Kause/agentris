@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 
 const BASE_ITEM_CLASS =
   'inline-flex flex-auto items-center justify-center whitespace-nowrap rounded-full px-1 py-2 text-sm font-medium leading-tight transition-colors pointer-coarse:min-h-10 sm:flex-none sm:px-5 sm:py-2.5 sm:text-base cursor-pointer'
-const ACTIVE_ITEM_CLASS = 'bg-foreground text-background'
+const ACTIVE_ITEM_CLASS = 'bg-primary text-primary-foreground'
 const INACTIVE_ITEM_CLASS = 'text-muted-foreground hover:text-foreground'
 
 function PillBar({

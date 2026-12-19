@@ -1,0 +1,285 @@
+.login-page {
+  --background: #f5f4ef;
+  --foreground: #1f1a17;
+  --card: #ffffff;
+  --card-foreground: #1f1a17;
+  --muted-foreground: #5b524b;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --border: #e8e1da;
+  --input: #8f8780;
+  --ring: #2563eb;
+
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .login-page {
+  --background: #14100d;
+  --foreground: #f3eee8;
+  --card: #1e1915;
+  --card-foreground: #f3eee8;
+  --muted-foreground: #b3a99f;
+  --primary: #e2b98f;
+  --primary-foreground: #2a1810;
+  --border: #3a332d;
+  --input: #837a71;
+  --ring: #60a5fa;
+}
+
+.login-auth-layout {
+  padding: 2.5rem 1.5rem;
+}
+
+.login-auth-layout > div {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.login-auth-layout > div > p:first-child {
+  margin-bottom: 1.5rem;
+  color: var(--primary);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: 0.04em;
+}
+
+.login-auth-layout > div > section {
+  border-color: var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(31 26 23 / 5%);
+}
+
+.login-auth-layout h1 {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+}
+
+.login-auth-layout input {
+  min-height: 3.25rem;
+  border-radius: 0.75rem;
+  border-color: var(--input);
+  background: var(--card);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.login-auth-layout input::placeholder {
+  color: #7a6f66;
+  opacity: 1;
+}
+
+.dark .login-auth-layout input::placeholder {
+  color: #b3a99f;
+}
+
+.login-auth-layout input:focus-visible,
+.login-auth-layout button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.login-auth-layout input:focus-visible {
+  border-color: var(--foreground);
+}
+
+.login-auth-layout form > button[type='submit'] {
+  min-height: 3.25rem;
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.login-auth-layout .login-submit-button {
+  transition: filter 150ms ease, opacity 150ms ease, background-color 150ms ease;
+}
+
+.login-auth-layout .login-submit-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.login-auth-layout .login-submit-button[aria-disabled='false']:hover {
+  filter: brightness(0.92);
+}
+
+.login-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border: 1px solid;
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.login-feedback p {
+  min-width: 0;
+}
+
+.login-feedback-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.login-feedback-info {
+  border-color: #e6d6c5;
+  background: #f7f0e7;
+  color: #584431;
+}
+
+.dark .login-feedback-error {
+  border-color: #7f1d1d;
+  background: #2b1515;
+  color: #fecaca;
+}
+
+.dark .login-feedback-info {
+  border-color: #594531;
+  background: #2b241c;
+  color: #ead8c4;
+}
+
+.login-auth-layout > div > p:last-child {
+  color: var(--muted-foreground);
+}
+
+.login-session-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login-session-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.login-skeleton-label,
+.login-skeleton-input,
+.login-session-button-placeholder {
+  display: block;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--muted-foreground) 16%, var(--card));
+  animation: login-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.login-skeleton-label {
+  width: 3.75rem;
+  height: 1.25rem;
+}
+
+.login-skeleton-input {
+  width: 100%;
+  height: 3.25rem;
+  border: 1px solid var(--input);
+  border-radius: 0.75rem;
+}
+
+.login-session-status {
+  display: flex;
+  min-height: 4.25rem;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.login-session-status p {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.login-session-status button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 0.5rem;
+  color: var(--primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.login-session-status button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.login-session-button-placeholder {
+  width: 13rem;
+  height: 2.75rem;
+  background: transparent;
+  animation: none;
+}
+
+@keyframes login-skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 40rem) {
+  .login-page {
+    background: #ffffff;
+  }
+
+  .dark .login-page {
+    background: var(--background);
+  }
+
+  .login-auth-layout {
+    justify-content: flex-start;
+    padding: 1.25rem 1.25rem;
+  }
+
+  .login-auth-layout > div {
+    max-width: none;
+  }
+
+  .login-auth-layout > div > section {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .login-auth-layout > div > p:first-child {
+    margin-bottom: 1.25rem;
+  }
+
+  .login-auth-layout > div > section > header {
+    margin-bottom: 1rem;
+  }
+
+  .login-auth-layout h1 {
+    font-size: 1.75rem;
+    line-height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-auth-layout input {
+    transition: none;
+  }
+
+  .login-auth-layout .login-submit-button {
+    transition: none;
+  }
+
+  .login-skeleton-label,
+  .login-skeleton-input,
+  .login-session-status svg {
+    animation: none;
+  }
+}

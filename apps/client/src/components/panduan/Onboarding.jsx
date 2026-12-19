@@ -53,7 +53,7 @@ function OnboardingDialog({ onFinish }) {
             key={item.title}
             className={cn(
               'h-1.5 rounded-full transition-all',
-              index === step ? 'w-6 bg-foreground' : 'w-1.5 bg-border',
+              index === step ? 'w-6 bg-primary' : 'w-1.5 bg-border',
             )}
           />
         ))}

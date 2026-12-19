@@ -40,7 +40,7 @@ function AkunPage() {
     >
       <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Akun</h1>
 
-      <PillBar items={tabs} activeValue={tab} onChange={selectTab} ariaLabel="Bagian akun" />
+      <PillBar items={tabs} activeValue={tab} onChange={selectTab} ariaLabel="Bagian akun" className="self-start" />
 
       <div role="tabpanel">
         {tab === 'saya' && (

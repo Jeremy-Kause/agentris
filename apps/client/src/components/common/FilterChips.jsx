@@ -23,7 +23,7 @@ function FilterChips({ items = [], value, onChange, ariaLabel, className = '' })
             className={cn(
               'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-10 cursor-pointer',
               isActive
-                ? 'bg-foreground text-background'
+                ? 'bg-primary text-primary-foreground'
                 : 'border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
             )}
           >

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { getInitials } from '@/utils/user'
 
 const AVATAR_CLASS =
-  'grid h-10 w-10 place-items-center pointer-coarse:h-11 pointer-coarse:w-11 rounded-full bg-foreground text-sm font-semibold text-background select-none'
+  'grid h-10 w-10 place-items-center pointer-coarse:h-11 pointer-coarse:w-11 rounded-full bg-primary text-sm font-semibold text-primary-foreground select-none'
 
 function AccountActions() {
   const { user, logout } = useAuth()
@@ -30,7 +30,7 @@ function AccountActions() {
         aria-label={`Akun saya (${nama})`}
         title="Akun saya"
         className={({ isActive }) =>
-          cn(AVATAR_CLASS, 'transition-opacity hover:opacity-85', isActive && 'ring-2 ring-ring ring-offset-2 ring-offset-background')
+          cn(AVATAR_CLASS, 'transition-opacity hover:opacity-85', isActive && 'ring-2 ring-primary ring-offset-2 ring-offset-background')
         }
       >
         {initials}

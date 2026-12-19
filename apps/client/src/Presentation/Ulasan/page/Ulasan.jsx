@@ -1,7 +1,7 @@
 import { AlertCircle, CalendarDays, Plus } from 'lucide-react'
 import DropdownSelect from '@/components/common/DropdownSelect'
 import PageLayout from '@/components/layout/PageLayout'
-import { Input } from '@/components/ui/input'
+import DateRangePicker from '@/components/common/DateRangePicker'
 import { cn } from '@/lib/utils'
 import { formatShortDate } from '@/utils/date'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
@@ -173,33 +173,16 @@ function Ulasan() {
 
         {period === 'custom' && (
           <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:max-w-lg">
-              <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-                Dari
-                <Input
-                  type="date"
-                  value={startDate}
-                  onChange={(event) => setStartDate(event.currentTarget.value)}
-                  className="h-12 rounded-xl border border-input bg-card px-3.5 text-[15px] text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-[15px]"
-                />
-              </label>
-
-              <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-                Sampai
-                <Input
-                  type="date"
-                  value={endDate}
-                  aria-invalid={invalidDateRange}
-                  onChange={(event) => setEndDate(event.currentTarget.value)}
-                  className={cn(
-                    'h-12 rounded-xl bg-card px-3.5 text-[15px] text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-[15px]',
-                    invalidDateRange
-                      ? 'border-2 border-[var(--ulasan-danger)]'
-                      : 'border border-input',
-                  )}
-                />
-              </label>
-            </div>
+            <DateRangePicker
+              className="sm:max-w-lg"
+              startDate={startDate}
+              endDate={endDate}
+              invalid={invalidDateRange}
+              onChange={(from, to) => {
+                setStartDate(from)
+                setEndDate(to)
+              }}
+            />
 
             {invalidDateRange && (
               <p

@@ -7,6 +7,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { id as idLocale } from 'date-fns/locale'
 import { Calendar } from '@/components/ui/calendar'
 import {
   Popover,
@@ -180,6 +181,7 @@ function DashboardPeriodBar({
 
           <Calendar
             mode="range"
+            locale={idLocale}
             selected={draftRange}
             onSelect={setDraftRange}
             className="p-0 [--cell-size:--spacing(8)]"

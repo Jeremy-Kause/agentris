@@ -32,7 +32,7 @@ function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-foreground text-lg font-semibold text-background select-none"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-lg font-semibold text-primary-foreground select-none"
           >
             {user?.initials || getInitials(nama)}
           </span>
@@ -55,13 +55,13 @@ function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
           <div className="grid grid-cols-[6rem_1fr] items-center gap-3 py-3">
             <dt className="text-sm text-muted-foreground">Password</dt>
             <dd className="flex items-center justify-between gap-3">
-              <span aria-hidden="true" className="tracking-widest">
+              <span aria-hidden="true" className="hidden tracking-widest sm:inline">
                 ••••••••
               </span>
               <button
                 type="button"
                 onClick={onChangePassword}
-                className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm')}
+                className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm whitespace-nowrap max-sm:w-full')}
               >
                 <KeyRound className="size-4" />
                 Ganti password

@@ -96,7 +96,7 @@ function AccountList({ users = [], loading = false, error = null, currentUserId,
             <span
               className={cn(
                 'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
-                isOwner ? 'bg-foreground text-background' : 'bg-secondary text-foreground',
+                isOwner ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground',
               )}
             >
               {ROLE_LABELS[account.role] ?? account.role}
