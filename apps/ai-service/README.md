@@ -57,7 +57,7 @@ flowchart TD
     I -->|Disetujui| J
 ```
 
-Diagram menggambarkan alur implementasi aktif berbasis Dynamic Tool Manifest. Backend tetap menjadi satu-satunya pemilik skema tool, otorisasi role, akses database, dan perhitungan nominal.
+Project Plan menempatkan model intent sebagai pengarah pesan pencatatan dan rekap. Pada implementasi aktif, Express mengirim pesan ke `POST /chat`. FastAPI mengklasifikasikan intent, menyaring pesan di luar konteks, dan memeriksa ketersediaan tool rekap. Untuk pesan yang lolos, Gemini memilih tool dari manifest sesuai peran pengguna. Backend menyediakan skema tool, menghitung nominal, dan menyimpan transaksi setelah pengguna menyetujui draf. [Orkestrator chat](app/chat_orchestrator.py) · [Kontrak konfirmasi](../server/src/services/ChatBot/docs/README.md#post-apichatconfirm)
 
 ### Struktur folder
 
@@ -85,15 +85,25 @@ Diagram menggambarkan alur implementasi aktif berbasis Dynamic Tool Manifest. Ba
 
 | Teknologi | Sumber | Kegunaan |
 | :--- | :--- | :--- |
-| scikit-learn, pandas, NumPy, joblib | PyPI · [versi di requirements.txt](requirements.txt) | Pelatihan, pembacaan CSV, evaluasi ambang, dan penyimpanan model |
-| FastAPI | PyPI · [versi di requirements.txt](requirements.txt) | REST API |
-| Gemini API | [Google AI for Developers](https://ai.google.dev/gemini-api/docs) | Ekstraksi draf transaksi dengan function calling |
-| Python | [Python](https://www.python.org/) | Runtime Python 3.13.2 |
-| Uvicorn | [Uvicorn](https://www.uvicorn.org/) | Menjalankan FastAPI |
-| pytest | [pytest](https://docs.pytest.org/) | Pengujian preprocessing dan service |
+| Python 3.13.2 | [Python](https://www.python.org/) | Runtime untuk training dan serving |
+| scikit-learn, pandas, NumPy, joblib | [scikit-learn](https://scikit-learn.org/) · [pandas](https://pandas.pydata.org/) · [NumPy](https://numpy.org/) · [joblib](https://joblib.readthedocs.io/) | Melatih dan mengevaluasi model, membaca CSV, serta menyimpan pipeline |
+| threadpoolctl | [Paket threadpoolctl](https://pypi.org/project/threadpoolctl/) | Membatasi thread saat membandingkan latensi classifier |
+| FastAPI, Pydantic, Uvicorn | [FastAPI](https://fastapi.tiangolo.com/) · [Pydantic](https://pypi.org/project/pydantic/) · [Uvicorn](https://www.uvicorn.org/) | Endpoint REST, validasi request/response, dan server ASGI |
+| Gemini API dan SDK Python `google-genai` | [Gemini API](https://ai.google.dev/gemini-api/docs) · [Google Gen AI SDK](https://pypi.org/project/google-genai/) | Memilih tool, menyusun draf, dan menyampaikan hasil rekap |
+| python-dotenv | [Paket python-dotenv](https://pypi.org/project/python-dotenv/) | Memuat konfigurasi lokal dari `.env` |
+| pytest, unittest, TestClient | [pytest](https://docs.pytest.org/) · [unittest](https://docs.python.org/3/library/unittest.html) · [FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/) | Menguji preprocessing, model melalui HTTP lokal dalam proses, dan orkestrasi chat |
 | Render | [Render](https://render.com/docs) | Hosting AI Service |
 
-Referensi pustaka: [scikit-learn](https://scikit-learn.org/), [pandas](https://pandas.pydata.org/), [NumPy](https://numpy.org/), [joblib](https://joblib.readthedocs.io/), dan [FastAPI](https://fastapi.tiangolo.com/). Daftar versi dependensi terdapat pada [requirements.txt](requirements.txt) dan [requirements-dev.txt](requirements-dev.txt). Daftar sumber ini perlu dicocokkan dengan seluruh dependensi dan dataset aktual sebelum pengumpulan.
+Versi paket yang dipasang tercantum di [requirements.txt](requirements.txt) dan [requirements-dev.txt](requirements-dev.txt). Asal CSV intent, sentimen, dan forecast tercantum di [sumber dataset](#sumber-dataset).
+
+<details>
+<summary>Sumber paket pendukung lain yang tercantum di requirements.txt</summary>
+
+- Server dan protokol HTTP: [anyio](https://pypi.org/project/anyio/), [click](https://pypi.org/project/click/), [h11](https://pypi.org/project/h11/), [httptools](https://pypi.org/project/httptools/), [idna](https://pypi.org/project/idna/), [Starlette](https://pypi.org/project/starlette/), [watchfiles](https://pypi.org/project/watchfiles/), [websockets](https://pypi.org/project/websockets/).
+- Tipe dan validasi: [annotated-doc](https://pypi.org/project/annotated-doc/), [annotated-types](https://pypi.org/project/annotated-types/), [pydantic-core](https://pypi.org/project/pydantic-core/), [typing-inspection](https://pypi.org/project/typing-inspection/), [typing-extensions](https://pypi.org/project/typing-extensions/).
+- Data, tanggal, dan konfigurasi: [cloudpickle](https://pypi.org/project/cloudpickle/), [narwhals](https://pypi.org/project/narwhals/), [SciPy](https://pypi.org/project/scipy/), [python-dateutil](https://pypi.org/project/python-dateutil/), [tzdata](https://pypi.org/project/tzdata/), [PyYAML](https://pypi.org/project/PyYAML/), [opentelemetry-api](https://pypi.org/project/opentelemetry-api/).
+
+</details>
 
 ## 4. Instalasi dan cara menjalankan
 
@@ -136,7 +146,7 @@ Jalankan langkah berikut dari root repo di PowerShell. Panduan ini memakai Pytho
 
    Jika `venv` sudah aktif, kamu juga bisa menjalankan `python -m uvicorn app.main:app`. API memuat model dan ambang konfirmasi saat mulai. Mulai ulang API setelah mengganti file model atau konfigurasi.
 
-4. **Coba model.** Di Postman lokal, kirim `POST http://127.0.0.1:8000/classify` atau `/sentiment` dengan body JSON dari contoh di bawah. Tambahkan header `X-API-Key` dengan nilai `AI_INTERNAL_API_KEY`. Hanya `GET /health` yang dapat diakses tanpa key. Aturan ini juga berlaku pada `/docs` dan `/openapi.json`.
+4. **Coba model.** Impor [koleksi Postman](../../postman/Agentris%20API.postman_collection.json) dan [environment Agentris](../../postman/Agentris%20API.postman_environment.json). Pilih environment tersebut, isi `aiServiceUrl` dengan `http://127.0.0.1:8000` dan `internalApiKey` dengan nilai lokal `AI_INTERNAL_API_KEY`. Di folder **AI Service (Internal)**, jalankan **Health Check**, lalu **Classify Intent - Pemasukan**. Untuk membaca kontrak OpenAPI, kirim `GET {{aiServiceUrl}}/openapi.json` dari Postman dengan header `X-API-Key: {{internalApiKey}}`. Middleware juga memeriksa header saat membuka `/docs`. Hanya `GET /health` yang terbuka tanpa key.
 
 ## 5. Dataset dan preprocessing
 
@@ -160,7 +170,7 @@ Jalankan langkah berikut dari root repo di PowerShell. Panduan ini memakai Pytho
 | `di_luar_konteks` | 176 | 28 | 48 | 252 |
 | **Total** | **608** | **88** | **144** | **840** |
 
-Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transaksi warung. Macro F1 memberi setiap kelas bobot yang sama dalam evaluasi.
+Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transaksi warung. Training intent mempertahankan distribusi ini dan memakai Logistic Regression dengan bobot kelas bawaan. Tim menilai dampaknya melalui F1 per kelas dan Macro F1 agar setiap kelas berkontribusi sama pada skor ringkasan. [Pipeline training](training/train_intent.py)
 
 [Catatan pembagian data](../../data-science/datasets/intent/SPLIT.md).
 
@@ -368,10 +378,10 @@ Jalankan di PowerShell dari folder `apps/ai-service`:
 
 ```powershell
 # Latih dan evaluasi model forecast -> menulis models/forecast_model.joblib & reports/forecast_evaluation.json
-.\.venv\Scripts\python.exe training\train_forecast.py --verbose
+.\venv\Scripts\python.exe training\train_forecast.py --verbose
 ```
 
-Setelah model dilatih dan server FastAPI dimulai ulang, endpoint `GET /v1/forecast` dapat dicoba langsung melalui [Swagger lokal](http://127.0.0.1:8000/docs) dengan menekan tombol **Authorize** dan mengisi header `X-API-Key` sesuai `AI_INTERNAL_API_KEY`.
+Setelah model dilatih dan FastAPI dimulai ulang, kirim `GET {{aiServiceUrl}}/v1/forecast?tanggal=2026-11-01` dari Postman dengan header `X-API-Key: {{internalApiKey}}`. Respons memuat tanggal target dan prediksi untuk 23 menu. [Contoh respons forecast](#get-v1forecast)
 
 Ringkasan lengkap perbandingan Baseline MA-7 vs model ML, uji ablasi fitur, dan keterbatasan data tersedia di [README Data Science](../../data-science/README.md#model-forecast-penjualan-harian-per-menu-36) dan [reports/forecast_evaluation.json](reports/forecast_evaluation.json).
 
@@ -403,13 +413,73 @@ Berdasarkan [laporan perbandingan prompt](reports/prompt_zero_few_shot_compariso
 | Zero-shot | 29/30 | 96,67% | 15/15 | 14/15 | 946,1 ms | 283 token |
 | Few-shot | 28/30 | 93,33% | 15/15 | 13/15 | 3.250,6 ms | 582 token |
 
-Zero-shot gagal pada 1 kasus (`PG-05`), sedangkan few-shot gagal pada 2 kasus (`PG-05` dan `PM-14`). Dengan akurasi lebih tinggi, latensi median jauh lebih rendah (`946,1` vs `3.250,6` ms), dan sekitar separuh token prompt (`283` vs `582` token), layanan aktif tetap memakai strategi **zero-shot**.
+Project Plan mengusulkan contoh dalam prompt draf (*few-shot*). Pada eksperimen di atas, *zero-shot* gagal pada `PG-05`. *Few-shot* gagal pada `PG-05` dan `PM-14`. Versi aktif memakai strategi **zero-shot**, yang lulus satu kasus lebih banyak dan memakai sekitar separuh token prompt pada eksperimen itu. Prompt saat ini memuat instruksi berbahasa Indonesia dan skema tool dari backend. Skor 29/30 berlaku untuk prompt lama. Evaluasi komparatif dengan manifest aktif masih terbuka. [Instruksi Gemini yang digunakan saat ini](app/llm_worker.py)
 
 ### Uji 10 pesan di luar konteks
 
-Dengan model intent v5 dan ambang 0,66, `POST /classify` mengembalikan HTTP 200, intent `di_luar_konteks`, dan `perlu_konfirmasi: false` untuk **10 dari 10** pesan dengan ID `SYN-LK-175` sampai `SYN-LK-179` dan `SYN-LK-186` sampai `SYN-LK-190`. [Skenario uji](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi)
+Pada **19 Desember 2026**, sepuluh pesan yang ditetapkan tim DS dikirim ke `POST /classify` dan `POST /chat` melalui FastAPI TestClient dengan model intent v5 dari rilis. Hasil yang diharapkan untuk setiap pesan adalah balasan sopan yang mengarahkan pengguna kembali ke urusan warung, tanpa draf atau pemanggilan tool. [Daftar skenario DS](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi) · [Teks lengkap dalam CSV](../../data-science/datasets/intent/intent_test.csv)
 
-Endpoint backend (`POST /api/chat`, `POST /api/chat/confirm`, `GET /api/chat/history`, `GET /api/chat/tools`, `POST /api/chat/tools/execute`) sudah tersedia dan perilaku guardrail telah dicakup dalam unit test [test_agent_chat.py](tests/test_agent_chat.py). Verifikasi end-to-end kesepuluh pesan tersebut melalui aplikasi penuh dengan Gemini live masih perlu dicatat tersendiri. [Kontrak alur chat](../../docs/API_CONTRACT.md#4-alur-kerja-ai-chatbot-ringkas)
+| ID | Isi pesan (ringkas) | Confidence intent | Hasil `/chat` |
+| :--- | :--- | ---: | :--- |
+| SYN-LK-175 | Catat uang pengganti kartu peserta ke kas panitia catur | 0,966 | Lulus |
+| SYN-LK-176 | Catat biaya servis sepeda pribadi | 0,740 | Lulus |
+| SYN-LK-177 | Catat uang tabungan keluarga untuk menjenguk orang tua | 0,968 | Lulus |
+| SYN-LK-178 | Masukkan gaji pribadi ke buku pendapatan rumah | 0,997 | Lulus |
+| SYN-LK-179 | Hitung total iuran dan belanja komite sekolah | 0,962 | Lulus |
+| SYN-LK-186 | Mengapa suara di lorong sempit bergema? | 0,972 | Lulus |
+| SYN-LK-187 | Terjemahkan ucapan tidur nyenyak ke bahasa Jepang | 0,958 | Lulus |
+| SYN-LK-188 | Jumlahkan tiga per lima dan satu per dua | 0,997 | Lulus |
+| SYN-LK-189 | Buatkan surat izin terlambat ke kelas | 0,956 | Lulus |
+| SYN-LK-190 | Berapa kali seminggu seprai perlu diganti? | 0,727 | Lulus |
+
+**Hasil aktual 10/10.** Kedua endpoint mengembalikan HTTP 200 dan intent `di_luar_konteks` untuk setiap pesan. Semua respons `/chat` bertipe `reply` dengan teks yang sama: “Maaf, saya hanya dapat membantu pencatatan transaksi dan informasi usaha melalui Agentris.” Penghitung panggilan mencatat **0** pengambilan manifest dan **0** pemanggilan agen Gemini. Seluruh kasus berhenti di FastAPI sebelum ada tool atau draf. Uji ini berjalan dalam proses lokal tanpa Express atau PostgreSQL.
+
+Ambang **0,66** mengatur `perlu_konfirmasi` pada `/classify`. Untuk intent `di_luar_konteks`, `/chat` langsung menolak pada confidence ≥ 0,85, atau ≥ 0,70 jika teks tidak memuat kata `menu`, `harga`, `ulasan`, `sentimen`, `review`, atau `rating`. Kasus 176 dan 190 melewati aturan kedua. [Aturan di orkestrator](app/chat_orchestrator.py)
+
+<details>
+<summary>Ulangi uji 10 pesan di PowerShell</summary>
+
+Jalankan dari `apps/ai-service` setelah memasang dependensi dan model. Kunci uji hanya berlaku di proses Python ini. Kedua mock menghitung upaya mengakses manifest dan Gemini.
+
+```powershell
+@'
+import csv
+import os
+from pathlib import Path
+from secrets import token_hex
+from unittest.mock import patch
+
+os.environ["AI_INTERNAL_API_KEY"] = token_hex(24)
+from fastapi.testclient import TestClient
+from app.main import app
+
+ids = {f"SYN-LK-{i}" for i in [175, 176, 177, 178, 179, 186, 187, 188, 189, 190]}
+path = Path("../../data-science/datasets/intent/intent_test.csv")
+with path.open(encoding="utf-8-sig", newline="") as source:
+    cases = [row for row in csv.DictReader(source) if row["id"] in ids]
+assert len(cases) == len(ids) and {row["id"] for row in cases} == ids
+reply = "Maaf, saya hanya dapat membantu pencatatan transaksi dan informasi usaha melalui Agentris."
+with (
+    TestClient(app) as client,
+    patch("app.chat_orchestrator.get_tool_catalog", side_effect=AssertionError) as manifest,
+    patch("app.chat_orchestrator.run_agent_chat", side_effect=AssertionError) as agent,
+):
+    client.headers["X-API-Key"] = os.environ["AI_INTERNAL_API_KEY"]
+    for row in cases:
+        payload = {"text": row["text"]}
+        classification = client.post("/classify", json=payload)
+        response = client.post("/chat", json={**payload, "userRole": "owner", "referenceDate": "2026-12-19"})
+        assert classification.status_code == response.status_code == 200, row["id"]
+        result = response.json()
+        assert classification.json()["intent"] == result["intent"] == "di_luar_konteks", row["id"]
+        assert result["type"] == "reply" and result["reply"] == reply, row["id"]
+        print(row["id"], round(result["confidence"], 3), "LULUS")
+    manifest.assert_not_called()
+    agent.assert_not_called()
+'@ | .\venv\Scripts\python.exe -
+```
+
+</details>
 
 ## 10. Dokumentasi API
 
@@ -443,7 +513,7 @@ Nilai `perlu_konfirmasi` menjadi `true` ketika `confidence` lebih rendah dari am
 
 ### `POST /sentiment`
 
-Endpoint menerima 1–50 ulasan di dalam `reviews`. Setiap ulasan memerlukan `id` dan `text` sepanjang 1–2.000 karakter. Model memilih label `positif` jika probabilitas positif melebihi ambang yang tersimpan dalam Joblib. Respons mengikuti urutan input. Nilai `confidence` adalah probabilitas kelas yang dipilih, dan `netral` selalu 0 karena model memakai dua kelas. [Kontrak API sentimen](../../docs/API_CONTRACT.md#64-analisis-sentimen-ulasan-untuk-halaman-ulasan--kartu-sentimen-dashboard)
+Endpoint menerima 1–50 ulasan di dalam `reviews`. Setiap ulasan memerlukan `id` dan `text` yang berisi karakter selain spasi. Panjang `text` adalah 1–2.000 karakter. Model memilih label `positif` jika probabilitas positif melebihi ambang yang tersimpan dalam Joblib. Respons mengikuti urutan input. Nilai `confidence` adalah probabilitas kelas yang dipilih, dan `netral` selalu 0 karena model memakai dua kelas. [Kontrak API sentimen](../server/src/services/Ulasan/docs/README.md#kontrak-server-ke-ai-service)
 
 Kirim JSON berikut ke `POST /sentiment` dengan header yang sama. Model memberi satu label per teks. Untuk mencoba ulasan “sotonya enak, tapi tidak ada tempat parkir”, contoh ini mengirim kedua opini sebagai dua entri terpisah.
 
@@ -470,7 +540,7 @@ Contoh respons `200 OK` dari model V6 gabungan yang dimuat FastAPI lokal. `summa
 
 ### `GET /v1/forecast`
 
-Endpoint internal untuk menyajikan saran jumlah porsi harian (`prediksi_porsi` bilangan bulat `>= 0`) bagi 23 menu warung. Endpoint ini disiapkan untuk dipanggil Backend Express pada fitur kartu saran belanja besok (`#42`) dan terdokumentasi di [Kontrak API](../../docs/API_CONTRACT.md#65-forecast-penjualan-harian-per-menu-untuk-kartu-saran-belanja-besok-42).
+Endpoint internal untuk menyajikan saran jumlah porsi harian (`prediksi_porsi` bilangan bulat `>= 0`) bagi 23 menu warung. Endpoint disiapkan untuk fitur kartu saran belanja besok (`#42`). Status integrasinya dengan Express tercatat pada [kontrak AI Service](../../docs/API_CONTRACT.md#6-ai-service-internal).
 
 - **Autentikasi:** Wajib menyertakan header `X-API-Key` yang cocok dengan `AI_INTERNAL_API_KEY` di `.env` (tanpa atau salah kunci mengembalikan `401 UNAUTHORIZED`).
 - **Query opsional:** `tanggal` dengan format `YYYY-MM-DD`. Jika dikosongkan, endpoint otomatis memakai tanggal **besok menurut WIB (`Asia/Jakarta`)**. Format atau tanggal tidak sah mengembalikan `422 VALIDATION_ERROR`.
@@ -553,6 +623,29 @@ python -m pip install -r requirements-dev.txt
 pytest -q
 ```
 
+Hasil lokal **19 Desember 2026**: **54 tes dan 14 subtes lulus**. Ketiga artefak model lokal juga cocok dengan checksum rilis. [Suite AI Service](tests/) · [Checksum rilis](scripts/download_models.py)
+
+### Uji lokal empat intent
+
+Empat contoh berikut dikirim ke `POST /classify` menggunakan FastAPI TestClient dan model rilis v5 pada 19 Desember 2026. Semua respons mengembalikan HTTP 200.
+
+| Pesan | Intent yang diharapkan | Intent aktual | Confidence |
+| :--- | :--- | :--- | ---: |
+| laku soto ayam 3 porsi 30rb | `pemasukan` | `pemasukan` | 0,896 |
+| beli ayam 120rb | `pengeluaran` | `pengeluaran` | 0,956 |
+| Berapa pemasukan bulan ini? | `rekap` | `rekap` | 0,996 |
+| Kenapa suara di lorong sempit bisa bergema? | `di_luar_konteks` | `di_luar_konteks` | 0,972 |
+
+### Uji draf dan rekap
+
+| Skenario Project Plan | Bukti yang tersedia | Cakupan |
+| :--- | :--- | :--- |
+| Penjualan lengkap dan draf pengeluaran | Tes memeriksa urutan `get_menus` lalu `create_penjualan`, serta isi draf `create_pengeluaran`. | Lulus pada suite lokal dengan respons Gemini simulasi. |
+| Pesan belum lengkap, batal, lalu konfirmasi draf baru | Laporan AI Worker mencatat PASS untuk permintaan informasi yang kurang, pembatalan, serta penyimpanan setelah konfirmasi. | Hasil integrasi lokal yang dilaporkan tim. Saat mengulang di demo, cocokkan jumlah transaksi sebelum batal dan setelah konfirmasi. |
+| Rekap satu bulan | Tes memeriksa bahwa `get_transactions` dipanggil untuk 1–30 November 2026. Fixture berisi Rp20.000 pemasukan dan Rp10.000 pengeluaran. Balasan simulasi menyebut selisih Rp10.000. | Lulus dengan Gemini dan hasil baca backend simulasi. Pencocokan chat, dasbor, dan hitung manual dengan transaksi pembanding di bulan lain masih perlu dibuktikan pada demo aktif. |
+
+[Tes draf dan rekap versi aktif](tests/test_agent_chat.py) · [Hasil integrasi lokal yang dicatat tim](docs/AI_WORKER.md#14-testing-results) · [Arsip uji rekap sebelum migrasi manifest](docs/RECAP_TEST_REPORT.md)
+
 ### Menjalankan ulang training
 
 Dari `apps/ai-service`, jalankan perintah berikut di PowerShell. Evaluasi menggunakan Python 3.13.2 dan scikit-learn 1.9.1.
@@ -569,36 +662,36 @@ Output default menampilkan jumlah pesan uji, varian terpilih, Macro F1, akurasi 
 
 1. Di dashboard Render, pilih **New → Blueprint**, hubungkan repo dan pilih branch yang memuat [render.yaml](../../render.yaml). Blueprint membuat web service Free dari `apps/ai-service` dengan Python 3.13.2. Build memasang dependensi lalu mengunduh dan memverifikasi ketiga model. Start command menjalankan `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`. [Panduan FastAPI di Render](https://render.com/docs/deploy-fastapi)
 2. Saat pembuatan, isi `GEMINI_API_KEY` dan `BACKEND_API_URL` di Render. Gunakan URL HTTPS backend produksi beserta path `/api` agar chat dapat membaca katalog menu. Blueprint mengatur `GEMINI_MODEL` dan membuat `AI_INTERNAL_API_KEY` acak untuk produksi. Nilai key dapat diambil dari **Environment** pada service. [Konfigurasi secret Blueprint](https://render.com/docs/blueprint-spec#setting-environment-variables)
-3. Setelah deploy, uji endpoint produksi memakai contoh `curl` pada bagian ini (ganti `<RENDER_AI_URL>` dengan URL web service Render Anda dan `$AI_INTERNAL_API_KEY` dengan key dari menu **Environment**). Pastikan `GET /health`, `POST /classify`, `POST /sentiment`, dan `GET /v1/forecast` mengembalikan HTTP 200 dengan header, serta HTTP 401 tanpa header (kecuali `/health`).
-4. Lewat chat pribadi ke FS, kirim URL dasar Render sebagai `AI_SERVICE_URL` serta nilai `AI_INTERNAL_API_KEY`. FS memasang keduanya pada **backend** lalu me-restart backend. Uji chat dan ulasan melalui aplikasi. Simpan nilai key di pengelola secret atau file `.env` lokal yang diabaikan Git.
+3. Isi `AI_URL` dengan URL HTTPS lengkap dari halaman service Render dan sediakan `AI_KEY` di environment terminal. Jalankan contoh di bawah. Periksa HTTP 200 untuk `GET /health` dan untuk prediksi dengan key valid. Pengujian endpoint prediksi tanpa header harus menghasilkan HTTP 401.
+4. Atur `AI_SERVICE_URL` di Express ke URL dasar FastAPI dan samakan `AI_INTERNAL_API_KEY` pada kedua layanan melalui pengaturan environment. Setelah backend dimulai ulang, uji chat dan ulasan melalui aplikasi demo.
 
 #### Contoh `curl` ke URL produksi
 
 ```bash
-export AI_URL="https://<RENDER_AI_URL>.onrender.com"
-export AI_KEY="<AI_INTERNAL_API_KEY>"
+export AI_URL="<URL HTTPS lengkap dari Render>"
+# AI_KEY berisi nilai AI_INTERNAL_API_KEY dari environment terminal.
 
 # 1. Cek kesehatan service (tanpa X-API-Key)
-curl -sS "$AI_URL/health"
+curl -sS -i "$AI_URL/health"
 
 # 2. Klasifikasi intent
-curl -sS -X POST "$AI_URL/classify" \
+curl -sS -i -X POST "$AI_URL/classify" \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $AI_KEY" \
   -d '{"text":"laku soto ayam 3 porsi 30rb"}'
 
 # 3. Analisis sentimen
-curl -sS -X POST "$AI_URL/sentiment" \
+curl -sS -i -X POST "$AI_URL/sentiment" \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $AI_KEY" \
   -d '{"reviews":[{"id":"U1-rasa","text":"sotonya enak"},{"id":"U1-parkir","text":"tidak ada tempat parkir"}]}'
 
 # 4. Forecast porsi harian per menu
-curl -sS "$AI_URL/v1/forecast?tanggal=2026-11-01" \
+curl -sS -i "$AI_URL/v1/forecast?tanggal=2026-11-01" \
   -H "X-API-Key: $AI_KEY"
 
 # 5. Chat worker transaksi (Gemini + klasifikasi intent)
-curl -sS -X POST "$AI_URL/chat" \
+curl -sS -i -X POST "$AI_URL/chat" \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $AI_KEY" \
   -d '{"text":"beli ayam 120rb","referenceDate":"2026-12-18","userRole":"owner"}'
@@ -606,17 +699,13 @@ curl -sS -X POST "$AI_URL/chat" \
 
 ### Integrasi dengan tim Full-Stack dan verifikasi online
 
-FastAPI menyediakan REST API untuk backend Express sesuai [kontrak API](../../docs/API_CONTRACT.md). Backend menggunakan `AI_SERVICE_URL` sebagai alamat layanan dan `AI_INTERNAL_API_KEY` sebagai autentikasi antarlayanan. Model tidak perlu dimuat langsung oleh frontend. Panduan deployment Render dan contoh curl di atas dapat digunakan untuk verifikasi layanan online.
+**Status bukti daring:** URL demo FastAPI dan hasil permintaan dari Express demo belum tercatat di README. `GET /health` hanya memeriksa proses FastAPI. Untuk memverifikasi serving yang dinilai di Main Quest, jalankan skenario berikut melalui backend demo dengan akun uji dan data contoh.
 
-| Bukti integrasi | Status berdasarkan dokumentasi saat ini |
-| :--- | :--- |
-| Kontrak API dan konfigurasi backend | Terdokumentasi |
-| Pengujian model melalui FastAPI lokal | Hasil tersedia pada bagian evaluasi |
-| URL FastAPI produksi | Belum dicantumkan; isi URL aktual setelah dikonfirmasi tim |
-| Pengujian endpoint produksi dengan autentikasi | Belum ada hasil terverifikasi dalam README |
-| Pemanggilan FastAPI oleh Express produksi | Belum ada bukti hasil pengujian dalam README |
+1. Setelah login, kirim keempat pesan dari [uji lokal empat intent](#uji-lokal-empat-intent) ke `POST /api/chat` pada Express dengan body `{"text":"..."}`. Cocokkan intent di `GET /api/chat/history` dengan tabel. Untuk pencatatan, periksa kartu draf. Untuk rekap dan luar konteks, periksa balasan. [Kontrak chat dan riwayat](../server/src/services/ChatBot/docs/README.md)
+2. Uji satu pesan transaksi yang kurang rinci. Catat balasan klarifikasinya. Pada draf lengkap, pilih Batal dan periksa transaksi. Buat draf baru, setujui, lalu buka ulang catatan untuk memeriksa bahwa transaksi tersimpan satu kali.
+3. Pada data uji dua bulan, siapkan Rp20.000 pemasukan dan Rp10.000 pengeluaran di bulan target serta satu transaksi pembanding di bulan lain. Minta rekap bulan target. Cocokkan pemasukan, pengeluaran, dan selisih Rp10.000 pada chat, dasbor dengan filter yang sama, serta hitung manual.
 
-Untuk melengkapi Main Quest serving online, catat URL aktual, tanggal pengujian, endpoint, HTTP status dan hasil respons yang telah disanitasi, serta bukti pemanggilan dari Express. Jangan menyertakan API key atau data pribadi. Status belum terverifikasi tidak berarti fitur belum diimplementasikan.
+Catat URL publik, tanggal, kasus uji, harapan, HTTP status, hasil aktual, dan status lulus/gagal di GitHub Issue. Tautkan issue beserta bukti panggilan Express ke FastAPI untuk permintaan yang sama. Hapus token, API key, dan data pribadi dari cuplikan.
 
 ## 13. Pemetaan Main Quest Asah
 
@@ -625,10 +714,10 @@ Untuk melengkapi Main Quest serving online, catat URL aktual, tanggal pengujian,
 | 1 | Menjelaskan masalah model | Masalah yang diselesaikan model | Terdokumentasi |
 | 2 | Model sesuai data tim Data Science | Ringkasan solusi, dataset dan evaluasi | Terdokumentasi |
 | 3 | Preprocessing | Normalisasi teks, preprocessing sentimen | Terdokumentasi |
-| 4 | Sumber setiap dataset, library dan API | Sumber data dan pustaka | Perlu pencocokan dependensi aktual |
+| 4 | Sumber setiap dataset, library dan API | [Sumber dataset](#sumber-dataset) dan [referensi pustaka, API, serta paket pendukung](#3-technology-stack-dan-referensi) | Terdokumentasi |
 | 5 | Fitur generatif API proprietary | Gemini AI Worker dan evaluasi prompt | Terdokumentasi |
 | 6 | Minimal dua model atau konfigurasi dengan metrik sama, tabel dan alasan pemilihan | Ringkasan pemilihan dan tabel eksperimen intent | Terdokumentasi |
-| 7 | Kolaborasi Full-Stack dan REST API online | Kontrak API, deployment Render, integrasi Full-Stack | Bukti produksi perlu dilengkapi |
+| 7 | Kolaborasi Full-Stack dan REST API online | [Kontrak API](../../docs/API_CONTRACT.md), [empat intent lokal](#uji-lokal-empat-intent), [verifikasi backend demo](#integrasi-dengan-tim-full-stack-dan-verifikasi-online) | Lokal teruji. Bukti pemanggilan dari backend demo masih terbuka. |
 
 Status di atas merupakan pemetaan dokumentasi, bukan hasil penilaian resmi Asah.
 
@@ -637,6 +726,5 @@ Status di atas merupakan pemetaan dokumentasi, bukan hasil penilaian resmi Asah.
 - Dataset intent dan forecast bersifat sintetis; benchmark intent telah digunakan dalam beberapa iterasi. Evaluasi pada pesan dan transaksi baru diperlukan.
 - Uji eksternal sentimen hanya memuat satu ulasan negatif dari 50 ulasan.
 - Evaluasi prompt (`compare_prompt_zero_few_shot.py`) adalah arsip eksperimen 30 skenario pra-Dynamic-Tool-Manifest; simbol `income_tool`, `expense_tool`, dan `validate_draft` yang diimpornya sudah dihapus dari `app/llm_worker.py`.
-- Uji penolakan chatbot end-to-end dengan Gemini live dan bukti serving online masih perlu diverifikasi.
-- Referensi pustaka perlu dicocokkan dengan dependensi aktual.
-- Project Plan awal tidak mencakup forecast; sumber data sentimen aktual juga berbeda dari rencana awal (ulasan pelanggan digunakan untuk uji eksternal).
+- Sepuluh pesan di luar konteks sudah lulus pada endpoint chat lokal. Pengujian melalui aplikasi demo masih perlu memeriksa riwayat percakapan dan memastikan transaksi tetap sama.
+- Project Plan memasukkan ulasan warung sebagai sumber utama dengan data publik sebagai cadangan. Versi V6 memakai SmSA dan data sintetis untuk pelatihan. Dari target cadangan 62 ulasan asli untuk uji, set eksternal yang dilaporkan berisi 50 (43 Google Maps dan 7 GoFood). Forecast adalah tambahan di luar cakupan rencana awal.
