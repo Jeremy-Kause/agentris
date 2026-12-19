@@ -7,7 +7,12 @@ from google.genai import types
 
 from app.backend_client import BackendClientError, backend_request
 from app.chat_orchestrator import process_chat
-from app.llm_worker import MAX_TOOL_ROUNDS, _extract_text, run_agent_chat
+from app.llm_worker import (
+    MAX_TOOL_ROUNDS,
+    PERSONAL_EXPENSE_REPLY,
+    _extract_text,
+    run_agent_chat,
+)
 from app.schemas import ChatRequest, ClassifyResponse
 from app.tool_manifest import (
     clear_manifest_cache,
@@ -444,6 +449,24 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result["type"], "reply")
         self.assertIn("Soto Ayam", result["reply"])
         self.assertEqual(executed, [("get_menus", {}, "staff")])
+
+    def test_personal_expense_rule_is_sent_and_reply_creates_no_draft(self):
+        fake_client = FakeGeminiClient([make_response(text=PERSONAL_EXPENSE_REPLY)])
+
+        result = run_agent_chat(
+            "beli bensin motor 30rb",
+            "2026-12-17",
+            "staff",
+            self.catalog,
+            client=fake_client,
+            read_tool_executor=lambda *args, **kwargs: self.fail("READ tool tidak boleh dipanggil"),
+        )
+
+        system_instruction = fake_client.models.calls[0]["config"].system_instruction
+        self.assertIn("hanya catat pengeluaran operasional warung", system_instruction)
+        self.assertIn("bensin atau servis motor", system_instruction)
+        self.assertIn(PERSONAL_EXPENSE_REPLY, system_instruction)
+        self.assertEqual(result, {"type": "reply", "reply": PERSONAL_EXPENSE_REPLY})
 
     def test_write_income_flow_calls_get_menus_then_create_penjualan(self):
         fake_client = FakeGeminiClient(
