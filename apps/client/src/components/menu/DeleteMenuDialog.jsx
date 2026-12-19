@@ -1,92 +1,85 @@
 import { useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
-import TextInput from '@/components/auth/TextInput'
-import Modal from '@/components/common/Modal'
+import { Dialog } from '@base-ui/react/dialog'
+import { ArchiveX, AlertTriangle, Trash2 } from 'lucide-react'
+import MenuDialog from '@/components/menu/MenuDialog'
 
 function DeleteMenuDialog({ menu, onCancel, onDeactivateInstead, onConfirm }) {
-  const [confirmText, setConfirmText] = useState('')
+  const [isBusy, setIsBusy] = useState(false)
 
   if (!menu) return null
 
-  const isMatched =
-    confirmText.trim().toLowerCase() === menu.name.trim().toLowerCase()
-  const isCurrentlyActive = menu.aktif !== false
+  const isCurrentlyAvailable = menu.aktif !== false
+  const runAction = async (action) => {
+    if (isBusy) return
+    setIsBusy(true)
+    await action?.(menu)
+    setIsBusy(false)
+  }
 
   return (
-    <Modal labelledBy="delete-menu-title" onClose={onCancel} variant="dialog">
+    <MenuDialog
+      labelledBy="delete-menu-title"
+      variant="dialog"
+      onClose={onCancel}
+      className="menu-delete-dialog"
+    >
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600">
-          <AlertTriangle className="h-5 w-5" />
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--menu-danger-soft)] text-[var(--menu-danger)]">
+          <AlertTriangle aria-hidden="true" className="h-5 w-5" />
         </span>
-        <div>
-          <h2
+        <div className="min-w-0">
+          <Dialog.Title
             id="delete-menu-title"
-            className="text-xl font-bold text-foreground"
+            className="font-brand text-xl font-bold text-foreground"
           >
-            Hapus menu?
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Menu <strong className="text-foreground">{menu.name}</strong> (
-            {menu.id}) akan dihapus dari katalog. Kalau menu ini sudah pernah
-            terjual, menu hanya dinonaktifkan supaya riwayat transaksi tetap
-            tersambung.
-          </p>
+            Hapus {menu.name}?
+          </Dialog.Title>
+          <Dialog.Description className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Menu ini akan hilang dari katalog dan pilihan di halaman Catat. Jika
+            pernah terjual, sistem menandainya Habis agar riwayat tetap utuh.
+            Penghapusan permanen tidak bisa dibatalkan.
+          </Dialog.Description>
         </div>
       </div>
 
-      {isCurrentlyActive && (
-        <div className="mt-4 rounded-xl border border-border bg-background p-3.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Lebih aman menonaktifkan menu agar tidak tampil di kasir tanpa
-            menghapusnya.
+      {isCurrentlyAvailable && (
+        <div className="mt-5 rounded-2xl border border-border bg-background/70 p-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Ingin menyembunyikannya sementara? Tandai menu ini Habis dan
+            pertahankan di katalog.
           </p>
           <button
             type="button"
-            onClick={() => onDeactivateInstead?.(menu)}
-            className="mt-2.5 w-full rounded-xl bg-secondary px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background cursor-pointer"
+            disabled={isBusy}
+            onClick={() => runAction(onDeactivateInstead)}
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
           >
-            Nonaktifkan Saja (Tandai Habis)
+            <ArchiveX aria-hidden="true" className="h-4 w-4" />
+            Tandai Habis saja
           </button>
         </div>
       )}
 
-      <div className="mt-4 space-y-2">
-        <label
-          htmlFor="confirm-delete-menu"
-          className="block text-sm text-muted-foreground"
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Dialog.Close
+          type="button"
+          disabled={isBusy}
+          className="min-h-11 rounded-xl border border-[var(--menu-control)] bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary disabled:cursor-wait disabled:opacity-60"
         >
-          Ketik <strong className="text-foreground">{menu.name}</strong> untuk
-          mengonfirmasi penghapusan:
-        </label>
-        <TextInput
-          id="confirm-delete-menu"
-          type="text"
-          value={confirmText}
-          onChange={(event) => setConfirmText(event.target.value)}
-          placeholder={menu.name}
-          autoComplete="off"
-        />
-      </div>
-
-      <div className="mt-5 flex items-center justify-end gap-3">
+          Kembali
+        </Dialog.Close>
         <button
           type="button"
-          onClick={onCancel}
-          className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm pointer-coarse:min-h-11 sm:flex-none font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+          disabled={isBusy}
+          onClick={() => runAction(onConfirm)}
+          aria-label={'Hapus menu ' + menu.name}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:cursor-wait disabled:opacity-60"
         >
-          Batal
-        </button>
-
-        <button
-          type="button"
-          disabled={!isMatched}
-          onClick={() => onConfirm?.(menu)}
-          className="flex-1 rounded-xl bg-destructive px-4 py-2.5 text-sm whitespace-nowrap pointer-coarse:min-h-11 sm:flex-none font-semibold text-destructive-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-        >
-          Hapus Menu
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+          {isBusy ? 'Memproses…' : 'Hapus permanen'}
         </button>
       </div>
-    </Modal>
+    </MenuDialog>
   )
 }
 

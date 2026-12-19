@@ -1,201 +1,344 @@
-import { Filter, Pencil, RotateCcw, UtensilsCrossed } from 'lucide-react'
-import DropdownSelect from '@/components/common/DropdownSelect'
-import EmptyState from '@/components/common/EmptyState'
-import FilterChips from '@/components/common/FilterChips'
-import Search from '@/components/common/Search'
-import { MENU_STATUS_OPTIONS } from '@/hooks/useMenuManagement'
+import { useMemo, useState } from 'react'
+import {
+  AlertTriangle,
+  ChevronRight,
+  Plus,
+  RefreshCw,
+  UtensilsCrossed,
+} from 'lucide-react'
+import MenuAvailabilitySwitch from '@/components/menu/MenuAvailabilitySwitch'
 import { cn } from '@/lib/utils'
 import { formatRupiah } from '@/utils/formatRupiah'
 
+const SKELETON_ROWS = Array.from({ length: 5 }, (_, index) => index)
+
 function MenuTable({
   menus = [],
+  total = 0,
   loading = false,
   error = null,
-  categoryTabs = [],
-  categoryFilter,
-  onCategoryFilterChange,
-  statusFilter,
-  onStatusFilterChange,
-  searchQuery,
-  onSearchChange,
-  hasActiveFilters,
+  searchQuery = '',
+  hasActiveFilters = false,
+  savingMenuIds = new Set(),
+  onRetry,
   onResetFilters,
+  onAddMenu,
   onToggleActive,
   onEdit,
 }) {
-  return (
-    <section aria-label="Daftar katalog menu" className="space-y-4">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Search
-            value={searchQuery}
-            onChange={onSearchChange}
-            placeholder="Cari nama menu atau kode..."
-            className="flex-1 sm:w-auto md:w-auto"
-          />
+  const [sort, setSort] = useState({ column: 'name', direction: 'ascending' })
 
-          <DropdownSelect
-            value={statusFilter}
-            onChange={onStatusFilterChange}
-            options={MENU_STATUS_OPTIONS}
-            ariaLabel="Filter status menu"
-            icon={<Filter className="h-4 w-4" />}
-            className="w-full min-w-48 shrink-0 sm:w-auto"
-          />
-        </div>
+  const sortedMenus = useMemo(() => {
+    const direction = sort.direction === 'ascending' ? 1 : -1
+    return [...menus].sort((left, right) => {
+      const comparison =
+        sort.column === 'price'
+          ? Number(left.price) - Number(right.price)
+          : String(left.name || '').localeCompare(String(right.name || ''), 'id', {
+              sensitivity: 'base',
+            })
+      return comparison * direction
+    })
+  }, [menus, sort])
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <FilterChips
-            items={categoryTabs.map((category) => ({
-              label: category,
-              value: category,
-            }))}
-            value={categoryFilter}
-            onChange={onCategoryFilterChange}
-            ariaLabel="Filter kategori menu"
-            className="max-sm:-mx-4 max-sm:w-screen max-sm:px-4"
-          />
+  const toggleSort = (column) => {
+    setSort((current) => ({
+      column,
+      direction:
+        current.column === column && current.direction === 'ascending'
+          ? 'descending'
+          : 'ascending',
+    }))
+  }
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+  const sortButton = (column, label) => {
+    const active = sort.column === column
+    const arrow = active
+      ? sort.direction === 'ascending'
+        ? '↑'
+        : '↓'
+      : '↕'
+
+    return (
+      <button
+        type="button"
+        onClick={() => toggleSort(column)}
+        aria-label={`Urutkan berdasarkan ${label}`}
+        className="inline-flex min-h-9 items-center gap-2 rounded-lg px-1 text-left hover:text-foreground focus-visible:outline-none"
+      >
+        <span>{label}</span>
+        <span aria-hidden="true" className="text-base text-muted-foreground">
+          {arrow}
+        </span>
+      </button>
+    )
+  }
+
+  if (loading) {
+    return (
+      <section
+        aria-label="Daftar menu"
+        aria-busy="true"
+        className="overflow-hidden rounded-2xl border border-border bg-card"
+      >
+        <p className="sr-only" role="status">
+          Memuat daftar menu…
+        </p>
+        <div className="hidden lg:block">
+          <div className="flex h-12 items-center border-b border-border bg-background/70 px-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Daftar menu
+          </div>
+          {SKELETON_ROWS.map((row) => (
+            <div
+              key={row}
+              className="grid h-16 grid-cols-[1fr_140px_140px_190px_100px] items-center gap-4 border-b border-border px-5 last:border-0"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset filter</span>
-            </button>
-          )}
+              <div className="h-4 w-40 max-w-full animate-pulse rounded bg-secondary motion-reduce:animate-none" />
+              <div className="h-4 w-20 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
+              <div className="ml-auto h-4 w-16 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
+              <div className="h-8 w-28 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+              <div className="ml-auto h-9 w-16 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" />
+            </div>
+          ))}
         </div>
+        <div className="lg:hidden">
+          {SKELETON_ROWS.map((row) => (
+            <div
+              key={row}
+              className="flex h-[72px] items-center justify-between gap-4 border-b border-border px-4 last:border-0"
+            >
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-4 w-40 max-w-full animate-pulse rounded bg-secondary motion-reduce:animate-none" />
+                <div className="h-3 w-28 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
+              </div>
+              <div className="h-6 w-20 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section
+        role="alert"
+        aria-label="Daftar menu"
+        className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-10 text-center"
+      >
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--menu-danger-soft)] text-[var(--menu-danger)]">
+          <AlertTriangle aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <h2 className="mt-4 font-brand text-lg font-bold text-foreground">
+          Daftar menu belum bisa dimuat
+        </h2>
+        <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          Periksa koneksi internet, lalu coba lagi.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
+          Coba lagi
+        </button>
+      </section>
+    )
+  }
+
+  if (menus.length === 0) {
+    const noCatalog = total === 0
+
+    return (
+      <section
+        aria-label="Daftar menu"
+        className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-10 text-center"
+      >
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--menu-selected)] text-primary">
+          <UtensilsCrossed aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <h2 className="mt-4 font-brand text-lg font-bold text-foreground">
+          {noCatalog
+            ? 'Belum ada menu'
+            : searchQuery.trim()
+              ? `Tidak ada menu “${searchQuery.trim()}”`
+              : 'Tidak ada menu yang cocok'}
+        </h2>
+        <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          {noCatalog
+            ? 'Tambahkan menu pertama agar bisa dipilih di halaman Catat.'
+            : 'Coba kata lain atau hapus filter yang sedang aktif.'}
+        </p>
+        {noCatalog ? (
+          <button
+            type="button"
+            onClick={onAddMenu}
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            Tambah menu pertama
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            disabled={!hasActiveFilters}
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--menu-control)] bg-card px-4 text-sm font-semibold text-foreground hover:bg-secondary"
+          >
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Hapus filter
+          </button>
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <section
+      aria-label="Daftar menu"
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+    >
+      <div className="hidden lg:block">
+        <table className="w-full table-fixed border-collapse text-left">
+          <thead className="h-12 border-b border-border bg-background/70 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th
+                scope="col"
+                aria-sort={sort.column === 'name' ? sort.direction : 'none'}
+                className="w-[34%] px-5"
+              >
+                {sortButton('name', 'Menu')}
+              </th>
+              <th scope="col" className="w-[19%] px-4">
+                Kategori
+              </th>
+              <th
+                scope="col"
+                aria-sort={sort.column === 'price' ? sort.direction : 'none'}
+                className="w-[17%] px-4 text-right"
+              >
+                <span className="flex justify-end">{sortButton('price', 'Harga')}</span>
+              </th>
+              <th scope="col" className="w-[19%] px-4">
+                Ketersediaan
+              </th>
+              <th scope="col" className="w-[11%] px-5 text-right">
+                Aksi
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {sortedMenus.map((menu) => {
+              const isAvailable = menu.aktif !== false
+              const isSaving = savingMenuIds.has(menu.id)
+
+              return (
+                <tr
+                  key={menu.id}
+                  className={cn(
+                    'h-16 transition-colors hover:bg-background/60',
+                    !isAvailable && 'bg-[var(--menu-unavailable-row)]',
+                  )}
+                >
+                  <th scope="row" className="max-w-0 px-5 text-left font-medium">
+                    <span
+                      className={cn(
+                        'block truncate text-base font-semibold',
+                        isAvailable ? 'text-foreground' : 'text-muted-foreground',
+                      )}
+                    >
+                      {menu.name}
+                    </span>
+                  </th>
+                  <td className="truncate px-4 text-sm text-muted-foreground">
+                    {menu.kategori}
+                  </td>
+                  <td className="px-4 text-right text-base font-bold tabular-nums text-foreground">
+                    {formatRupiah(menu.price)}
+                  </td>
+                  <td className="px-4">
+                    <MenuAvailabilitySwitch
+                      menu={menu}
+                      checked={isAvailable}
+                      disabled={isSaving}
+                      onChange={(checked) => onToggleActive?.(menu, checked)}
+                    />
+                  </td>
+                  <td className="px-5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onEdit?.(menu)}
+                      aria-label={`Ubah ${menu.name}`}
+                      className="min-h-10 rounded-xl border border-[var(--menu-control)] bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+                    >
+                      Ubah
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-        {error || loading || menus.length === 0 ? (
-          <EmptyState
-            message={
-              error ||
-              (loading
-                ? 'Memuat daftar menu...'
-                : 'Tidak ada menu yang cocok dengan filter ini.')
-            }
-            className="min-h-48"
-          />
-        ) : (
-          <div>
-            <div className="hidden grid-cols-[1fr_140px_130px_140px_96px] items-center gap-4 border-b border-border bg-card px-6 py-3.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground lg:grid">
-              <span>Menu</span>
-              <span>Kategori</span>
-              <span className="text-right">Harga</span>
-              <span className="text-center">Status Kasir</span>
-              <span className="text-right">Aksi</span>
-            </div>
+      <ul className="divide-y divide-border lg:hidden">
+        {sortedMenus.map((menu) => {
+          const isAvailable = menu.aktif !== false
+          const statusLabel = isAvailable ? 'Tersedia' : 'Habis'
 
-            <ul className="divide-y divide-border">
-              {menus.map((menu) => {
-                const isActive = menu.aktif !== false
-                return (
-                  <li
-                    key={menu.id}
+          return (
+            <li key={menu.id}>
+              <button
+                type="button"
+                onClick={() => onEdit?.(menu)}
+                aria-label={`Ubah ${menu.name}. ${formatRupiah(menu.price)}, ${menu.kategori}. Status ${statusLabel}.`}
+                className={cn(
+                  'group flex h-[72px] w-full items-center justify-between gap-3 px-4 text-left transition-colors hover:bg-background/70',
+                  !isAvailable && 'bg-[var(--menu-unavailable-row)]',
+                )}
+              >
+                <span className="min-w-0 flex-1">
+                  <span
                     className={cn(
-                      'grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-3.5 transition-colors hover:bg-background/50 lg:grid-cols-[1fr_140px_130px_140px_96px] lg:items-center lg:gap-4 lg:px-6 lg:py-4',
-                      !isActive && 'bg-background/40',
+                      'block truncate text-base font-semibold',
+                      isAvailable ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <div className="hidden h-12 w-12 shrink-0 place-items-center rounded-xl border border-border bg-background text-muted-foreground/60 sm:grid">
-                        <UtensilsCrossed className="h-5 w-5" />
-                      </div>
-
-                      <div className="min-w-0">
-                        <p
-                          className={cn(
-                            'text-base font-bold max-lg:line-clamp-2 lg:truncate',
-                            isActive
-                              ? 'text-foreground'
-                              : 'text-muted-foreground line-through decoration-muted-foreground/50',
-                          )}
-                        >
-                          {menu.name}
-                        </p>
-                        <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                          {menu.id}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-1 lg:block">
-                      <span className="inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground">
-                        {menu.kategori}
-                      </span>
-
-                      <span className="order-first text-base font-extrabold text-foreground tabular-nums lg:hidden">
-                        {formatRupiah(menu.price)}
-                      </span>
-                    </div>
-
-                    <span className="hidden text-right text-base font-bold text-foreground tabular-nums lg:block">
-                      {formatRupiah(menu.price)}
+                    {menu.name}
+                  </span>
+                  <span className="mt-0.5 block truncate text-sm text-muted-foreground tabular-nums">
+                    {formatRupiah(menu.price)}
+                    <span aria-hidden="true" className="px-1.5">
+                      ·
                     </span>
+                    {menu.kategori}
+                  </span>
+                </span>
 
-                    <div className="col-span-2 flex items-center justify-between gap-3 lg:col-span-1 lg:justify-center">
-                      <div className="flex items-center gap-2.5">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={isActive}
-                          aria-label={`Ubah ketersediaan ${menu.name}`}
-                          onClick={() => onToggleActive?.(menu)}
-                          className={cn(
-                            'touch-target relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer',
-                            isActive ? 'bg-emerald-600' : 'bg-secondary',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'inline-block h-5 w-5 rounded-full bg-card shadow-xs transition-transform',
-                              isActive ? 'translate-x-5.5' : 'translate-x-0.5',
-                            )}
-                          />
-                        </button>
-                        <span
-                          className={cn(
-                            'text-sm font-medium',
-                            isActive
-                              ? 'text-emerald-700'
-                              : 'text-muted-foreground',
-                          )}
-                        >
-                          {isActive ? 'Aktif' : 'Habis'}
-                        </span>
-                      </div>
+                <span
+                  className={cn(
+                    'inline-flex min-h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold',
+                    isAvailable
+                      ? 'bg-[var(--menu-success-soft)] text-[var(--menu-success)]'
+                      : 'bg-[var(--menu-warning-soft)] text-[var(--menu-warning)]',
+                  )}
+                >
+                  {statusLabel}
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
 
-                      <button
-                        type="button"
-                        onClick={() => onEdit?.(menu)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary pointer-coarse:min-h-10 lg:hidden cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>Edit</span>
-                      </button>
-                    </div>
-
-                    <div className="hidden justify-end lg:flex">
-                      <button
-                        type="button"
-                        onClick={() => onEdit?.(menu)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>Edit</span>
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
-      </div>
+      <p className="border-t border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:px-5">
+        Menampilkan {menus.length} dari {total} menu
+      </p>
     </section>
   )
 }

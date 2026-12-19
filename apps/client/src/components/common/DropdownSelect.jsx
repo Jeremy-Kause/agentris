@@ -17,6 +17,7 @@ function DropdownSelect({
   align = 'end',
   disabled = false,
   className = '',
+  triggerProps = {},
 }) {
   const selectedOption = options.find((option) => option.value === value)
 
@@ -34,6 +35,7 @@ function DropdownSelect({
       <SelectTrigger
         aria-label={ariaLabel}
         className={cn('min-w-40', className)}
+        {...triggerProps}
       >
         <span className="flex min-w-0 items-center gap-2">
           {icon && (
