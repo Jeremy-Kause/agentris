@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Loader2, LogOut } from 'lucide-react'
-import ThemeToggle from '@/components/common/ThemeToggle'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { getInitials } from '@/utils/user'
@@ -23,8 +22,6 @@ function AccountActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <ThemeToggle className="hidden md:grid" />
-
       <NavLink
         to="/akun"
         aria-label={`Akun saya (${nama})`}

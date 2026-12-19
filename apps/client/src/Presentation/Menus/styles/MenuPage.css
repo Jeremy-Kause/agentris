@@ -17,25 +17,6 @@
   --menu-danger-soft: #fef2f2;
 }
 
-.dark .menu-page,
-.dark .menu-dialog,
-.dark .menu-notice {
-  --primary: #a97556;
-  --primary-foreground: #1f1a17;
-  --ring: #60a5fa;
-  --menu-selected: #35261e;
-  --menu-control: #8a827c;
-  --menu-switch-off: #817a74;
-  --menu-success: #34d399;
-  --menu-success-soft: #12382d;
-  --menu-warning: #fbbf24;
-  --menu-warning-soft: #422f16;
-  --menu-placeholder: #b0a59c;
-  --menu-unavailable-row: #251f1a;
-  --menu-danger: #fda4af;
-  --menu-danger-soft: #3f1d24;
-}
-
 .menu-page .menu-search input {
   min-height: 3rem;
   border-color: var(--menu-control);

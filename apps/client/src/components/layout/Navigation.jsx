@@ -64,7 +64,7 @@ function Navigation() {
           <PillBar
             items={navItems}
             ariaLabel="Navigasi utama"
-            className="max-md:border max-md:border-border max-md:bg-card max-md:shadow-[0_8px_24px_rgba(31,26,23,0.18)] dark:shadow-none"
+            className="max-md:border max-md:border-border max-md:bg-card max-md:shadow-[0_8px_24px_rgba(31,26,23,0.18)]"
           />
         </div>
 

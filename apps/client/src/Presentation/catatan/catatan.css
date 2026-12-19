@@ -35,37 +35,6 @@
   color: var(--foreground);
 }
 
-.dark .catatan-audit-theme,
-.dark .catatan-dialog {
-  --background: #1a1613;
-  --foreground: #f5f2ed;
-  --card: #241f1b;
-  --card-foreground: #f5f2ed;
-  --popover: #241f1b;
-  --popover-foreground: #f5f2ed;
-  --primary: #a97556;
-  --primary-foreground: #1f1a17;
-  --secondary: #322b25;
-  --secondary-foreground: #e6dfd8;
-  --muted: #322b25;
-  --muted-foreground: #b8aea6;
-  --accent: #3d2f27;
-  --accent-foreground: #f5e6d8;
-  --border: #3a322c;
-  --input: #8a827c;
-  --ring: #60a5fa;
-  --catatan-divider: #332c27;
-  --catatan-placeholder: #a89d94;
-  --catatan-danger: #fca5a5;
-  --catatan-selected: #2e261f;
-  --catatan-toast: #3b261b;
-  --catatan-toast-ok: #6ee7b7;
-  --catatan-toast-error: #fca5a5;
-  --catatan-disabled-bg: #3a322c;
-  --catatan-disabled-fg: #b8aea6;
-  --catatan-handle: #5c524a;
-}
-
 .catatan-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
   background-color: var(--primary);
   color: var(--primary-foreground);

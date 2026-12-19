@@ -31,39 +31,6 @@
   --chat-shimmer-hi: #c9c3bb;
 }
 
-.dark .chatbot-audit-theme {
-  --background: #1a1613;
-  --foreground: #f5f2ed;
-  --card: #241f1b;
-  --card-foreground: #f5f2ed;
-  --popover: #241f1b;
-  --popover-foreground: #f5f2ed;
-  --primary: #a97556;
-  --primary-foreground: #1f1a17;
-  --secondary: #322b25;
-  --secondary-foreground: #e6dfd8;
-  --muted: #322b25;
-  --muted-foreground: #b8aea6;
-  --accent: #3d2f27;
-  --accent-foreground: #f5e6d8;
-  --border: #3a322c;
-  --input: #8a827c;
-  --ring: #60a5fa;
-  --chat-divider: #332c27;
-  --chat-card-border: #4a4038;
-  --chat-soft: #2b2520;
-  --chat-user-bubble: #3d2f27;
-  --chat-placeholder: #a89d94;
-  --chat-ok: #34d399;
-  --chat-warn: #fcd34d;
-  --chat-warn-soft: #3b2f12;
-  --chat-warn-border: #b45309;
-  --chat-danger: #fca5a5;
-  --chat-danger-border: #991b1b;
-  --chat-shimmer-base: #b8aea6;
-  --chat-shimmer-hi: #f5f2ed;
-}
-
 .chatbot-audit-theme textarea::placeholder,
 .chatbot-audit-theme input::placeholder {
   color: var(--chat-placeholder);

@@ -34,42 +34,6 @@
   --ulasan-toast-warn: #fcd34d;
 }
 
-.dark .ulasan-page,
-.dark .ulasan-dialog,
-.dark .ulasan-toast {
-  --background: #1a1613;
-  --foreground: #f5f2ed;
-  --card: #241f1b;
-  --card-foreground: #f5f2ed;
-  --popover: #241f1b;
-  --popover-foreground: #f5f2ed;
-  --primary: #a97556;
-  --primary-foreground: #1f1a17;
-  --secondary: #322b25;
-  --secondary-foreground: #e6dfd8;
-  --muted: #322b25;
-  --muted-foreground: #b8aea6;
-  --accent: #3d2f27;
-  --accent-foreground: #f5e6d8;
-  --border: #3a322c;
-  --input: #8a827c;
-  --ring: #60a5fa;
-  --ulasan-pos: #34d399;
-  --ulasan-pos-soft: #12382d;
-  --ulasan-neg: #fda4af;
-  --ulasan-neg-soft: #3f1d24;
-  --ulasan-none: #c4bab2;
-  --ulasan-none-bar: #8a827c;
-  --ulasan-none-soft: #332c27;
-  --ulasan-danger: #fca5a5;
-  --ulasan-danger-soft: #451c20;
-  --ulasan-placeholder: #a89d94;
-  --ulasan-divider: #332c27;
-  --ulasan-toast: #3b261b;
-  --ulasan-toast-ok: #6ee7b7;
-  --ulasan-toast-warn: #fcd34d;
-}
-
 .ulasan-page input::placeholder,
 .ulasan-dialog textarea::placeholder,
 .ulasan-dialog input::placeholder {

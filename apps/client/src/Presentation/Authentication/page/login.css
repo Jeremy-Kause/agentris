@@ -15,19 +15,6 @@
   color: var(--foreground);
 }
 
-.dark .login-page {
-  --background: #14100d;
-  --foreground: #f3eee8;
-  --card: #1e1915;
-  --card-foreground: #f3eee8;
-  --muted-foreground: #b3a99f;
-  --primary: #e2b98f;
-  --primary-foreground: #2a1810;
-  --border: #3a332d;
-  --input: #837a71;
-  --ring: #60a5fa;
-}
-
 .login-auth-layout {
   padding: 2.5rem 1.5rem;
 }
@@ -68,10 +55,6 @@
 .login-auth-layout input::placeholder {
   color: #7a6f66;
   opacity: 1;
-}
-
-.dark .login-auth-layout input::placeholder {
-  color: #b3a99f;
 }
 
 .login-auth-layout input:focus-visible,
@@ -129,18 +112,6 @@
   border-color: #e6d6c5;
   background: #f7f0e7;
   color: #584431;
-}
-
-.dark .login-feedback-error {
-  border-color: #7f1d1d;
-  background: #2b1515;
-  color: #fecaca;
-}
-
-.dark .login-feedback-info {
-  border-color: #594531;
-  background: #2b241c;
-  color: #ead8c4;
 }
 
 .login-auth-layout > div > p:last-child {
@@ -232,10 +203,6 @@
 @media (max-width: 40rem) {
   .login-page {
     background: #ffffff;
-  }
-
-  .dark .login-page {
-    background: var(--background);
   }
 
   .login-auth-layout {

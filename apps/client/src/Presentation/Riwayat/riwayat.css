@@ -41,43 +41,6 @@
   color: var(--foreground);
 }
 
-.dark .riwayat-audit-theme,
-.dark .riwayat-dialog {
-  --background: #1a1613;
-  --foreground: #f5f2ed;
-  --card: #241f1b;
-  --card-foreground: #f5f2ed;
-  --popover: #241f1b;
-  --popover-foreground: #f5f2ed;
-  --primary: #a97556;
-  --primary-foreground: #1f1a17;
-  --secondary: #322b25;
-  --secondary-foreground: #e6dfd8;
-  --muted: #322b25;
-  --muted-foreground: #b8aea6;
-  --accent: #3d2f27;
-  --accent-foreground: #f5e6d8;
-  --border: #3a322c;
-  --input: #8a827c;
-  --ring: #60a5fa;
-  --riwayat-in: #34d399;
-  --riwayat-in-soft: #12382d;
-  --riwayat-out: #fda4af;
-  --riwayat-out-soft: #3f1d24;
-  --riwayat-danger: #fca5a5;
-  --riwayat-head: #2b2520;
-  --riwayat-divider: #332c27;
-  --riwayat-placeholder: #a89d94;
-  --riwayat-toast: #3b261b;
-  --riwayat-selected: #2e261f;
-  --riwayat-edited-bg: #3b2f12;
-  --riwayat-edited-bd: #b45309;
-  --riwayat-edited-fg: #fcd34d;
-  --riwayat-new-bg: #123326;
-  --riwayat-new-bd: #047857;
-  --riwayat-new-fg: #6ee7b7;
-}
-
 .riwayat-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
   background-color: var(--primary);
   color: var(--primary-foreground);

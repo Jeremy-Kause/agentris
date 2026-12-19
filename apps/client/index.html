@@ -10,15 +10,7 @@
       rel="stylesheet"
     />
     <title>Agentris</title>
-    <meta name="color-scheme" content="light dark" />
-    <script>
-      // Pasang tema sebelum halaman digambar agar tidak berkedip terang. Kunci sama dengan hooks/useTheme.js.
-      try {
-        var t = localStorage.getItem('agentris:tema')
-        if (t === 'gelap' || (t !== 'terang' && matchMedia('(prefers-color-scheme: dark)').matches))
-          document.documentElement.classList.add('dark')
-      } catch (e) {}
-    </script>
+    <meta name="color-scheme" content="light" />
   </head>
   <body>
     <div id="root"></div>

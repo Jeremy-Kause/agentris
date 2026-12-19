@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { BookOpen, KeyRound, Loader2, LogOut } from 'lucide-react'
-import ThemeChooser from '@/components/common/ThemeChooser'
 import { cn } from '@/lib/utils'
 import { getInitials } from '@/utils/user'
 
@@ -81,32 +80,20 @@ function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
         </button>
       </section>
 
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <section aria-labelledby="tampilan" className={cn(CARD, 'flex flex-col gap-3')}>
-          <div>
-            <h2 id="tampilan" className="text-lg font-bold text-foreground">
-              Tampilan
-            </h2>
-            <p className="text-sm text-muted-foreground">Pilih tema yang nyaman di matamu.</p>
-          </div>
-          <ThemeChooser />
-        </section>
-
-        <section aria-labelledby="bantuan" className={cn(CARD, 'flex items-center gap-4')}>
-          <BookOpen className="size-6 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1">
-            <h2 id="bantuan" className="text-base font-bold text-foreground">
-              Butuh bantuan?
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Cara mencatat, membaca dasbor, dan mengatasi masalah.
-            </p>
-          </div>
-          <button type="button" onClick={onOpenGuide} className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm')}>
-            Buka Panduan
-          </button>
-        </section>
-      </div>
+      <section aria-labelledby="bantuan" className={cn(CARD, 'flex items-center gap-4')}>
+        <BookOpen className="size-6 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <h2 id="bantuan" className="text-base font-bold text-foreground">
+            Butuh bantuan?
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Cara mencatat, membaca dasbor, dan mengatasi masalah.
+          </p>
+        </div>
+        <button type="button" onClick={onOpenGuide} className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm')}>
+          Buka Panduan
+        </button>
+      </section>
     </div>
   )
 }

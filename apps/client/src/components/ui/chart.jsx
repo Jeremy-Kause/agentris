@@ -5,8 +5,7 @@ import * as RechartsPrimitive from "recharts"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = {
-  light: "",
-  dark: ".dark"
+  light: ""
 }
 
 const INITIAL_DIMENSION = {
