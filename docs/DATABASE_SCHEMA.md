@@ -153,4 +153,4 @@ Format ID: `USR-001`, `M001`, `PJ-XXXXXXXX`, `PJ-XXXXXXXX-01` (detail), `PG-XXXX
 
 ## Mengelola Skema
 
-Ubah `schema.prisma`, lalu buat migrasi dengan `npm run prisma:migrate`. Di server produksi jalankan `npm run prisma:deploy`. Perintah lengkapnya ada di [README server](../apps/server/README.md). Seed hanya membuat satu akun `owner` dari `SEED_OWNER_*` di `.env` (`npm run prisma:seed`), tanpa data contoh.
+Ubah `schema.prisma`, lalu buat migrasi dengan `npm run prisma:migrate`. Di server produksi jalankan `npm run prisma:deploy`. Perintah lengkapnya ada di [README server](../apps/server/README.md). Seed (`npm run prisma:seed`) membuat satu akun `owner` dari `SEED_OWNER_*` di `.env` dan mengisi 23 menu awal dari [referensi_menu.csv](../data-science/datasets/reference/referensi_menu.csv) bila tabel menu masih kosong. Tidak ada data transaksi contoh.

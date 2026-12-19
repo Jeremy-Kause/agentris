@@ -110,6 +110,17 @@ Sebelum membuka frontend, jalankan terlebih dahulu server backend di terminal te
 
 ---
 
+## Deploy ke Vercel
+
+Set **Root Directory** ke `apps/client`. [`vercel.json`](vercel.json) berisi dua aturan:
+
+- `/api/*` diteruskan ke backend di Render, supaya cookie login satu domain dengan halaman dan tidak diblokir Safari di iPhone.
+- Path lain diarahkan ke `index.html`, supaya membuka atau me-refresh `/riwayat`, `/catat`, dan halaman lain tidak 404.
+
+Build produksi memakai `/api` bila `VITE_API_BASE_URL` tidak diisi. Langkah lengkapnya ada di [panduan deploy](../../docs/DEPLOY.md).
+
+---
+
 ## 4. Alur Kerja Setelah `git pull`
 
 Setiap kali menarik pembaruan terbaru dari Git:

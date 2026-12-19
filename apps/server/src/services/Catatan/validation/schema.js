@@ -19,6 +19,13 @@ export const catatanListQuerySchema = catatanQuerySchema.keys({
   limit: Joi.number().integer().min(1).max(100).optional(),
 })
 
+// Ekspor penjualan untuk dasbor DS. sumberData boleh diulang untuk memilih lebih
+// dari satu sumber, misalnya ?sumberData=aplikasi&sumberData=chat (data asli saja).
+export const penjualanExportQuerySchema = catatanQuerySchema.keys({
+  sumberData: Joi.array().items(Joi.string().valid(...SUMBER_DATA)).single().unique().optional(),
+  format: Joi.string().valid('csv', 'json').default('csv'),
+})
+
 export const addPenjualanSchema = Joi.object({
   tanggal: dateOnlySchema.required(),
   sumberPesanan: channelSchema.default(DEFAULT_CHANNEL),

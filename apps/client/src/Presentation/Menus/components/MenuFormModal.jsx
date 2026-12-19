@@ -118,8 +118,8 @@ function MenuFormModal({
     }
 
     const parsedPrice = Number(onlyDigits(price))
-    if (price === '' || !Number.isSafeInteger(parsedPrice) || parsedPrice < 0) {
-      nextErrors.price = 'Masukkan harga valid (minimal Rp0).'
+    if (price === '' || !Number.isSafeInteger(parsedPrice) || parsedPrice < 1) {
+      nextErrors.price = 'Masukkan harga valid (minimal Rp1).'
     }
 
     if (Object.keys(nextErrors).length > 0) {

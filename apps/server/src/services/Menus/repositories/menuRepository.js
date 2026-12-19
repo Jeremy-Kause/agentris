@@ -12,6 +12,11 @@ export const createMenu = (data) => {
   return prisma.menu.create({ data })
 }
 
+// Dipakai seed untuk mengisi menu awal dalam satu perintah.
+export const createMenus = (data) => {
+  return prisma.menu.createMany({ data })
+}
+
 export const findAllMenus = async ({ search, kategori, aktif } = {}) => {
   const where = {}
 

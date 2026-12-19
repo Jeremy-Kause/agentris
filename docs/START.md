@@ -242,7 +242,7 @@ npm run prisma:deploy
 npm run prisma:generate
 ```
 
-Buat akun pemilik dari `SEED_OWNER_NAMA`, `SEED_OWNER_EMAIL`, dan `SEED_OWNER_PASSWORD` di `.env`:
+Buat akun pemilik dari `SEED_OWNER_NAMA`, `SEED_OWNER_EMAIL`, dan `SEED_OWNER_PASSWORD` di `.env`, sekaligus mengisi 23 menu awal (hanya bila tabel menu masih kosong):
 ```bash
 npm run prisma:seed
 ```
@@ -339,6 +339,7 @@ Pastikan seluruh poin berikut terpenuhi sebelum push/PR:
 | Dokumen | Isi & Kegunaan |
 | :--- | :--- |
 | [docs/START.md](START.md) | Struktur monorepo resmi, aturan batas layer, setup lokal, dan checklist Git. |
+| [docs/DEPLOY.md](DEPLOY.md) | Deploy ke Supabase (database), Render (backend & AI service), dan Vercel (frontend), plus pemeriksaan setelah deploy. |
 | [docs/API_CONTRACT.md](API_CONTRACT.md) | Pengantar API: arsitektur, konvensi request/response, status code, dan peta seluruh endpoint Frontend ↔ Backend ↔ AI Service. |
 | `apps/server/src/services/<NamaModul>/docs/README.md` | **Acuan utama** spesifikasi API per modul (parameter, validasi, contoh request/response, error). Daftarnya ada di [API_CONTRACT §1.1](API_CONTRACT.md#11-peta-dokumentasi-modul). |
 | [docs/DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | ERD, DDL PostgreSQL, aturan relasi, pemetaan seed CSV DS, & query rekap. |

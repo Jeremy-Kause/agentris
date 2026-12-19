@@ -62,13 +62,17 @@ npm run prisma:deploy
 npm run prisma:generate
 ```
 
-### Langkah 4 — Buat akun pemilik
+### Langkah 4 — Buat akun pemilik dan menu awal
 
 ```bash
 npm run prisma:seed
 ```
 
-Membuat satu akun `owner` dari `SEED_OWNER_*`. Jika emailnya sudah ada, akun tidak diubah. Tidak ada data contoh lain.
+Membuat satu akun `owner` dari `SEED_OWNER_*` dan mengisi 23 menu awal dari [referensi_menu.csv](../../data-science/datasets/reference/referensi_menu.csv), dengan ID menu yang sama seperti di dataset DS.
+
+- Akun yang emailnya sudah ada tidak diubah.
+- Menu hanya diisi bila tabel menu masih kosong, jadi menu yang sudah diubah pemilik tidak tertimpa.
+- Tidak ada data transaksi contoh.
 
 ### Langkah 5 — Jalankan server
 
@@ -96,7 +100,7 @@ Produksi: `npm start`.
 | `npm run prisma:generate` | Bangun ulang Prisma Client |
 | `npm run prisma:migrate` | Buat migrasi baru (development) |
 | `npm run prisma:deploy` | Terapkan migrasi yang ada |
-| `npm run prisma:seed` | Buat akun pemilik |
+| `npm run prisma:seed` | Buat akun pemilik dan menu awal |
 | `npm run prisma:studio` | Lihat isi tabel di browser |
 
 Setelah `git pull`: `npm install` (bila `package.json` berubah), lalu `npm run prisma:deploy` dan `npm run prisma:generate`.
@@ -123,9 +127,10 @@ Semua endpoint di atas butuh login, kecuali `/api/auth/login`, `/refresh`, dan `
 ```text
 apps/server/
 ├── prisma/
+│   ├── menuCsv.js           # Baca dan cek menu awal dari CSV DS
 │   ├── migrations/          # Riwayat migrasi SQL
 │   ├── schema.prisma        # Model dan relasi
-│   └── seed.js              # Seed akun pemilik
+│   └── seed.js              # Seed akun pemilik dan menu awal
 ├── src/
 │   ├── exceptions/          # Error class (400, 401, 403, 404, 409, 429, 503, 504)
 │   ├── middlewares/         # auth, internalAuth (X-API-Key), rateLimit, validate, error

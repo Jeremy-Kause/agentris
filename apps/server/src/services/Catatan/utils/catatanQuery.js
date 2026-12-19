@@ -13,7 +13,9 @@ export const buildCatatanWhere = (
   if (tanggal) {
     where.tanggal = tanggal
   }
-  if (sumberData) {
+  if (Array.isArray(sumberData)) {
+    where.sumberData = { in: sumberData }
+  } else if (sumberData) {
     where.sumberData = sumberData
   }
   if (kanal && channelField) {

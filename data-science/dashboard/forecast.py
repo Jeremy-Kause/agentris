@@ -48,6 +48,12 @@ def _fit_from_datasets() -> SalesForecastModel:
     """Latih ulang model terpilih secara ringan saat artefak joblib belum tersedia (mis. Streamlit Cloud)."""
     sales_df = pd.read_csv(SALES_CSV)
     menu_df = pd.read_csv(MENU_CSV)
+    return fit_sales(sales_df, menu_df, "sintetis")
+
+
+def fit_sales(sales_df, menu_df, source):
+    if menu_df.empty or sales_df.empty:
+        raise ValueError("Data tidak cukup.")
     full_panel = build_daily_panel(sales_df, menu_df)
     featured = add_time_features(full_panel)
 
@@ -56,6 +62,13 @@ def _fit_from_datasets() -> SalesForecastModel:
     warmup_cutoff = pd.Timestamp(min_date.date() + timedelta(days=WARMUP_DAYS))
     model_df = featured[featured["tanggal"] >= warmup_cutoff].copy()
 
+    if model_df.empty:
+        raise ValueError("Riwayat terlalu singkat.")
+    # Pertahankan min_samples_leaf=15 untuk riwayat panjang (>=37 hari / data simulasi 92 hari),
+    # tetapi kecilkan secara proporsional pada riwayat live singkat (14-36 hari) agar menu aktif
+    # dengan <15 baris pasca-warmup tidak tergabung dengan menu 0 porsi dan runtuh ke nol.
+    n_train_days = int(model_df["tanggal"].nunique())
+    min_samples_leaf = min(15, max(2, n_train_days // 2))
     preprocessor = ColumnTransformer(
         transformers=[
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), list(CAT_FEATURES)),
@@ -71,7 +84,7 @@ def _fit_from_datasets() -> SalesForecastModel:
                     criterion="absolute_error",
                     n_estimators=120,
                     max_depth=4,
-                    min_samples_leaf=15,
+                    min_samples_leaf=min_samples_leaf,
                     random_state=42,
                     n_jobs=-1,
                 ),
@@ -98,7 +111,7 @@ def _fit_from_datasets() -> SalesForecastModel:
         for nama, grp in full_panel.groupby("nama_menu", sort=False)
     }
 
-    report = load_evaluation_report() or {}
+    report = (load_evaluation_report() or {}) if source == "sintetis" else {}
     selected_metrics = report.get("selection", {}).get("selected_metrics") if isinstance(report, dict) else None
 
     return SalesForecastModel(
@@ -110,7 +123,7 @@ def _fit_from_datasets() -> SalesForecastModel:
         menus=menus_meta,
         history_by_menu=history_by_menu,
         last_observed_date=max_date.date().isoformat(),
-        sumber_data="sintetis",
+        sumber_data=source,
         metrics=selected_metrics if isinstance(selected_metrics, dict) else None,
     )
 
@@ -125,4 +138,4 @@ def load_forecast_model() -> SalesForecastModel:
     return _fit_from_datasets()
 
 
-__all__ = ["day_name_id", "load_evaluation_report", "load_forecast_model", "wib_tomorrow"]
+__all__ = ["day_name_id", "fit_sales", "load_evaluation_report", "load_forecast_model", "wib_tomorrow"]
