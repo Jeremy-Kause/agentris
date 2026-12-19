@@ -1,15 +1,21 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useExpenseForm } from '@/Presentation/catatan/hooks/useExpenseForm'
-import { Button } from '@/components/ui/button'
-import { getExpenseRowErrors } from '../../utils/expenseValidation'
+import { formatRupiah } from '@/utils/formatRupiah'
 import { normalizePriceInput } from '../../utils/expensePrice'
-import ExpenseSummaryPanel from './ExpenseSummaryPanel'
+import { getExpenseRowErrors } from '../../utils/expenseValidation'
 import ExpenseFormFooter from './ExpenseFormFooter'
 import ExpenseFormHeader from './ExpenseFormHeader'
 import ExpenseItemRow from './ExpenseItemRow'
+import ExpenseSummaryPanel from './ExpenseSummaryPanel'
 
-function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, onTanggalChange }) {
+function ExpenseForm({
+  onSubmit,
+  onInteract,
+  onNotice,
+  tanggal: controlledDate,
+  onTanggalChange,
+}) {
   const {
     tanggal,
     setTanggal,
@@ -34,13 +40,14 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
   const [dateTouched, setDateTouched] = useState(false)
 
   const dateError = !tanggal
-    ? submitValidation?.dateError || (dateTouched ? 'Pilih tanggal pengeluaran.' : '')
+    ? submitValidation?.dateError || (dateTouched ? 'Pilih tanggal pengeluaran' : '')
     : ''
-  const validationMessage = submitValidation?.dateError && tanggal
-    ? Object.keys(submitValidation.errors ?? {}).length > 0
-      ? 'Periksa nama barang dan harga pada baris yang ditandai.'
-      : ''
-    : submitValidation?.summary
+  const validationMessage =
+    submitValidation?.dateError && tanggal
+      ? Object.keys(submitValidation.errors ?? {}).length > 0
+        ? 'Periksa kolom yang ditandai'
+        : ''
+      : submitValidation?.summary
 
   const markFieldTouched = (rowId, field) => {
     onInteract?.()
@@ -59,11 +66,10 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
     return {
       item:
         (wasSubmitted || touched.item) &&
-        (rowErrors.item || (isBlankRow && touched.item ? 'Masukkan nama barang.' : '')),
+        (rowErrors.item || (isBlankRow && touched.item ? 'Isi nama barang' : '')),
       harga:
         (wasSubmitted || touched.harga) &&
-        (rowErrors.harga ||
-          (isBlankRow && touched.harga ? 'Masukkan harga.' : '')),
+        (rowErrors.harga || (isBlankRow && touched.harga ? 'Isi harga' : '')),
     }
   }
 
@@ -103,12 +109,36 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
     }
 
     setIsSubmitting(true)
+    const snapshot = { rows, kategori, tanggal }
+
     try {
       const saved = await onSubmit?.(result.data)
-      if (saved) {
+      if (saved?.ok) {
         resetForm()
         setTouchedFields({})
         setSubmitValidation(null)
+        onNotice?.({
+          type: 'success',
+          message: `Pengeluaran ${formatRupiah(saved.totalBelanja)} tersimpan`,
+          actions: [
+            ...(saved.undo
+              ? [
+                  {
+                    label: 'Urungkan',
+                    onClick: async () => {
+                      const undoResult = await saved.undo()
+                      if (undoResult?.ok !== false) {
+                        restoreRows(snapshot.rows)
+                        setKategori(snapshot.kategori)
+                        setTanggal(snapshot.tanggal)
+                      }
+                    },
+                  },
+                ]
+              : []),
+            { label: 'Lihat di Riwayat', to: '/riwayat' },
+          ],
+        })
       }
     } finally {
       setIsSubmitting(false)
@@ -122,7 +152,7 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
     setSubmitValidation(null)
     onNotice?.({
       type: 'success',
-      message: 'Daftar pengeluaran dikosongkan.',
+      message: 'Pengeluaran dikosongkan',
       actions: [
         {
           label: 'Urungkan',
@@ -136,9 +166,12 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
     <form
       onSubmit={handleFormSubmit}
       noValidate
-      className="grid h-full min-h-0 grid-cols-1 gap-4 lg:grid-cols-3"
+      className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:max-h-full lg:grid-cols-3 lg:items-start"
     >
-      <section className="flex min-h-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-xs max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none sm:p-6 lg:col-span-2">
+      <section
+        aria-label="Daftar belanja"
+        className="flex min-h-0 flex-col gap-3 rounded-2xl border border-border bg-card p-6 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 sm:gap-5 lg:col-span-2 lg:max-h-full"
+      >
         <ExpenseFormHeader
           tanggal={tanggal}
           onTanggalChange={(value) => {
@@ -164,45 +197,49 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
           }}
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto py-4 sm:pr-1">
-          <div className="space-y-4 border-t border-border pt-4 max-sm:border-0 max-sm:pt-0">
-            {rows.map((row, index) => (
-              <ExpenseItemRow
-                key={row.id}
-                rowId={row.id}
-                index={index}
-                item={row.item}
-                harga={row.harga}
-                errors={visibleErrorsFor(row)}
-                canRemove={rows.length > 1}
-                onItemChange={(value) => handleFieldChange(row.id, 'item', value)}
-                onHargaChange={(value) =>
-                  handleFieldChange(row.id, 'harga', normalizePriceInput(value))
-                }
-                onItemBlur={() => markFieldTouched(row.id, 'item')}
-                onHargaBlur={() => markFieldTouched(row.id, 'harga')}
-                onRemove={() => {
-                  onInteract?.()
-                  removeRow(row.id)
-                }}
-              />
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                onInteract?.()
-                addRow()
-              }}
-              className="h-11 w-full justify-center rounded-xl border-dashed border-input font-semibold text-foreground sm:w-auto sm:px-5"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Tambah item
-            </Button>
+        <div className="min-h-0 flex-1 space-y-3 pb-4 lg:overflow-y-auto lg:-mx-1 lg:p-1 lg:pr-2">
+          <div className="hidden text-[13px] font-bold text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_200px_44px] sm:gap-3">
+            <span>Item</span>
+            <span>Harga</span>
+            <span aria-hidden="true" />
           </div>
+
+          {rows.map((row, index) => (
+            <ExpenseItemRow
+              key={row.id}
+              rowId={row.id}
+              index={index}
+              item={row.item}
+              harga={row.harga}
+              errors={visibleErrorsFor(row)}
+              canRemove={rows.length > 1}
+              onItemChange={(value) => handleFieldChange(row.id, 'item', value)}
+              onHargaChange={(value) =>
+                handleFieldChange(row.id, 'harga', normalizePriceInput(value))
+              }
+              onItemBlur={() => markFieldTouched(row.id, 'item')}
+              onHargaBlur={() => markFieldTouched(row.id, 'harga')}
+              onRemove={() => {
+                onInteract?.()
+                removeRow(row.id)
+              }}
+            />
+          ))}
+
+          <button
+            type="button"
+            onClick={() => {
+              onInteract?.()
+              addRow()
+            }}
+            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-card text-[15px] font-semibold text-primary transition-colors hover:bg-secondary/60 sm:h-11 sm:w-auto sm:px-[18px]"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            <span>Tambah item</span>
+          </button>
         </div>
 
-        <div className="lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
           <ExpenseFormFooter
             filledItemCount={filledItemCount}
             totalBelanja={totalBelanja}
@@ -219,6 +256,7 @@ function ExpenseForm({ onSubmit, onInteract, onNotice, tanggal: controlledDate, 
         totalBelanja={totalBelanja}
         hasAnyItemInput={hasAnyItemInput}
         isSubmitting={isSubmitting}
+        validationMessage={validationMessage}
         onClear={handleClearItems}
       />
     </form>

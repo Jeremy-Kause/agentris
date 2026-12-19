@@ -1,33 +1,41 @@
-import { TrendingDown, TrendingUp } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 const MODES = [
-  { value: 'pemasukan', label: 'Pemasukan', icon: TrendingUp },
-  { value: 'pengeluaran', label: 'Pengeluaran', icon: TrendingDown },
+  { value: 'pemasukan', label: 'Pemasukan', icon: ArrowDownLeft },
+  { value: 'pengeluaran', label: 'Pengeluaran', icon: ArrowUpRight },
 ]
 
 function CatatanModeTabs({ value, onChange, className = '' }) {
   return (
     <div
-      role="group"
+      role="tablist"
       aria-label="Jenis catatan"
-      className={`grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-secondary p-1 sm:w-auto sm:min-w-72 ${className}`}
+      className={cn(
+        'grid w-full grid-cols-2 gap-1 rounded-[14px] bg-secondary p-1 sm:inline-flex sm:w-auto',
+        className,
+      )}
     >
       {MODES.map(({ value: mode, label, icon: Icon }) => {
         const isActive = value === mode
 
         return (
-          <Button
+          <button
             key={mode}
             type="button"
-            variant={isActive ? 'default' : 'ghost'}
-            aria-pressed={isActive}
+            role="tab"
+            aria-selected={isActive}
             onClick={() => onChange?.(mode)}
-            className="h-10 min-w-0 gap-2 rounded-lg px-3 text-sm sm:px-4"
+            className={cn(
+              'inline-flex h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold whitespace-nowrap transition-colors sm:px-5',
+              isActive
+                ? 'bg-primary text-primary-foreground'
+                : 'text-secondary-foreground hover:text-foreground',
+            )}
           >
-            <Icon aria-hidden="true" className="size-4 shrink-0" />
+            <Icon aria-hidden="true" className="size-[18px] shrink-0" />
             <span>{label}</span>
-          </Button>
+          </button>
         )
       })}
     </div>

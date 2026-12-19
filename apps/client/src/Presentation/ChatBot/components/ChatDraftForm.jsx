@@ -1,28 +1,36 @@
 import { useId, useState } from 'react'
-import { NotebookPen, Plus } from 'lucide-react'
+import { Clock, LoaderCircle, NotebookPen, Plus } from 'lucide-react'
 import DateInput from '@/components/common/DateInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
-import { Button } from '@/components/ui/button'
-import { useChatDraft } from '@/Presentation/ChatBot/hooks/useChatDraft'
 import { useMenus } from '@/hooks/useMenus'
+import { useChatDraft } from '@/Presentation/ChatBot/hooks/useChatDraft'
 import { CHANNEL_OPTIONS } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
+import { formatExpiryTime } from '../utils/chatDate'
 import DraftExpenseRow from './DraftExpenseRow'
 import DraftIncomeRow from './DraftIncomeRow'
 
 const NO_MENUS = []
 const EXPENSE_MENUS = { ready: true }
 
-const ACTION_BUTTON = 'pointer-coarse:h-11 pointer-coarse:flex-1 cursor-pointer'
-
-function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onReject }) {
+function DraftForm({
+  tool,
+  title,
+  payload,
+  expiresAt,
+  status,
+  menus,
+  menuState,
+  onSave,
+  onReject,
+}) {
   const fieldId = useId()
   const draft = useChatDraft(tool, payload, menus)
   const [error, setError] = useState('')
   const isProcessing = status === 'processing'
+  const expiryText = formatExpiryTime(expiresAt)
 
   const usedMenuIds = new Set(draft.lines.map((line) => line.menuId).filter(Boolean))
-  // Menu yang sudah dipakai baris lain tidak ditawarkan lagi; jumlahnya diubah di baris itu.
   const optionsFor = (line) =>
     menus
       .filter((menu) => menu.id === line.menuId || !usedMenuIds.has(menu.id))
@@ -40,19 +48,19 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
   if (draft.isIncome && menuState.error) {
     hint = 'Daftar menu belum bisa dimuat.'
   } else if (hasFlagged) {
-    hint = 'Pilih menu untuk item yang ditandai, atau hapus item itu, sebelum menyimpan.'
+    hint = 'Pilih menu untuk item yang ditandai, atau hapus item itu.'
   } else if (draft.lines.length === 0) {
     hint = draft.isIncome ? 'Tambahkan minimal satu menu.' : 'Tambahkan minimal satu barang.'
   }
 
   const canSave = draft.canSave && menuState.ready && !isProcessing
+  const saveLabel = draft.isIncome ? 'Simpan pemasukan' : 'Simpan pengeluaran'
 
   const handleSave = async () => {
     setError('')
     const result = await onSave?.(draft.toPayload())
     if (result && !result.ok && result.message) {
       setError(result.message)
-      // Harga menu berubah: muat ulang supaya total di form sama dengan hitungan server.
       if (result.status === 409) menuState.reload?.()
     }
   }
@@ -60,18 +68,22 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
   return (
     <section
       aria-labelledby={`${fieldId}-judul`}
-      className="space-y-3 rounded-xl border border-border bg-card p-3"
+      aria-busy={isProcessing}
+      className="flex flex-col gap-3 rounded-[14px] border border-[var(--chat-card-border)] bg-card p-4"
     >
       <h3
         id={`${fieldId}-judul`}
-        className="flex items-center gap-2 text-sm font-semibold text-foreground"
+        className="flex items-center gap-2.5 text-base font-bold text-foreground"
       >
-        <NotebookPen className="size-4 shrink-0" aria-hidden="true" />
-        {title}
+        <NotebookPen
+          className="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <span>{title}</span>
       </h3>
 
       {draft.lines.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="space-y-2 border-t border-[var(--chat-divider)] pt-3">
           {draft.lines.map((line, index) =>
             draft.isIncome ? (
               <DraftIncomeRow
@@ -104,17 +116,15 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
         </ul>
       )}
 
-      <Button
+      <button
         type="button"
-        variant="outline"
-        size="sm"
         onClick={draft.addRow}
         disabled={isProcessing || (draft.isIncome && !menuState.ready)}
-        className="pointer-coarse:h-11 cursor-pointer"
+        className="inline-flex h-10 w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-input bg-card px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11"
       >
-        <Plus />
-        {draft.isIncome ? 'Tambah menu' : 'Tambah barang'}
-      </Button>
+        <Plus aria-hidden="true" className="size-4" />
+        <span>{draft.isIncome ? 'Tambah menu' : 'Tambah barang'}</span>
+      </button>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <DateInput
@@ -122,32 +132,40 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
           value={draft.tanggal}
           onChange={draft.setTanggal}
           layout="stacked"
+          className="[&_input]:h-11 [&_input]:rounded-xl [&_input]:border-input [&_label]:text-sm"
         />
         <div className="flex min-w-0 flex-col gap-1.5">
           <span
             id={`${fieldId}-kanal`}
-            className="text-base font-semibold text-foreground"
+            className="text-sm font-semibold text-foreground"
           >
-            {draft.isIncome ? 'Pembeli' : 'Kategori'}
+            {draft.isIncome ? 'Sumber pesanan' : 'Kanal belanja'}
           </span>
           <DropdownSelect
             value={draft.channel}
             onChange={draft.setChannel}
             options={CHANNEL_OPTIONS}
-            ariaLabel={draft.isIncome ? 'Pembeli' : 'Kategori pengeluaran'}
+            ariaLabel={draft.isIncome ? 'Sumber pesanan' : 'Kanal belanja'}
             align="start"
             disabled={isProcessing}
-            className="h-11 w-full min-w-0"
+            className="h-11 w-full min-w-0 rounded-xl border-input bg-card"
           />
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-border pt-2.5">
-        <span className="text-base font-semibold text-foreground">Total</span>
-        <span className="text-lg font-extrabold text-foreground">
+      <div className="flex items-baseline justify-between border-t border-[var(--chat-divider)] pt-3">
+        <span className="text-[14.5px] text-muted-foreground">Total</span>
+        <span className="font-brand text-2xl leading-[30px] font-extrabold tabular-nums text-foreground">
           {formatRupiah(draft.total)}
         </span>
       </div>
+
+      {expiryText && (
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground tabular-nums">
+          <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+          <span>Berlaku sampai {expiryText}</span>
+        </span>
+      )}
 
       {hint && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -156,7 +174,7 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
             <button
               type="button"
               onClick={menuState.reload}
-              className="ml-1 font-semibold text-foreground underline underline-offset-2 cursor-pointer"
+              className="ml-1.5 cursor-pointer font-semibold text-primary underline underline-offset-2"
             >
               Coba lagi
             </button>
@@ -165,31 +183,34 @@ function DraftForm({ tool, title, payload, status, menus, menuState, onSave, onR
       )}
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-rose-700">
+        <p role="alert" className="text-sm font-semibold text-[var(--chat-danger)]">
           {error}
         </p>
       )}
 
-      <div className="flex justify-end gap-2">
-        <Button
+      <div className="flex gap-2.5 sm:justify-end">
+        <button
           type="button"
-          size="sm"
-          variant="outline"
           disabled={isProcessing}
           onClick={onReject}
-          className={ACTION_BUTTON}
+          className="inline-flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[14px] border border-input bg-card px-5 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:flex-none sm:rounded-xl"
         >
           Batal
-        </Button>
-        <Button
+        </button>
+        <button
           type="button"
-          size="sm"
           disabled={!canSave}
           onClick={handleSave}
-          className={ACTION_BUTTON}
+          className="inline-flex h-[52px] flex-[2] cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:flex-none sm:rounded-xl"
         >
-          {isProcessing ? 'Menyimpan...' : 'Simpan'}
-        </Button>
+          {isProcessing && (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 animate-spin motion-reduce:animate-none"
+            />
+          )}
+          <span>{isProcessing ? 'Menyimpan…' : saveLabel}</span>
+        </button>
       </div>
     </section>
   )
@@ -202,7 +223,6 @@ function IncomeDraftForm(props) {
   return <DraftForm {...props} menus={activeMenus} menuState={menuState} />
 }
 
-// Form draft dari chat. Tidak ada yang tersimpan sebelum Simpan ditekan.
 function ChatDraftForm(props) {
   if (props.tool === 'create_penjualan') {
     return <IncomeDraftForm {...props} />

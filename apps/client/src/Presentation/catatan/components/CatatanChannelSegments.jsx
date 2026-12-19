@@ -9,7 +9,7 @@ function CatatanChannelSegments({
 }) {
   return (
     <div
-      role="radiogroup"
+      role="tablist"
       aria-label={label}
       className={cn(
         'grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1',
@@ -22,14 +22,14 @@ function CatatanChannelSegments({
           <button
             key={channel}
             type="button"
-            role="radio"
-            aria-checked={isActive}
+            role="tab"
+            aria-selected={isActive}
             onClick={() => onChange?.(channel)}
             className={cn(
-              'min-h-11 rounded-lg px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'h-11 min-w-0 cursor-pointer rounded-[9px] px-2 text-sm font-semibold whitespace-nowrap transition-colors lg:h-10',
               isActive
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'bg-primary text-primary-foreground'
+                : 'text-secondary-foreground hover:text-foreground',
             )}
           >
             {channel}

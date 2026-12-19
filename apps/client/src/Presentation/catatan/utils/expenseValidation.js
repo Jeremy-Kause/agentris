@@ -8,11 +8,12 @@ export function getExpenseRowErrors(row) {
   if (!hasExpenseInput(row)) return {}
 
   const errors = {}
+  const trimmedName = row.item.trim()
   const price = parsePriceInput(row.harga)
 
-  if (!row.item.trim()) errors.item = 'Masukkan nama barang.'
+  if (!trimmedName) errors.item = 'Isi nama barang'
   if (!Number.isFinite(price) || price <= 0) {
-    errors.harga = 'Masukkan harga lebih dari Rp0.'
+    errors.harga = trimmedName ? `Isi harga ${trimmedName}` : 'Isi harga'
   }
 
   return errors
@@ -24,8 +25,8 @@ export function validateExpenseForm(rows, tanggal, kategori) {
 
   if (enteredRows.length === 0 && rows[0]) {
     errors[rows[0].id] = {
-      item: 'Masukkan nama barang.',
-      harga: 'Masukkan harga.',
+      item: 'Isi nama barang',
+      harga: 'Isi harga',
     }
   } else {
     enteredRows.forEach((row) => {
@@ -34,7 +35,7 @@ export function validateExpenseForm(rows, tanggal, kategori) {
     })
   }
 
-  const dateError = tanggal ? '' : 'Pilih tanggal pengeluaran.'
+  const dateError = tanggal ? '' : 'Pilih tanggal pengeluaran'
   const hasRowErrors = Object.keys(errors).length > 0
   const ok = enteredRows.length > 0 && !dateError && !hasRowErrors
   const firstInvalidRow = enteredRows.find((row) => errors[row.id])
@@ -64,8 +65,8 @@ export function validateExpenseForm(rows, tanggal, kategori) {
     summary: !ok
       ? dateError ||
         (enteredRows.length === 0
-          ? 'Isi nama barang dan harga untuk sedikitnya satu item.'
-          : 'Periksa nama barang dan harga pada baris yang ditandai.')
+          ? 'Isi minimal satu item'
+          : 'Periksa kolom yang ditandai')
       : '',
     data: ok
       ? {

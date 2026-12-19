@@ -1,5 +1,4 @@
 import { Minus, Plus, UtensilsCrossed } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatRupiah } from '@/utils/formatRupiah'
 
@@ -19,14 +18,14 @@ function Menu({
   return (
     <article
       className={cn(
-        'flex min-h-40 w-full flex-col overflow-hidden rounded-2xl border bg-card p-3.5 transition-colors sm:min-h-44 sm:p-4',
+        'flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border p-3 transition-colors sm:gap-3 sm:p-4',
         isSelected
-          ? 'border-primary bg-primary/5 px-2 py-3 ring-1 ring-primary/20 sm:p-4'
-          : 'border-border hover:border-foreground/40',
+          ? 'border-primary bg-[var(--catatan-selected)] ring-1 ring-primary'
+          : 'border-border bg-card hover:border-input',
       )}
     >
       {shouldShowImage && (
-        <div className="mb-3 aspect-4/3 w-full overflow-hidden rounded-xl bg-background">
+        <div className="aspect-4/3 w-full overflow-hidden rounded-xl bg-background">
           {image ? (
             <img
               src={image}
@@ -35,70 +34,61 @@ function Menu({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-muted-foreground/50">
-              <UtensilsCrossed className="h-9 w-9" />
+              <UtensilsCrossed aria-hidden="true" className="size-9" />
             </div>
           )}
         </div>
       )}
 
-      <div className="flex flex-1 flex-col">
-        <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground sm:text-lg">
+      <div className="flex min-h-[52px] flex-1 flex-col gap-0.5 sm:min-h-[52px]">
+        <h3 className="line-clamp-2 text-[15px] leading-5 font-semibold text-foreground sm:text-base sm:leading-6">
           {name}
         </h3>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <p className="text-base font-bold tabular-nums text-foreground sm:text-lg">
-            {formatRupiah(price)}
-          </p>
-        </div>
+        <p className="text-[15px] leading-5 font-bold tabular-nums text-foreground sm:text-base sm:leading-6">
+          {formatRupiah(price)}
+        </p>
       </div>
 
       {isSelected ? (
         <div
           role="group"
-          aria-label={`Jumlah ${name} di pesanan`}
-          className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-secondary p-1"
+          aria-label={`${name}, jumlah ${quantity}`}
+          className="flex h-11 items-center justify-between rounded-xl bg-accent px-1"
         >
-          <div className="flex w-full items-center justify-between gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={`Kurangi satu ${name}`}
-              onClick={onDecrease}
-              className="size-10 rounded-full border-border bg-card pointer-coarse:size-11 sm:size-11"
-            >
-              <Minus aria-hidden="true" className="size-4" />
-            </Button>
-            <output
-              aria-live="polite"
-              aria-label={`Jumlah ${name}`}
-              className="min-w-8 text-center text-base font-bold tabular-nums text-foreground"
-            >
-              {quantity}
-            </output>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label={`Tambah satu ${name}`}
-              onClick={onIncrease}
-              className="size-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:size-11 sm:size-11"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-            </Button>
-          </div>
+          <button
+            type="button"
+            aria-label={`Kurangi satu ${name}`}
+            onClick={onDecrease}
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-input bg-card text-foreground transition-colors hover:bg-secondary"
+          >
+            <Minus aria-hidden="true" className="size-4" />
+          </button>
+          <output
+            aria-live="polite"
+            aria-label={`Jumlah ${name}`}
+            className="min-w-8 text-center text-base font-bold tabular-nums text-foreground"
+          >
+            {quantity}
+          </output>
+          <button
+            type="button"
+            aria-label={`Tambah satu ${name}`}
+            onClick={onIncrease}
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+          </button>
         </div>
       ) : (
-        <Button
+        <button
           type="button"
-          variant="outline"
           onClick={onAdd}
-          aria-label={`Tambah ${name} ke pesanan`}
-          className="mt-3 h-11 w-full justify-between rounded-xl border-input bg-card px-3 font-semibold"
+          aria-label={`Tambah ${name}`}
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-input bg-card text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary/60"
         >
-          <span>Tambah ke pesanan</span>
           <Plus aria-hidden="true" className="size-4" />
-        </Button>
+          <span>Tambah</span>
+        </button>
       )}
     </article>
   )

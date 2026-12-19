@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Minus, Plus, Trash2, X } from 'lucide-react'
-import FormField from '@/components/auth/FormField'
-import TextInput from '@/components/auth/TextInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
-import Modal from '@/components/common/Modal'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useMenus } from '@/hooks/useMenus'
 import { cn } from '@/lib/utils'
 import { normalizeChannel } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
+import { formatMoneyInput, parseMoneyInput } from '../utils/moneyInput'
 import RiwayatChannelSegments from './RiwayatChannelSegments'
 import RiwayatDateSelect from './RiwayatDateSelect'
-import { formatMoneyInput, parseMoneyInput } from '../utils/moneyInput'
+import RiwayatDialog from './RiwayatDialog'
 
 function EditTransactionModal({
   transaction,
@@ -40,9 +40,13 @@ function EditTransactionModal({
   )
   const [notaItems, setNotaItems] = useState(() =>
     isIncome
-      ? (transaction?.items ?? []).map((item) => ({ ...item, originalQuantity: item.originalQuantity ?? item.jumlah }))
+      ? (transaction?.items ?? []).map((item) => ({
+          ...item,
+          originalQuantity: item.originalQuantity ?? item.jumlah,
+        }))
       : [],
   )
+  const [showMenuPicker, setShowMenuPicker] = useState(false)
   const [pickedMenuId, setPickedMenuId] = useState('')
   const selectedMenuId = pickedMenuId || activeMenus[0]?.id || ''
 
@@ -62,18 +66,21 @@ function EditTransactionModal({
     (sum, item) => sum + item.jumlah * item.hargaSatuan,
     0,
   )
-  const totalNotaQty = notaItems.reduce((sum, item) => sum + item.jumlah, 0)
   const originalTotal = (transaction.items ?? []).reduce(
-    (sum, item) => sum + item.jumlah * (item.hargaSatuan ?? (item.jumlah ? item.totalHarga / item.jumlah : item.totalHarga)),
+    (sum, item) =>
+      sum +
+      item.jumlah *
+        (item.hargaSatuan ??
+          (item.jumlah ? item.totalHarga / item.jumlah : item.totalHarga)),
     0,
   )
+  const totalChanged = totalNota !== originalTotal
 
   const handleUpdateQty = (index, delta) => {
     setNotaItems((prev) =>
       prev.map((item, idx) => {
         if (idx !== index) return item
-        const nextQty = Math.max(1, item.jumlah + delta)
-        return { ...item, jumlah: nextQty }
+        return { ...item, jumlah: Math.max(1, item.jumlah + delta) }
       }),
     )
   }
@@ -88,15 +95,12 @@ function EditTransactionModal({
     if (!menu) return
 
     setNotaItems((prev) => {
-      // Hanya item baru yang digabung; item lama memakai harga historis yang bisa berbeda.
       const existingIndex = prev.findIndex(
         (item) => item.isNew && item.menuId === menu.id,
       )
       if (existingIndex >= 0) {
         return prev.map((item, idx) =>
-          idx === existingIndex
-            ? { ...item, jumlah: item.jumlah + 1 }
-            : item,
+          idx === existingIndex ? { ...item, jumlah: item.jumlah + 1 } : item,
         )
       }
       return [
@@ -112,6 +116,7 @@ function EditTransactionModal({
         },
       ]
     })
+    setShowMenuPicker(false)
   }
 
   const handleSubmit = async (event) => {
@@ -120,12 +125,12 @@ function EditTransactionModal({
 
     const nextErrors = {}
     if (!tanggal) {
-      nextErrors.tanggal = 'Tanggal transaksi wajib diisi.'
+      nextErrors.tanggal = 'Tanggal wajib diisi.'
     }
 
     if (isIncome) {
       if (notaItems.length === 0) {
-        nextErrors.items = 'Nota harus memiliki minimal 1 item.'
+        nextErrors.items = 'Minimal 1 item per nota.'
       }
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors)
@@ -143,11 +148,11 @@ function EditTransactionModal({
     }
 
     if (!namaItem.trim()) {
-      nextErrors.namaItem = 'Nama item pengeluaran wajib diisi.'
+      nextErrors.namaItem = 'Nama item wajib diisi.'
     }
     const parsedNominal = parseMoneyInput(nominal)
     if (!nominal || !Number.isFinite(parsedNominal) || parsedNominal < 1) {
-      nextErrors.nominal = 'Nominal pengeluaran minimal Rp1.'
+      nextErrors.nominal = 'Nominal minimal Rp1.'
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -167,45 +172,39 @@ function EditTransactionModal({
   }
 
   return (
-    <Modal labelledBy="edit-tx-title" onClose={onClose} className="max-w-lg">
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5 sm:px-6 sm:py-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2
-              id="edit-tx-title"
-              className="truncate text-xl font-bold text-foreground"
-            >
-              {isIncome ? 'Edit Nota' : 'Edit Pengeluaran'}
-            </h2>
-            <span
-              className={cn(
-                'inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                isIncome
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-rose-50 text-rose-700',
-              )}
-            >
-              {isIncome ? 'Masuk' : 'Keluar'}
-            </span>
-          </div>
-        </div>
+    <RiwayatDialog
+      labelledBy="edit-tx-title"
+      onClose={onClose}
+      className="sm:max-w-[520px]"
+    >
+      <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
+        <span aria-hidden="true" className="h-1 w-10 rounded-full bg-[#c9c2bb]" />
+      </div>
+
+      <div className="flex shrink-0 items-center justify-between gap-3 pt-1 pr-2 pb-2 pl-5 sm:px-6 sm:pt-5 sm:pb-3">
+        <h2
+          id="edit-tx-title"
+          className="font-brand text-xl leading-7 font-extrabold text-foreground"
+        >
+          {isIncome ? 'Ubah nota' : 'Ubah pengeluaran'}
+        </h2>
 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup form edit transaksi"
-          className="touch-target relative -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground sm:mr-0 transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+          aria-label="Tutup"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          <X className="h-5 w-5" />
+          <X aria-hidden="true" className="size-[22px] stroke-[2.2]" />
         </button>
       </div>
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-1 min-h-0 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-4 sm:px-6">
           <div>
             <RiwayatDateSelect
               id="edit-tx-date"
@@ -216,266 +215,274 @@ function EditTransactionModal({
               }}
             />
             {errors.tanggal && (
-              <p className="mt-1 text-sm text-destructive">{errors.tanggal}</p>
+              <p role="alert" className="mt-1 text-sm font-medium text-[var(--riwayat-danger)]">
+                {errors.tanggal}
+              </p>
             )}
           </div>
 
           {isIncome ? (
             <>
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-foreground">
                   Sumber pesanan
                 </span>
                 <RiwayatChannelSegments
                   value={sumberPesanan}
                   onChange={setSumberPesanan}
-                  label="Pilih sumber pesanan"
+                  label="Sumber pesanan"
                 />
               </div>
 
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                  <span className="text-sm font-semibold text-foreground">
-                    Rincian Item Nota ({totalNotaQty} porsi)
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Harga satuan historis dipertahankan
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {notaItems.map((item, index) => {
-                    const isHighlighted =
-                      transaction.highlightItemId &&
-                      item.id === transaction.highlightItemId
-                    return (
-                      <div
-                        key={item.id || `${item.namaItem}-${index}`}
-                        className={cn(
-                          'flex items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-border bg-card p-3.5 max-sm:flex-wrap',
-                          isHighlighted
-                            ? 'border-foreground/35 bg-secondary/50'
-                            : 'border-border bg-background/50',
-                        )}
-                      >
-                        <div className="min-w-0 flex-1 max-sm:basis-full">
-                          <p className="truncate text-sm font-bold text-foreground">
+              <div className="flex flex-col gap-2">
+                {notaItems.map((item, index) => {
+                  const isEdited = !item.isNew && item.jumlah !== item.originalQuantity
+                  const tagText = item.isNew
+                    ? 'Baru'
+                    : isEdited
+                      ? `Diubah · semula ${item.originalQuantity}`
+                      : ''
+                  return (
+                    <div
+                      key={item.id || `${item.namaItem}-${index}`}
+                      className={cn(
+                        'flex flex-col gap-2.5 rounded-[14px] border px-3.5 py-3',
+                        item.isNew
+                          ? 'border-[var(--riwayat-new-bd)] bg-[var(--riwayat-new-bg)]'
+                          : isEdited
+                            ? 'border-[var(--riwayat-edited-bd)] bg-[var(--riwayat-edited-bg)]'
+                            : 'border-border bg-card',
+                      )}
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-[15px] font-semibold text-foreground">
                             {item.namaItem}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                            @ {formatRupiah(item.hargaSatuan)} · Subtotal{' '}
-                            <span className="font-semibold text-foreground">
-                              {formatRupiah(item.jumlah * item.hargaSatuan)}
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
-                          <span className="mr-auto text-xs font-semibold text-muted-foreground sm:hidden">
-                            {item.isNew
-                              ? 'Baru'
-                              : item.jumlah !== item.originalQuantity
-                                ? `Semula ${item.originalQuantity}`
-                                : ''}
                           </span>
+                          <span className="text-[13px] text-muted-foreground tabular-nums">
+                            @ {formatRupiah(item.hargaSatuan)}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[15px] font-bold text-foreground tabular-nums">
+                          {formatRupiah(item.jumlah * item.hargaSatuan)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          role="group"
+                          aria-label={`${item.namaItem}, jumlah ${item.jumlah}`}
+                          className="flex h-11 items-center gap-1 rounded-xl bg-accent px-1"
+                        >
                           <button
                             type="button"
                             onClick={() => handleUpdateQty(index, -1)}
                             disabled={item.jumlah <= 1}
                             aria-label={`Kurangi ${item.namaItem}`}
-                            className="grid h-8 w-8 place-items-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10 border border-border bg-card text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                            className="grid size-9 cursor-pointer place-items-center rounded-full border border-input bg-card text-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            <Minus className="h-3.5 w-3.5" />
+                            <Minus aria-hidden="true" className="size-4 stroke-[2.4]" />
                           </button>
-
-                          <span className="min-w-6 text-center text-sm font-bold text-foreground tabular-nums">
+                          <span className="min-w-7 text-center text-base font-bold text-foreground tabular-nums">
                             {item.jumlah}
                           </span>
-
                           <button
                             type="button"
                             onClick={() => handleUpdateQty(index, 1)}
                             aria-label={`Tambah ${item.namaItem}`}
-                            className="grid h-8 w-8 place-items-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10 bg-secondary text-foreground transition-colors hover:bg-foreground hover:text-background cursor-pointer"
+                            className="grid size-9 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
                           >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-
-                          <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
-                            {item.isNew
-                              ? 'Baru'
-                              : item.jumlah !== item.originalQuantity
-                                ? `Semula ${item.originalQuantity}`
-                                : ''}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveNotaItem(index)}
-                            disabled={notaItems.length <= 1}
-                            aria-label={`Hapus ${item.namaItem} dari nota`}
-                            title={
-                              notaItems.length <= 1
-                                ? 'Minimal 1 item per nota — gunakan Hapus Nota untuk menghapus seluruh nota'
-                                : 'Hapus item'
-                            }
-                            className="ml-auto grid h-8 w-8 place-items-center rounded-lg pointer-coarse:h-10 pointer-coarse:w-10 sm:ml-1 text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
+                            <Plus aria-hidden="true" className="size-4 stroke-[2.4]" />
                           </button>
                         </div>
+
+                        <span
+                          className={cn(
+                            'min-w-0 flex-1 truncate text-[12.5px] font-bold',
+                            item.isNew
+                              ? 'text-[var(--riwayat-new-fg)]'
+                              : 'text-[var(--riwayat-edited-fg)]',
+                          )}
+                        >
+                          {tagText}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveNotaItem(index)}
+                          disabled={notaItems.length <= 1}
+                          aria-label={`Hapus ${item.namaItem} dari nota`}
+                          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-[var(--riwayat-out-soft)] hover:text-[var(--riwayat-danger)] disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <Trash2 aria-hidden="true" className="size-[18px] stroke-[2.2]" />
+                        </button>
                       </div>
-                    )
-                  })}
-                </div>
+                    </div>
+                  )
+                })}
 
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Nota harus memiliki minimal satu item. Untuk menghapus seluruh nota, gunakan tombol Hapus Nota di bawah.
-                </p>
+                {notaItems.length <= 1 && (
+                  <p className="text-[13px] text-muted-foreground">
+                    Minimal 1 item per nota.
+                  </p>
+                )}
 
-                {menuOptions.length > 0 && (
-                  <div className="rounded-xl border border-dashed border-border bg-background/40 p-3">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">
-                      Tambah menu ke nota ini
-                    </p>
-                    <div className="flex items-center gap-2">
+                {errors.items && (
+                  <p role="alert" className="text-sm font-medium text-[var(--riwayat-danger)]">
+                    {errors.items}
+                  </p>
+                )}
+
+                {menuOptions.length > 0 &&
+                  (showMenuPicker ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-dashed border-input bg-card p-2.5">
                       <DropdownSelect
                         value={selectedMenuId}
                         onChange={setPickedMenuId}
                         options={menuOptions}
-                        ariaLabel="Pilih menu tambahan"
+                        ariaLabel="Pilih menu"
                         align="start"
-                        className="min-w-0 flex-1"
+                        className="h-11 min-w-0 flex-1 rounded-xl border-input bg-card text-sm shadow-none"
                       />
                       <button
                         type="button"
                         onClick={handleAddMenuToNota}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-secondary px-3.5 py-2.5 text-sm font-semibold pointer-coarse:min-h-11 text-foreground transition-colors hover:bg-foreground hover:text-background cursor-pointer"
+                        className="h-11 shrink-0 cursor-pointer rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                       >
-                        <Plus className="h-4 w-4" />
-                        <span>Tambah</span>
+                        Tambah
                       </button>
                     </div>
-                  </div>
-                )}
-
-                <div className="space-y-1 rounded-xl bg-background px-4 py-3">
-                  <span className="text-xs font-semibold text-muted-foreground">Perubahan total nota</span>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-muted-foreground tabular-nums">{formatRupiah(originalTotal)}</span>
-                    <span aria-hidden="true" className="text-muted-foreground">→</span>
-                    <span className="text-lg font-extrabold text-emerald-700 tabular-nums">{formatRupiah(totalNota)}</span>
-                  </div>
-                </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowMenuPicker(true)}
+                      className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-card text-[15px] font-semibold text-primary transition-colors hover:bg-accent/50"
+                    >
+                      <Plus aria-hidden="true" className="size-4 stroke-[2.6]" />
+                      <span>Tambah menu</span>
+                    </button>
+                  ))}
               </div>
             </>
           ) : (
             <>
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-foreground">
-                  Kategori pengeluaran
+                  Kanal
                 </span>
                 <RiwayatChannelSegments
                   value={kategori}
                   onChange={setKategori}
-                  label="Pilih kanal belanja"
+                  label="Kanal"
                 />
               </div>
 
-              <FormField
-                id="edit-expense-item"
-                label="Nama item belanja / biaya"
-                error={errors.namaItem}
-              >
-                <TextInput
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="edit-expense-item" className="text-sm font-semibold text-foreground">
+                  Nama item
+                </label>
+                <Input
                   id="edit-expense-item"
                   type="text"
                   value={namaItem}
+                  maxLength={150}
+                  aria-invalid={Boolean(errors.namaItem)}
                   onChange={(event) => {
-                    setNamaItem(event.target.value)
+                    setNamaItem(event.currentTarget.value)
                     setErrors((prev) => ({ ...prev, namaItem: undefined }))
                   }}
                   placeholder="Contoh: Ayam 2 kilo"
-                  maxLength={150}
-                  aria-invalid={Boolean(errors.namaItem)}
+                  className="h-12 rounded-xl border-input bg-card px-3.5 text-base text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-base"
                 />
-              </FormField>
+                {errors.namaItem && (
+                  <p role="alert" className="text-sm font-medium text-[var(--riwayat-danger)]">
+                    {errors.namaItem}
+                  </p>
+                )}
+              </div>
 
-              <FormField
-                id="edit-expense-price"
-                label="Nominal pengeluaran"
-                error={errors.nominal}
-              >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="edit-expense-price" className="text-sm font-semibold text-foreground">
+                  Nominal
+                </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-medium text-muted-foreground">
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-base font-medium text-muted-foreground">
                     Rp
                   </span>
-                  <input
+                  <Input
                     id="edit-expense-price"
                     type="text"
                     inputMode="numeric"
                     value={nominal}
+                    aria-invalid={Boolean(errors.nominal)}
                     onChange={(event) => {
-                      setNominal(formatMoneyInput(event.target.value))
+                      setNominal(formatMoneyInput(event.currentTarget.value))
                       setErrors((prev) => ({ ...prev, nominal: undefined }))
                     }}
                     placeholder="50.000"
-                    aria-invalid={Boolean(errors.nominal)}
-                    className="w-full rounded-xl border border-input bg-card py-3 pr-4 pl-11 text-base text-foreground tabular-nums placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none aria-invalid:border-destructive"
+                    className="h-12 rounded-xl border-input bg-card pr-3.5 pl-11 text-base text-foreground tabular-nums shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-base"
                   />
                 </div>
-              </FormField>
+                {errors.nominal && (
+                  <p role="alert" className="text-sm font-medium text-[var(--riwayat-danger)]">
+                    {errors.nominal}
+                  </p>
+                )}
+              </div>
 
-              <FormField
-                id="edit-expense-note"
-                label="Keterangan"
-                hint="Opsional — mis. Belanja pasar pagi."
-              >
-                <textarea
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="edit-expense-note" className="text-sm font-semibold text-foreground">
+                  Keterangan
+                </label>
+                <Textarea
                   id="edit-expense-note"
                   rows={3}
                   value={keterangan}
-                  onChange={(event) => setKeterangan(event.target.value)}
-                  placeholder="Catatan tambahan pengeluaran..."
-                  className="w-full resize-none rounded-xl border border-border bg-card px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/70 focus:border-foreground/50 focus:outline-none"
+                  onChange={(event) => setKeterangan(event.currentTarget.value)}
+                  placeholder="Catatan tambahan…"
+                  className="field-sizing-fixed h-24 resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-base text-foreground shadow-none focus-visible:border-ring focus-visible:ring-0 md:text-base"
                 />
-              </FormField>
+              </div>
             </>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-border px-5 py-3.5 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 flex-col gap-1 border-t border-border bg-card px-5 pt-3 pb-5 sm:px-6">
+          {isIncome && (
+            <div className="flex items-baseline justify-between gap-3 pb-2">
+              <span className="text-sm text-muted-foreground">Total</span>
+              <span className="flex items-baseline gap-2 tabular-nums">
+                {totalChanged && (
+                  <span className="text-sm text-muted-foreground line-through">
+                    {formatRupiah(originalTotal)}
+                  </span>
+                )}
+                <span className="font-brand text-[22px] leading-7 font-extrabold text-foreground">
+                  {formatRupiah(totalNota)}
+                </span>
+              </span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="h-[52px] cursor-pointer rounded-[14px] bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? 'Menyimpan…' : 'Simpan perubahan'}
+          </button>
+
           <button
             type="button"
             onClick={() => onRequestDelete?.(transaction)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5 pointer-coarse:min-h-11 sm:px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-transparent text-[15px] font-semibold text-[var(--riwayat-danger)] transition-colors hover:bg-[var(--riwayat-out-soft)]"
           >
-            <Trash2 className="h-4 w-4" />
-            <span className="max-sm:sr-only">
-                {isIncome ? 'Hapus Nota' : 'Hapus'}
-              </span>
+            <Trash2 aria-hidden="true" className="size-[18px] stroke-[2.2]" />
+            <span>{isIncome ? 'Hapus nota' : 'Hapus pengeluaran'}</span>
           </button>
-
-          <div className="flex flex-1 items-center gap-2.5 sm:flex-none">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold pointer-coarse:min-h-11 sm:flex-none text-muted-foreground transition-colors hover:text-foreground sm:text-base cursor-pointer"
-            >
-              Batal
-            </button>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-[2] rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold whitespace-nowrap pointer-coarse:min-h-11 sm:flex-none sm:px-5 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:text-base cursor-pointer"
-            >
-              {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
-            </button>
-          </div>
         </div>
       </form>
-    </Modal>
+    </RiwayatDialog>
   )
 }
 

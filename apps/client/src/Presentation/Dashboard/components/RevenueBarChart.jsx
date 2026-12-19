@@ -1,8 +1,13 @@
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart'
@@ -11,40 +16,65 @@ import { formatCompactRupiah, formatRupiah } from '@/utils/formatRupiah'
 const CHART_CONFIG = {
   pemasukan: {
     label: 'Pemasukan',
-    color: 'var(--chart-1)',
+    color: 'var(--dashboard-in)',
   },
   pengeluaran: {
     label: 'Pengeluaran',
-    color: 'var(--chart-2)',
+    color: 'var(--dashboard-out-mark)',
   },
 }
 
-function RevenueBarChart({ data = [] }) {
+function renderBusiestLabel(props) {
+  const { x, y, width, value } = props
+  if (!value) return null
+  return (
+    <text
+      x={Number(x) + Number(width) / 2}
+      y={Number(y) - 6}
+      textAnchor="middle"
+      fill="var(--muted-foreground)"
+      fontSize={12}
+      fontWeight={600}
+    >
+      {value}
+    </text>
+  )
+}
+
+function RevenueBarChart({ data = [], onSelectPoint }) {
   return (
     <ChartContainer
       config={CHART_CONFIG}
-      className="aspect-auto h-[280px] w-full"
+      className="aspect-auto h-[240px] w-full sm:h-[280px]"
     >
       <BarChart
         accessibilityLayer
         data={data}
-        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        barGap={2}
+        margin={{ top: 22, right: 8, left: 0, bottom: 0 }}
+        onClick={(state) => {
+          const payload = state?.activePayload?.[0]?.payload
+          if (payload) onSelectPoint?.(payload)
+        }}
       >
-        <CartesianGrid vertical={false} />
+        <CartesianGrid vertical={false} stroke="var(--dashboard-divider)" />
         <XAxis
           dataKey="label"
           tickLine={false}
-          axisLine={false}
-          tickMargin={10}
+          axisLine={{ stroke: 'var(--dashboard-axis)' }}
+          tickMargin={8}
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 12.5 }}
         />
         <YAxis
-          width={52}
+          width={48}
           tickLine={false}
           axisLine={false}
+          domain={[0, 'auto']}
           tickFormatter={formatCompactRupiah}
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 12.5 }}
         />
         <ChartTooltip
-          cursor={false}
+          cursor={{ fill: 'var(--background)', opacity: 0.7 }}
           content={
             <ChartTooltipContent
               labelFormatter={(_, payload) =>
@@ -54,33 +84,36 @@ function RevenueBarChart({ data = [] }) {
                 <div className="flex flex-1 items-center justify-between gap-4 leading-none">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      className="size-2.5 shrink-0 rounded-[3px]"
                       style={{ backgroundColor: item.color }}
                     />
                     <span className="text-muted-foreground">
                       {CHART_CONFIG[name]?.label ?? name}
                     </span>
                   </div>
-                  <span className="font-mono font-semibold text-foreground tabular-nums">
-                    {formatRupiah(value)}
+                  <span className="font-semibold text-foreground tabular-nums">
+                    {value === null ? '—' : formatRupiah(value)}
                   </span>
                 </div>
               )}
             />
           }
         />
-        <ChartLegend content={<ChartLegendContent />} />
         <Bar
           dataKey="pemasukan"
           fill="var(--color-pemasukan)"
-          radius={4}
-          maxBarSize={32}
-        />
+          radius={[4, 4, 0, 0]}
+          maxBarSize={20}
+          className="cursor-pointer"
+        >
+          <LabelList dataKey="busiestLabel" content={renderBusiestLabel} />
+        </Bar>
         <Bar
           dataKey="pengeluaran"
           fill="var(--color-pengeluaran)"
-          radius={4}
-          maxBarSize={32}
+          radius={[4, 4, 0, 0]}
+          maxBarSize={20}
+          className="cursor-pointer"
         />
       </BarChart>
     </ChartContainer>

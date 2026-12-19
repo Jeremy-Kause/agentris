@@ -2,11 +2,13 @@ import { useRef, useState } from 'react'
 import { useAlert } from '@/hooks/useAlert'
 import { useRiwayat } from './useRiwayat'
 
+const UNDO_DELAY_MS = 5000
+
 export function useRiwayatPage() {
   const { alert, showSuccess, showError, clearAlert } = useAlert()
   const [editingTx, setEditingTx] = useState(null)
-  const [pendingDelete, setPendingDelete] = useState(null)
   const [queuedDelete, setQueuedDelete] = useState(null)
+  const [toastVisible, setToastVisible] = useState(false)
   const undoTimerRef = useRef(null)
   const riwayat = useRiwayat()
 
@@ -22,7 +24,7 @@ export function useRiwayatPage() {
       return
     }
     setEditingTx(null)
-    showSuccess('Nota berhasil diperbarui')
+    showSuccess('Nota diperbarui')
   }
 
   const handleSaveExpense = async (id, payload) => {
@@ -32,7 +34,7 @@ export function useRiwayatPage() {
       return
     }
     setEditingTx(null)
-    showSuccess('Pengeluaran berhasil diperbarui')
+    showSuccess('Pengeluaran diperbarui')
   }
 
   const commitDelete = async (tx) => {
@@ -43,48 +45,48 @@ export function useRiwayatPage() {
 
     if (!result.ok) {
       showError(result.error || 'Gagal menghapus transaksi')
-      return
     }
-
-    setPendingDelete(null)
-    setEditingTx(null)
-    showSuccess(isIncome ? 'Nota berhasil dihapus' : 'Pengeluaran berhasil dihapus')
   }
 
-  const handleConfirmDelete = (tx) => {
-    setPendingDelete(null)
+  const handleDelete = (tx) => {
     setEditingTx(null)
     if (undoTimerRef.current) {
       clearTimeout(undoTimerRef.current)
       if (queuedDelete) void commitDelete(queuedDelete)
     }
     setQueuedDelete(tx)
+    setToastVisible(true)
     undoTimerRef.current = setTimeout(() => {
       undoTimerRef.current = null
-      void commitDelete(tx).finally(() => setQueuedDelete(null))
-    }, 5000)
+      void commitDelete(tx).finally(() => {
+        setQueuedDelete(null)
+        setToastVisible(false)
+      })
+    }, UNDO_DELAY_MS)
   }
 
   const undoDelete = () => {
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
     undoTimerRef.current = null
     setQueuedDelete(null)
-    showSuccess('Penghapusan dibatalkan')
+    setToastVisible(false)
   }
+
+  const dismissUndoToast = () => setToastVisible(false)
 
   return {
     ...riwayat,
     alert,
     clearAlert,
     editingTx,
-    pendingDelete,
     queuedDelete,
-    setPendingDelete,
+    undoToastTransaction: toastVisible ? queuedDelete : null,
     closeEdit: () => setEditingTx(null),
     handleOpenEdit,
     handleSaveIncome,
     handleSaveExpense,
-    handleConfirmDelete,
+    handleDelete,
     undoDelete,
+    dismissUndoToast,
   }
 }

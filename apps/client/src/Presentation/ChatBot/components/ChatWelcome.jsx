@@ -1,17 +1,26 @@
 import { NotebookPen } from 'lucide-react'
+import ChatSuggestions from './ChatSuggestions'
 
-function ChatWelcome() {
+function ChatWelcome({ suggestions = [], onSelectSuggestion }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-6 py-4 text-center">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-foreground short:hidden">
-        <NotebookPen className="size-6" />
-      </span>
-      <div className="max-w-xs space-y-1">
-        <p className="text-lg font-bold text-foreground">Mau catat apa hari ini?</p>
-        <p className="text-sm text-muted-foreground">
-          Tulis seperti ngobrol biasa. Kamu cek dulu sebelum catatannya disimpan.
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="flex flex-col items-center gap-2.5 text-center">
+        <span className="grid size-[52px] shrink-0 place-items-center rounded-full bg-accent text-primary short:hidden">
+          <NotebookPen aria-hidden="true" className="size-6" />
+        </span>
+        <p className="font-brand text-xl font-extrabold text-foreground sm:text-[22px]">
+          Mau catat apa hari ini?
         </p>
       </div>
+
+      {suggestions.length > 0 && (
+        <ChatSuggestions
+          items={suggestions}
+          onSelect={onSelectSuggestion}
+          variant="list"
+          className="max-w-md"
+        />
+      )}
     </div>
   )
 }

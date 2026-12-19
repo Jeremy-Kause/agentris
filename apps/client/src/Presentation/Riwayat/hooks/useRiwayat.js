@@ -89,24 +89,24 @@ export function useRiwayat() {
     error,
     reload,
   } = useCatatanData({ period, startDate, endDate })
-  const allTransactions = periodTransactions
 
-  const typeFiltered = useMemo(
-    () =>
-      periodTransactions.filter(
-        (item) =>
-          (typeFilter === 'semua' || item.tipe === typeFilter) &&
-          (channelFilter === 'semua' || getRowChannel(item) === channelFilter),
-      ),
-    [periodTransactions, typeFilter, channelFilter],
+  const invalidDateRange = Boolean(
+    period === 'custom' && startDate && endDate && startDate > endDate,
   )
 
-  const groupedNotas = useMemo(() => {
+  const allNotas = useMemo(
+    () => buildNotaEntries(periodTransactions),
+    [periodTransactions],
+  )
+
+  const baseNotas = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
-    const allNotas = buildNotaEntries(typeFiltered)
-    if (!query) return allNotas
 
     return allNotas.filter((entry) => {
+      if (channelFilter !== 'semua' && getRowChannel(entry) !== channelFilter) {
+        return false
+      }
+      if (!query) return true
       const code = (entry.transaksiId || entry.id || '').toLowerCase()
       const channel = (
         (entry.tipe === 'pengeluaran' ? entry.kategori : entry.sumberPesanan) ||
@@ -123,24 +123,40 @@ export function useRiwayat() {
         itemMatch
       )
     })
-  }, [typeFiltered, searchQuery])
+  }, [allNotas, channelFilter, searchQuery])
 
-  const transactions = groupedNotas
+  const typeCounts = useMemo(
+    () => ({
+      semua: baseNotas.length,
+      pemasukan: baseNotas.filter((item) => item.tipe === 'pemasukan').length,
+      pengeluaran: baseNotas.filter((item) => item.tipe === 'pengeluaran').length,
+    }),
+    [baseNotas],
+  )
+
+  const transactions = useMemo(
+    () =>
+      baseNotas.filter(
+        (item) => typeFilter === 'semua' || item.tipe === typeFilter,
+      ),
+    [baseNotas, typeFilter],
+  )
+
   const balance = useMemo(() => computeBalance(transactions), [transactions])
 
-  // Ambil seluruh item satu nota dari data penuh (bukan hasil filter) saat akan diedit
+  // Ambil seluruh item satu nota dari data penuh (bukan hasil filter) saat akan diedit.
   const getEditableTransaction = useCallback(
     (row) => {
       if (!row) return null
       if (row.tipe === 'pengeluaran') {
-        const latest = allTransactions.find(
+        const latest = periodTransactions.find(
           (item) => item.tipe === 'pengeluaran' && item.id === row.id,
         )
         return latest ? { ...latest } : { ...row }
       }
 
       const notaId = row.transaksiId || row.id
-      const notaItems = allTransactions.filter(
+      const notaItems = periodTransactions.filter(
         (item) =>
           item.tipe === 'pemasukan' && (item.transaksiId || item.id) === notaId,
       )
@@ -166,7 +182,7 @@ export function useRiwayat() {
         })),
       }
     },
-    [allTransactions],
+    [periodTransactions],
   )
 
   const withReload = async (request, fallbackMessage) => {
@@ -175,7 +191,6 @@ export function useRiwayat() {
     return result
   }
 
-  // Item lama dikirim dengan idDetail (harga historis), item baru dengan menuId.
   const updateIncomeNota = (transaksiId, { tanggal, sumberPesanan, items }) =>
     withReload(
       () =>
@@ -213,6 +228,7 @@ export function useRiwayat() {
   return {
     loading,
     error,
+    invalidDateRange,
     period,
     setPeriod,
     typeFilter,
@@ -225,6 +241,8 @@ export function useRiwayat() {
     setStartDate,
     endDate,
     setEndDate,
+    periodTotal: allNotas.length,
+    typeCounts,
     balance,
     transactions,
     reload,

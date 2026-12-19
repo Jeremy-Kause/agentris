@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { getErrorMessage } from '@/apis/axiosClient'
 import {
   confirmChatRequest,
@@ -7,6 +7,7 @@ import {
 } from '@/apis/chatApi'
 import { useAlert } from '@/hooks/useAlert'
 import { notifyTransactionsChanged } from '@/utils/transactionEvents'
+import { extractChatDates, toWibDateKey } from '../utils/chatDate'
 
 const HISTORY_PAGE_SIZE = 20
 
@@ -17,13 +18,16 @@ const nextId = (prefix) => {
 }
 
 function getChatErrorMessage(error) {
-  if (error?.response?.status === 404) {
-    return 'Asisten AI belum aktif di server. Silakan catat transaksi lewat halaman Catatan.'
+  const status = error?.response?.status
+  if (status === 404) {
+    return 'Asisten AI belum aktif di server.'
   }
-  return getErrorMessage(error, 'Asisten sedang tidak dapat merespons.')
+  if (status === 503) {
+    return 'Layanan AI sedang tidak tersedia.'
+  }
+  return getErrorMessage(error, 'Pesan belum terkirim.')
 }
 
-// Saat asisten tidak bisa dipakai, tawarkan jalan pintas ke pencatatan manual.
 function shouldOfferManual(error) {
   const status = error?.response?.status
   const code = error?.response?.data?.data?.code
@@ -35,25 +39,40 @@ function shouldOfferManual(error) {
   )
 }
 
-// Riwayat dari server (terbaru dulu) diubah menjadi pasangan pesan pengguna dan asisten.
 function toHistoryMessages(chats) {
-  return [...chats].reverse().flatMap((chat) => [
-    { id: `user-${chat.id}`, role: 'user', content: chat.pesanUser, fromHistory: true },
-    {
-      id: `assistant-${chat.id}`,
-      role: 'assistant',
-      fromHistory: true,
-      content: chat.balasanAi,
-      confirmation: chat.confirmation ?? null,
-      offerManual: chat.status === 'gagal',
-    },
-  ])
+  return [...chats].reverse().flatMap((chat) => {
+    const createdAt = chat.createdAt ?? new Date().toISOString()
+    const dateKey = toWibDateKey(createdAt)
+    return [
+      {
+        id: `user-${chat.id}`,
+        role: 'user',
+        content: chat.pesanUser,
+        fromHistory: true,
+        createdAt,
+        dateKey,
+      },
+      {
+        id: `assistant-${chat.id}`,
+        role: 'assistant',
+        fromHistory: true,
+        content: chat.balasanAi,
+        confirmation: chat.confirmation ?? null,
+        isError: chat.status === 'gagal',
+        retryText: chat.status === 'gagal' ? chat.pesanUser : null,
+        offerManual: chat.status === 'gagal',
+        createdAt,
+        dateKey,
+      },
+    ]
+  })
 }
 
 export function useChatBot() {
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState([])
+  const [dateFilter, setDateFilter] = useState('semua')
   const { alert, showSuccess, clearAlert } = useAlert()
   const [isSending, setIsSending] = useState(false)
   const [focusRequest, setFocusRequest] = useState(null)
@@ -64,18 +83,15 @@ export function useChatBot() {
 
   const loadHistoryPage = async (page) => {
     const data = await getChatHistoryRequest({ page, limit: HISTORY_PAGE_SIZE })
-    // Pesan baru menggeser halaman lama, jadi buang chat yang sudah tampil.
     const fresh = data.chats.filter((chat) => !loadedChatIdsRef.current.has(chat.id))
     fresh.forEach((chat) => loadedChatIdsRef.current.add(chat.id))
     setMessages((prev) => [...toHistoryMessages(fresh), ...prev])
     setHistory({ status: 'ready', page, totalPages: data.pagination.totalPages })
-    // Setelah pesan lama dimuat, tampilkan pesan terbarunya supaya pengguna langsung melihatnya.
     if (page > 1 && fresh.length > 0) {
       setScrollRequest({ messageId: `assistant-${fresh[0].id}`, page })
     }
   }
 
-  // Riwayat dimuat sekali, saat chat pertama kali dibuka atau dipakai di halaman ini.
   const ensureHistory = () => {
     if (!historyRequestRef.current) {
       setHistory((prev) => ({ ...prev, status: 'loading' }))
@@ -86,7 +102,6 @@ export function useChatBot() {
     return historyRequestRef.current
   }
 
-  // Coba lagi hanya selama belum ada pesan baru, supaya pesan yang sama tidak tampil dua kali.
   const retryHistory = () => {
     if (messages.length > 0 || history.status !== 'error') return
     historyRequestRef.current = null
@@ -109,47 +124,87 @@ export function useChatBot() {
     setIsOpen((prev) => !prev)
   }
 
-  const close = () => {
+  const close = useCallback(() => {
     setFocusRequest(null)
     setIsOpen(false)
+  }, [])
+
+  const fillInput = (example = '') => {
+    setInput(example)
+    setFocusRequest({
+      at: Date.now(),
+      selectFrom: example ? example.indexOf(' ') + 1 : null,
+    })
   }
 
-  // Buka chat dan langsung siap mengetik. Pada contoh kalimat, teks setelah kata pertama
-  // ikut terpilih supaya ketikan pengguna langsung menggantikannya.
   const openChat = (example = '') => {
     if (example) setInput(example)
-    setFocusRequest({ selectFrom: example ? example.indexOf(' ') + 1 : null })
+    setFocusRequest({
+      at: Date.now(),
+      selectFrom: example ? example.indexOf(' ') + 1 : null,
+    })
     ensureHistory()
     setIsOpen(true)
   }
 
   const appendAssistant = (content, extra = {}) => {
+    const createdAt = new Date().toISOString()
     setMessages((prev) => [
       ...prev,
-      { id: nextId('assistant'), role: 'assistant', content, ...extra },
+      {
+        id: nextId('assistant'),
+        role: 'assistant',
+        content,
+        createdAt,
+        dateKey: toWibDateKey(createdAt),
+        ...extra,
+      },
     ])
   }
 
-  const handleSend = async (text) => {
-    const trimmed = text.trim()
+  const handleSend = async (text, { replaceErrorId = null } = {}) => {
+    const trimmed = String(text ?? '').trim().slice(0, 500)
     if (!trimmed || isSending) return
 
-    setMessages((prev) => [
-      ...prev,
-      { id: nextId('user'), role: 'user', content: trimmed },
-    ])
-    setInput('')
+    const createdAt = new Date().toISOString()
+    const dateKey = toWibDateKey(createdAt)
+
+    // Bila sedang menyaring tanggal lama, kembalikan ke semua agar pesan baru langsung terlihat.
+    if (dateFilter !== 'semua' && dateFilter !== dateKey) {
+      setDateFilter('semua')
+    }
+
+    setMessages((prev) => {
+      const cleaned = replaceErrorId
+        ? prev.filter((msg) => msg.id !== replaceErrorId)
+        : prev
+      if (replaceErrorId) return cleaned
+      return [
+        ...cleaned,
+        {
+          id: nextId('user'),
+          role: 'user',
+          content: trimmed,
+          createdAt,
+          dateKey,
+        },
+      ]
+    })
+
+    if (!replaceErrorId) setInput('')
     setIsSending(true)
 
     try {
-      // Riwayat diambil sebelum pesan baru tersimpan, supaya urutannya benar dan tidak dobel.
       await ensureHistory()
       const data = await sendChatRequest(trimmed)
       appendAssistant(data.reply, {
         confirmation: data.confirmation ?? null,
+        steps: Array.isArray(data.steps) ? data.steps : undefined,
       })
     } catch (error) {
       appendAssistant(getChatErrorMessage(error), {
+        isError: true,
+        retryText: trimmed,
         offerManual: shouldOfferManual(error),
       })
     } finally {
@@ -157,7 +212,25 @@ export function useChatBot() {
     }
   }
 
-  const updateConfirmation = (messageId, changes) => {
+  const handleRetryMessage = (errorMessageId, retryText) => {
+    if (!retryText || isSending) return
+    void handleSend(retryText, { replaceErrorId: errorMessageId })
+  }
+
+  const handleSuggestionSelect = (suggestion) => {
+    if (!suggestion) return
+    if (typeof suggestion === 'string') {
+      void handleSend(suggestion)
+      return
+    }
+    if (suggestion.kind === 'write') {
+      fillInput(suggestion.text)
+      return
+    }
+    void handleSend(suggestion.text)
+  }
+
+  const updateConfirmation = useCallback((messageId, changes) => {
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === messageId
@@ -165,19 +238,32 @@ export function useChatBot() {
           : msg,
       ),
     )
-  }
+  }, [])
 
-  const setConfirmationStatus = (messageId, status) =>
-    updateConfirmation(messageId, { status })
+  const setConfirmationStatus = useCallback(
+    (messageId, status) => updateConfirmation(messageId, { status }),
+    [updateConfirmation],
+  )
 
-  // payload diisi saat draft disimpan dari form edit.
+  const handleConfirmExpire = useCallback(
+    (messageId) => {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === messageId && msg.confirmation?.status === 'pending'
+            ? { ...msg, confirmation: { ...msg.confirmation, status: 'expired' } }
+            : msg,
+        ),
+      )
+    },
+    [],
+  )
+
   const handleConfirmDecision = async (messageId, approved, payload) => {
     const target = messages.find((msg) => msg.id === messageId)
     if (!target?.confirmation || target.confirmation.status !== 'pending') {
       return { ok: false }
     }
 
-    // Kunci tombol agar konfirmasi tidak terkirim dua kali.
     setConfirmationStatus(messageId, 'processing')
 
     try {
@@ -198,28 +284,40 @@ export function useChatBot() {
         status: data.status,
         ...(data.summary ? { summary: data.summary } : {}),
       })
-      appendAssistant(data.reply)
+      if (data.reply) appendAssistant(data.reply)
       return { ok: true }
     } catch (error) {
       const status = error?.response?.status
-      // 404 di sini berarti draft tidak bisa dipakai lagi (kedaluwarsa atau menu dinonaktifkan).
       if (status === 404) {
         setConfirmationStatus(messageId, 'expired')
-        appendAssistant(
-          'Draft ini sudah tidak berlaku. Kirim ulang pesannya untuk membuat draft baru.',
-        )
+        return { ok: false, status }
+      }
+      if (status === 409) {
+        const message = getChatErrorMessage(error)
+        // 409 karena harga menu berubah dikembalikan ke form; 409 "sudah diproses" jadi status final.
+        if (payload && /harga/i.test(message)) {
+          setConfirmationStatus(messageId, 'pending')
+          return { ok: false, status, message }
+        }
+        setConfirmationStatus(messageId, 'already_processed')
         return { ok: false, status }
       }
       setConfirmationStatus(messageId, 'pending')
       const message = getChatErrorMessage(error)
-      // Isian draft yang ditolak server ditampilkan di form, bukan sebagai balasan chat.
-      if (payload && (status === 400 || status === 409)) {
+      if (payload && status === 400) {
         return { ok: false, status, message }
       }
-      appendAssistant(message)
+      appendAssistant(message, { isError: true })
       return { ok: false, status }
     }
   }
+
+  const availableDates = useMemo(() => extractChatDates(messages), [messages])
+
+  const filteredMessages = useMemo(() => {
+    if (dateFilter === 'semua') return messages
+    return messages.filter((msg) => msg.dateKey === dateFilter)
+  }, [dateFilter, messages])
 
   return {
     isOpen,
@@ -230,9 +328,16 @@ export function useChatBot() {
     input,
     setInput,
     messages,
+    filteredMessages,
+    dateFilter,
+    setDateFilter,
+    availableDates,
     isSending,
     handleSend,
+    handleRetryMessage,
+    handleSuggestionSelect,
     handleConfirmDecision,
+    handleConfirmExpire,
     history: {
       status: history.status,
       hasMore: history.status === 'ready' && history.page < history.totalPages,

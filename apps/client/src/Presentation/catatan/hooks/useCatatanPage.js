@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import {
   createPengeluaranRequest,
   createPenjualanRequest,
+  deletePengeluaranRequest,
   deletePenjualanRequest,
 } from '@/apis/catatanApi'
 import { runMutation } from '@/hooks/useRemoteData'
 import { getTodayLocalDate } from '@/utils/date'
-import { formatRupiah } from '@/utils/formatRupiah'
 import { notifyTransactionsChanged } from '@/utils/transactionEvents'
 
 export function useCatatanPage() {
@@ -61,7 +61,7 @@ export function useCatatanPage() {
           }
 
           notifyTransactionsChanged()
-          showNotice({ type: 'success', message: 'Pesanan berhasil diurungkan.' })
+          showNotice({ type: 'success', message: 'Pesanan diurungkan' })
           return deleted
         }
       : null
@@ -80,12 +80,33 @@ export function useCatatanPage() {
     }
 
     notifyTransactionsChanged()
-    showNotice({
-      type: 'success',
-      message: `Pengeluaran ${formatRupiah(saved.data?.totalBelanja ?? payload.total)} tersimpan.`,
-      actions: [{ label: 'Lihat di Riwayat', to: '/riwayat' }],
-    })
-    return true
+    const recordIds = (saved.data?.records ?? [])
+      .map((record) => record?.idPengeluaran)
+      .filter(Boolean)
+
+    const undo =
+      recordIds.length > 0
+        ? async () => {
+            const deleted = await runMutation(
+              () => Promise.all(recordIds.map((id) => deletePengeluaranRequest(id))),
+              'Pengeluaran belum bisa diurungkan.',
+            )
+            notifyTransactionsChanged()
+            if (!deleted.ok) {
+              showNotice({ type: 'error', message: deleted.error })
+              return deleted
+            }
+
+            showNotice({ type: 'success', message: 'Pengeluaran diurungkan' })
+            return deleted
+          }
+        : null
+
+    return {
+      ok: true,
+      totalBelanja: saved.data?.totalBelanja ?? payload.total,
+      undo,
+    }
   }
 
   return {

@@ -1,162 +1,88 @@
-import {
-  TIME_SLOTS,
-  formatFullDate,
-  formatMonthLong,
-  formatMonthShort,
-  formatShortDate,
-  formatWeekdayShort,
-  getDateRangeList,
-  getMonthRangeList,
-  getTimeSlotKey,
-  parseLocalDate,
-} from '@/utils/date'
+import { formatShortDate, getTodayLocalDate } from '@/utils/date'
 
-function getDayCount(startStr, endStr) {
-  const start = parseLocalDate(startStr)
-  const end = parseLocalDate(endStr)
-  if (!start || !end || start > end) return null
-  return Math.round((end - start) / 86400000) + 1
+const SLOT_START_HOUR = {
+  pagi: 0,
+  siang: 11,
+  sore: 15,
+  malam: 18,
 }
 
-export function buildDashboardChart(periodTransactions, period, start, end) {
-  const dayCount = getDayCount(start, end)
+const wibHourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jakarta',
+  hour: '2-digit',
+  hourCycle: 'h23',
+})
 
-  // Case 1: Single day -> Grouped bar chart by time slot (Pagi, Siang, Sore, Malam)
-  if (period === 'hari' || (period === 'custom' && dayCount === 1)) {
-    if (periodTransactions.length === 0) {
-      return { data: [], type: 'bar' }
-    }
+function getCurrentWibHour(now = new Date()) {
+  return Number(wibHourFormatter.format(now))
+}
 
-    const bySlot = new Map()
-    periodTransactions.forEach((item) => {
-      const key = getTimeSlotKey(item.jam)
-      const current = bySlot.get(key) ?? { pemasukan: 0, pengeluaran: 0 }
-      if (item.tipe === 'pemasukan') {
-        current.pemasukan += item.totalHarga
-      } else {
-        current.pengeluaran += item.totalHarga
-      }
-      bySlot.set(key, current)
-    })
+export function normalizeDashboardChart(chart, highlights, filter, now = new Date()) {
+  const rawSeries = chart?.series ?? []
+  const granularity = chart?.granularity ?? 'day'
+  const today = getTodayLocalDate(now)
+  const currentMonth = today.slice(0, 7)
+  const currentHour = getCurrentWibHour(now)
+  const busiestSet = new Set(highlights?.busiestDates ?? [])
+  const maxDailyNota = highlights?.maxDailyNota ?? 0
 
+  if (rawSeries.length === 0) {
     return {
-      type: 'bar',
-      data: TIME_SLOTS.map((slot) => {
-        const totals = bySlot.get(slot.key) ?? {
-          pemasukan: 0,
-          pengeluaran: 0,
-        }
-        return {
-          label: slot.label,
-          fullDate: slot.fullLabel,
-          pemasukan: totals.pemasukan,
-          pengeluaran: totals.pengeluaran,
-        }
-      }),
+      chartType: 'bar',
+      granularity,
+      series: [],
     }
   }
 
-  // Group daily totals for short and monthly ranges
-  const byDate = new Map()
-  periodTransactions.forEach((item) => {
-    const current = byDate.get(item.tanggal) ?? {
-      pemasukan: 0,
-      pengeluaran: 0,
+  const chartType = rawSeries.length > 14 ? 'line' : 'bar'
+  const isTodayFilter = filter?.startDate === today && filter?.endDate === today
+
+  const series = rawSeries.map((point) => {
+    let pemasukan = point.pemasukan ?? 0
+    let pengeluaran = point.pengeluaran ?? 0
+    let fullDate = point.fullDate || point.label
+    let isFuture = false
+
+    if (granularity === 'day' && point.key && point.key > today) {
+      pemasukan = null
+      pengeluaran = null
+      isFuture = true
+    } else if (
+      granularity === 'time_slot' &&
+      isTodayFilter &&
+      point.key in SLOT_START_HOUR &&
+      SLOT_START_HOUR[point.key] > currentHour &&
+      pemasukan === 0 &&
+      pengeluaran === 0
+    ) {
+      pemasukan = null
+      pengeluaran = null
+      isFuture = true
+    } else if (granularity === 'month' && point.key === currentMonth) {
+      fullDate = `${fullDate} (s/d ${formatShortDate(today)})`
     }
-    if (item.tipe === 'pemasukan') {
-      current.pemasukan += item.totalHarga
-    } else {
-      current.pengeluaran += item.totalHarga
+
+    const isBusiest =
+      granularity === 'day' &&
+      chartType === 'bar' &&
+      maxDailyNota > 0 &&
+      busiestSet.has(point.key)
+
+    return {
+      key: point.key || point.label,
+      label: point.label,
+      fullDate,
+      pemasukan,
+      pengeluaran,
+      isFuture,
+      isBusiest,
+      busiestLabel: isBusiest ? `${maxDailyNota} nota` : '',
     }
-    byDate.set(item.tanggal, current)
   })
-
-  // Case 2: Short range (2-14 days) -> Daily grouped bar chart
-  if (
-    period === 'minggu' ||
-    (period === 'custom' && dayCount !== null && dayCount <= 14)
-  ) {
-    const dates = getDateRangeList(start, end, 15)
-    return {
-      type: 'bar',
-      data: dates.map((tanggal) => {
-        const totals = byDate.get(tanggal) ?? {
-          pemasukan: 0,
-          pengeluaran: 0,
-        }
-        return {
-          tanggal,
-          label:
-            period === 'minggu'
-              ? formatWeekdayShort(tanggal)
-              : formatShortDate(tanggal),
-          fullDate: formatFullDate(tanggal),
-          pemasukan: totals.pemasukan,
-          pengeluaran: totals.pengeluaran,
-        }
-      }),
-    }
-  }
-
-  // Case 3: Monthly range (15-62 days) -> Daily area chart
-  if (
-    period === 'bulan' ||
-    (period === 'custom' && dayCount !== null && dayCount <= 62)
-  ) {
-    const dates = getDateRangeList(start, end, 62)
-    return {
-      type: 'area',
-      data: dates.map((tanggal) => {
-        const totals = byDate.get(tanggal) ?? {
-          pemasukan: 0,
-          pengeluaran: 0,
-        }
-        return {
-          tanggal,
-          label: formatShortDate(tanggal),
-          fullDate: formatFullDate(tanggal),
-          pemasukan: totals.pemasukan,
-          pengeluaran: totals.pengeluaran,
-        }
-      }),
-    }
-  }
-
-  // Case 4: Yearly or >62 days -> Monthly grouped bar chart
-  const byMonth = new Map()
-  periodTransactions.forEach((item) => {
-    const monthKey = item.tanggal.slice(0, 7)
-    const current = byMonth.get(monthKey) ?? {
-      pemasukan: 0,
-      pengeluaran: 0,
-    }
-    if (item.tipe === 'pemasukan') {
-      current.pemasukan += item.totalHarga
-    } else {
-      current.pengeluaran += item.totalHarga
-    }
-    byMonth.set(monthKey, current)
-  })
-
-  const monthKeys =
-    start && end
-      ? getMonthRangeList(start, end)
-      : Array.from(byMonth.keys()).sort()
 
   return {
-    type: 'bar',
-    data: monthKeys.map((monthKey) => {
-      const totals = byMonth.get(monthKey) ?? {
-        pemasukan: 0,
-        pengeluaran: 0,
-      }
-      return {
-        monthKey,
-        label: formatMonthShort(monthKey),
-        fullDate: formatMonthLong(monthKey),
-        pemasukan: totals.pemasukan,
-        pengeluaran: totals.pengeluaran,
-      }
-    }),
+    chartType,
+    granularity,
+    series,
   }
 }

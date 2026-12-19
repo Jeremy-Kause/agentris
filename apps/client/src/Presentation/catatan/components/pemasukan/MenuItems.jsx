@@ -12,13 +12,13 @@ function MenuItems({ items = [], quantities = {}, onAdd, onIncrease, onDecrease 
   const hasAnyImage = items.some((item) => Boolean(item.image))
 
   return (
-    <div className="lg:h-full lg:overflow-y-auto lg:pr-2">
-      <div className="grid grid-cols-2 gap-3 pb-4 sm:gap-4 sm:grid-cols-3">
+    <div className="lg:h-full lg:overflow-y-auto lg:p-1 lg:-m-1 lg:pr-2">
+      <div className="grid grid-cols-2 gap-3 pb-4 sm:grid-cols-3 sm:gap-4">
         {items.map((item) => (
           <Menu
             key={item.id}
             name={item.name}
-            price={item.price} 
+            price={item.price}
             image={item.image}
             showImage={hasAnyImage}
             quantity={quantities[item.id]}

@@ -1,0 +1,94 @@
+.dashboard-audit-theme {
+  --background: #f3f2f0;
+  --foreground: #1f1a17;
+  --card: #ffffff;
+  --card-foreground: #1f1a17;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a17;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6e1;
+  --secondary-foreground: #3f3731;
+  --muted: #e9e6e1;
+  --muted-foreground: #5b524b;
+  --accent: #efe6df;
+  --accent-foreground: #4a2a1a;
+  --border: #e4dfd8;
+  --input: #8f8780;
+  --ring: #2563eb;
+  --dashboard-divider: #efebe6;
+  --dashboard-axis: #d9d3cb;
+  --dashboard-soft: #faf8f5;
+  --dashboard-in: #047857;
+  --dashboard-in-soft: #ecfdf5;
+  --dashboard-out-mark: #e11d48;
+  --dashboard-out-text: #be123c;
+  --dashboard-out-soft: #fff1f2;
+  --dashboard-danger: #b91c1c;
+  --dashboard-danger-soft: #fee2e2;
+  --dashboard-none-bar: #8f8780;
+  --dashboard-placeholder: #7a6f66;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .dashboard-audit-theme {
+  --background: #1a1613;
+  --foreground: #f5f2ed;
+  --card: #241f1b;
+  --card-foreground: #f5f2ed;
+  --popover: #241f1b;
+  --popover-foreground: #f5f2ed;
+  --primary: #a97556;
+  --primary-foreground: #1f1a17;
+  --secondary: #322b25;
+  --secondary-foreground: #e6dfd8;
+  --muted: #322b25;
+  --muted-foreground: #b8aea6;
+  --accent: #3d2f27;
+  --accent-foreground: #f5e6d8;
+  --border: #3a322c;
+  --input: #8a827c;
+  --ring: #60a5fa;
+  --dashboard-divider: #332c27;
+  --dashboard-axis: #4a4038;
+  --dashboard-soft: #2b2520;
+  --dashboard-in: #34d399;
+  --dashboard-in-soft: #12382d;
+  --dashboard-out-mark: #fb7185;
+  --dashboard-out-text: #fda4af;
+  --dashboard-out-soft: #3f1d24;
+  --dashboard-danger: #fca5a5;
+  --dashboard-danger-soft: #451a1a;
+  --dashboard-none-bar: #948b84;
+  --dashboard-placeholder: #a89d94;
+}
+
+.dashboard-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.dashboard-audit-theme input[type='date'] {
+  border-color: var(--input);
+}
+
+.dashboard-audit-theme input::placeholder {
+  color: var(--dashboard-placeholder);
+  opacity: 1;
+}
+
+.dashboard-audit-theme :is(button, a, input, [role='tab']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-audit-theme * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}

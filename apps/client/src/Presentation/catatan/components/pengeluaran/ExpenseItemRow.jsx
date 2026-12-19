@@ -1,6 +1,6 @@
-import { Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { CircleAlert, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { formatPriceInput } from '../../utils/expensePrice'
 
 function ExpenseItemRow({
@@ -22,11 +22,8 @@ function ExpenseItemRow({
   const priceErrorId = `${priceId}-error`
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-2xl border border-border bg-background/50 p-3 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:border-0 sm:bg-transparent sm:p-0">
-      <div className="col-span-2 min-w-0 space-y-1.5 sm:col-span-1">
-        <label htmlFor={itemId} className="text-sm font-semibold text-foreground">
-          Nama barang <span className="text-muted-foreground">{index + 1}</span>
-        </label>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-2xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_200px_44px] sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="col-span-2 min-w-0 sm:col-span-1">
         <Input
           id={itemId}
           type="text"
@@ -34,23 +31,31 @@ function ExpenseItemRow({
           onChange={(event) => onItemChange?.(event.currentTarget.value)}
           onBlur={onItemBlur}
           placeholder="Contoh: Ayam 2 kg"
+          aria-label={`Item ${index + 1}`}
           aria-invalid={Boolean(errors.item)}
           aria-describedby={errors.item ? itemErrorId : undefined}
-          className="h-12 rounded-xl border-[#8F8780] bg-card px-3.5 text-base placeholder:text-[#7A6F66]"
+          className={cn(
+            'h-12 rounded-xl bg-card px-3.5 text-base',
+            errors.item
+              ? 'border-2 border-[var(--catatan-danger)] focus-visible:border-[var(--catatan-danger)]'
+              : 'border-input',
+          )}
         />
         {errors.item && (
-          <p id={itemErrorId} role="alert" className="text-sm font-medium text-destructive">
-            {errors.item}
+          <p
+            id={itemErrorId}
+            role="alert"
+            className="mt-1.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--catatan-danger)]"
+          >
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            <span>{errors.item}</span>
           </p>
         )}
       </div>
 
-      <div className="min-w-0 space-y-1.5">
-        <label htmlFor={priceId} className="text-sm font-semibold text-foreground">
-          Harga
-        </label>
+      <div className="min-w-0">
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-base font-medium text-muted-foreground">
+          <span className="pointer-events-none absolute top-0 left-3.5 flex h-12 items-center text-base font-semibold text-muted-foreground">
             Rp
           </span>
           <Input
@@ -60,30 +65,39 @@ function ExpenseItemRow({
             value={formatPriceInput(harga)}
             onChange={(event) => onHargaChange?.(event.currentTarget.value)}
             onBlur={onHargaBlur}
-            placeholder="74.000"
+            placeholder="0"
+            aria-label={`Harga item ${index + 1}`}
             aria-invalid={Boolean(errors.harga)}
             aria-describedby={errors.harga ? priceErrorId : undefined}
-            className="h-12 rounded-xl border-[#8F8780] bg-card py-2.5 pr-3.5 pl-11 text-base tabular-nums placeholder:text-[#7A6F66]"
+            className={cn(
+              'h-12 rounded-xl bg-card pr-3.5 pl-11 text-base font-semibold tabular-nums',
+              errors.harga
+                ? 'border-2 border-[var(--catatan-danger)] focus-visible:border-[var(--catatan-danger)]'
+                : 'border-input',
+            )}
           />
         </div>
         {errors.harga && (
-          <p id={priceErrorId} role="alert" className="text-sm font-medium text-destructive">
-            {errors.harga}
+          <p
+            id={priceErrorId}
+            role="alert"
+            className="mt-1.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--catatan-danger)]"
+          >
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            <span>{errors.harga}</span>
           </p>
         )}
       </div>
 
-      <Button
+      <button
         type="button"
-        variant="outline"
-        size="icon"
         onClick={onRemove}
         disabled={!canRemove}
         aria-label={`Hapus baris ${index + 1}`}
-        className="size-11 rounded-xl border-border text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+        className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl border border-input bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:w-11"
       >
-        <Trash2 aria-hidden="true" className="size-4" />
-      </Button>
+        <Trash2 aria-hidden="true" className="size-[18px]" />
+      </button>
     </div>
   )
 }
