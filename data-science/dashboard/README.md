@@ -2,6 +2,8 @@
 
 Dasbor analitik berbasis **Streamlit** milik tim Data Science untuk memantau performa penjualan sekaligus melihat prediksi kebutuhan porsi harian per menu Soto Batok & Penyetan Pak Tris. Aplikasi ini berjalan terpisah dari aplikasi web utama Agentris (`apps/client` dan `apps/server`) sehingga bisa dijalankan lokal secara langsung maupun di-deploy ke Streamlit Community Cloud tanpa mengubah kode Full-Stack.
 
+Versi online: [agentris-dashboard.streamlit.app](https://agentris-dashboard.streamlit.app). Dasbor ini memakai data simulasi dan ikut diperbarui setiap ada perubahan di `main`.
+
 ## Menjalankan secara lokal
 
 Dari akar repo, jalankan perintah berikut dengan Python 3.12 atau lebih baru:
@@ -47,6 +49,13 @@ Kolom opsional tambahan untuk unggahan (nilai harus seragam dalam satu nota):
 
 ## Deployment ke Streamlit Community Cloud
 
-1. Setelah PR masuk ke `main`, buka [Streamlit Community Cloud](https://share.streamlit.io/) dan buat aplikasi dari repositori `alventendrawan123/agentris`, branch `main`, dengan entrypoint `data-science/dashboard/app.py`.
+1. Setelah PR masuk ke `main`, buka [Streamlit Community Cloud](https://share.streamlit.io/) dan buat aplikasi dari repositori `alventendrawan123/agentris`, branch `main`, dengan entrypoint `data-science/dashboard/app.py`. Deploy dilakukan dari akun pemilik repo (`alventendrawan123`), karena Community Cloud mensyaratkan akses admin, sedangkan collaborator di repo akun pribadi hanya mendapat akses write.
 2. Dependensi dibaca otomatis dari `data-science/dashboard/requirements.txt`. Tidak perlu menambahkan kredensial database, API key, atau Secrets karena dasbor membaca CSV simulasi dan unggahan sementara per sesi.
 3. Buka URL publiknya, cocokkan empat metrik utama, lalu uji filter Oktober 2026 dan tampilan ponsel sebelum mencantumkan tautannya di README.
+
+Sudah di-deploy ke [agentris-dashboard.streamlit.app](https://agentris-dashboard.streamlit.app). Pemeriksaan 19 Desember 2026:
+
+- Empat metrik utama sama dengan angka di atas (Rp26.490.000, 1.148 nota, Rp23.075, Teh es).
+- Filter Oktober 2026 menghasilkan omzet Rp8.501.500 dengan menu terlaris Soto ayam.
+- Tab **Saran persiapan porsi** menampilkan saran per menu.
+- Pada lebar 390 px tidak ada scroll ke samping dan tidak ada error JavaScript.
