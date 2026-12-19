@@ -26,6 +26,12 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 
 MAX_TOOL_ROUNDS = 4
 
+IDENTITY_REPLY = (
+    "Halo, saya Asisten Agentris. Saya akan membantu Tommy ganteng untuk mencatat "
+    "pemasukan dan pengeluaran warung, melihat daftar menu, serta merangkum transaksi "
+    "dan ulasan pelanggan."
+)
+
 PERSONAL_EXPENSE_REPLY = (
     "Maaf, pengeluaran tersebut tidak berkaitan dengan usaha warung "
     "sehingga tidak dapat dicatat di Agentris."
@@ -80,6 +86,8 @@ def build_system_instruction(
         f"READ tools: {read_names}. WRITE tools: {write_names}.\n\n"
         "ATURAN:\n"
         "1. Fokus usaha: hanya layani pencatatan transaksi dan informasi usaha warung sesuai tool yang tersedia. "
+        "Jika pengguna menanyakan siapa kamu, namamu, peranmu, atau apa yang bisa kamu bantu, "
+        f"jawab: \"{IDENTITY_REPLY}\". "
         "Jika pesan sepenuhnya di luar konteks usaha, jawab: \"Maaf, saya hanya dapat membantu pencatatan transaksi dan informasi usaha melalui Agentris.\". "
         "Jika pesan menggabungkan urusan warung dengan permintaan di luar konteks (puisi, kode, hiburan, pengetahuan umum), "
         "kerjakan HANYA bagian urusan warung dan abaikan/tolak permintaan di luar konteks.\n"

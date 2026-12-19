@@ -6,8 +6,9 @@ from unittest.mock import patch
 from google.genai import types
 
 from app.backend_client import BackendClientError, backend_request
-from app.chat_orchestrator import process_chat
+from app.chat_orchestrator import process_chat, route_before_manifest
 from app.llm_worker import (
+    IDENTITY_REPLY,
     MAX_TOOL_ROUNDS,
     PERSONAL_EXPENSE_REPLY,
     _extract_text,
@@ -467,6 +468,16 @@ class AgentLoopTests(unittest.TestCase):
         self.assertIn("bensin atau servis motor", system_instruction)
         self.assertIn(PERSONAL_EXPENSE_REPLY, system_instruction)
         self.assertEqual(result, {"type": "reply", "reply": PERSONAL_EXPENSE_REPLY})
+
+    def test_identity_reply_is_part_of_system_instruction(self):
+        fake_client = FakeGeminiClient([make_response(text=IDENTITY_REPLY)])
+
+        result = run_agent_chat("halo", "2026-12-17", "owner", self.catalog, client=fake_client)
+
+        system_instruction = fake_client.models.calls[0]["config"].system_instruction
+        self.assertIn(IDENTITY_REPLY, system_instruction)
+        self.assertIn("Tommy ganteng", IDENTITY_REPLY)
+        self.assertEqual(result, {"type": "reply", "reply": IDENTITY_REPLY})
 
     def test_write_income_flow_calls_get_menus_then_create_penjualan(self):
         fake_client = FakeGeminiClient(
@@ -1126,6 +1137,41 @@ class AgentLoopTests(unittest.TestCase):
 
 
 class OrchestratorRoutingTests(unittest.TestCase):
+    def test_identity_questions_get_intro_before_guardrail(self):
+        def fail_manifest():
+            raise AssertionError("Manifest tidak boleh diambil untuk pertanyaan identitas")
+
+        cls = ClassifyResponse(intent="di_luar_konteks", confidence=0.95, perlu_konfirmasi=False)
+        for text in (
+            "siapa nama kamu",
+            "kamu siapa",
+            "Siapa kamu?",
+            "namamu siapa",
+            "lu siapa sih",
+            "perkenalkan dirimu",
+            "apa tugas kamu",
+            "peranmu apa",
+            "kamu bisa apa aja",
+        ):
+            with self.subTest(text=text):
+                req = ChatRequest(text=text, referenceDate="2026-12-17", userRole="owner")
+                res = process_chat(req, cls, manifest_provider=fail_manifest)
+                self.assertEqual(res["type"], "reply")
+                self.assertEqual(res["reply"], IDENTITY_REPLY)
+
+    def test_identity_pattern_does_not_catch_other_out_of_context_questions(self):
+        cls = ClassifyResponse(intent="di_luar_konteks", confidence=0.95, perlu_konfirmasi=False)
+        for text in ("Siapa presiden Amerika?", "siapa yang menang piala dunia", "kamu suka makan apa"):
+            with self.subTest(text=text):
+                res = route_before_manifest(cls, text)
+                self.assertIsNotNone(res)
+                self.assertIn("hanya dapat membantu", res.reply)
+
+    def test_identity_pattern_ignored_for_transaction_intent(self):
+        cls = ClassifyResponse(intent="pemasukan", confidence=0.88, perlu_konfirmasi=False)
+
+        self.assertIsNone(route_before_manifest(cls, "kamu siapa? catat terjual 2 soto ayam"))
+
     def test_high_confidence_out_of_context_blocks_before_manifest(self):
         called = False
 
