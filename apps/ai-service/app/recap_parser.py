@@ -4,7 +4,10 @@ import re
 
 from datetime import date, timedelta
 
-from app.recap_intent_guard import normalize_text
+from app.recap_intent_guard import (
+    AVERAGE_ORDER_PATTERN,
+    normalize_text,
+)
 
 
 MONTHS = {
@@ -27,6 +30,10 @@ MONTH_PATTERN = "|".join(MONTHS)
 
 # Pola jenis rekap yang dikenali secara deterministik.
 METRIC_PATTERNS = (
+    (
+        "ringkasan",
+        rf"(?:rekap )?{AVERAGE_ORDER_PATTERN}",
+    ),
     (
         "ringkasan",
         r"(?:rekap )?(?:"
@@ -86,6 +93,7 @@ RECAP_PATTERNS = tuple(
             rf"{pattern}"
             rf"(?: warung| usaha)? "
             rf"(?P<period>{PERIOD_PATTERN})"
+            rf"(?: apa| berapa)?"
         ),
     )
     for metric, pattern in METRIC_PATTERNS
@@ -111,6 +119,52 @@ DATE_RANGE_PATTERNS = tuple(
         ),
     )
     for metric, pattern in METRIC_PATTERNS
+)
+
+
+
+# Pola eksplisit pertanyaan rekap tahunan.
+ANNUAL_PERIOD_PATTERN = r"(?:tahun ini|tahun [0-9]{4})"
+
+ANNUAL_RECAP_PATTERNS = tuple(
+    (
+        metric,
+        re.compile(
+            rf"(?:berapa |tampilkan |lihat |apa )?"
+            rf"{pattern}"
+            rf"(?: warung| usaha)? "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa| apa)?"
+        ),
+    )
+    for metric, pattern in METRIC_PATTERNS
+) + (
+    (
+        "ringkasan",
+        re.compile(
+            rf"ringkasan (?:usaha|keuangan)"
+            rf"(?: warung)? "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+        ),
+    ),
+    (
+        "pemasukan",
+        re.compile(
+            rf"(?:berapa )?"
+            rf"(?:omzet|pemasukan|total pemasukan) "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa)?"
+        ),
+    ),
+    (
+        "pengeluaran",
+        re.compile(
+            rf"(?:berapa )?"
+            rf"(?:pengeluaran|total pengeluaran) "
+            rf"(?P<period>{ANNUAL_PERIOD_PATTERN})"
+            rf"(?: berapa)?"
+        ),
+    ),
 )
 
 
@@ -199,6 +253,26 @@ def resolve_period(
             period="custom",
             start_date=last_day_previous.replace(day=1),
             end_date=last_day_previous,
+        )
+
+    year_match = re.fullmatch(
+        r"tahun (?P<year>[0-9]{4})",
+        period_text,
+    )
+
+    if year_match is not None:
+        year = int(year_match.group("year"))
+
+        if not 1 <= year <= 9999:
+            return build_clarification(
+                "Tahun berada di luar rentang yang didukung."
+            )
+
+        return build_parameters(
+            metric=metric,
+            period="custom",
+            start_date=date(year, 1, 1),
+            end_date=date(year, 12, 31),
         )
 
     month_match = re.fullmatch(
@@ -299,7 +373,10 @@ def parse_explicit_recap(
         return range_result
 
     # Pertahankan parsing periode sebelumnya.
-    for metric, pattern in RECAP_PATTERNS:
+    for metric, pattern in (
+        *ANNUAL_RECAP_PATTERNS,
+        *RECAP_PATTERNS,
+    ):
         match = pattern.fullmatch(normalized)
 
         if match is None:

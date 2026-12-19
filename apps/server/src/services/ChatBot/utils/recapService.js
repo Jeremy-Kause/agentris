@@ -1,3 +1,4 @@
+
 import Joi from "joi";
 
 import {
@@ -92,28 +93,39 @@ export async function getRecap(args, dependencies = {}) {
     pengeluaranRows,
   );
 
+  // Jumlah record aktual, bukan berdasarkan nominal.
+  // Tidak membutuhkan query database tambahan.
+  const transactionCounts = {
+    jumlahPenjualan: penjualanRows.length,
+    jumlahPengeluaran: pengeluaranRows.length,
+  };
+
   switch (metric) {
     case "pemasukan":
       return {
         ...result,
+        ...transactionCounts,
         pemasukan: balance.pemasukan,
       };
 
     case "pengeluaran":
       return {
         ...result,
+        ...transactionCounts,
         pengeluaran: balance.pengeluaran,
       };
 
     case "untung_kotor":
       return {
         ...result,
+        ...transactionCounts,
         sisaPemasukan: balance.selisih,
       };
 
     case "ringkasan":
       return {
         ...result,
+        ...transactionCounts,
         balance,
         highlights: buildHighlights(penjualanRows),
       };

@@ -9,7 +9,7 @@ from app.schemas import (
     ClassifyResponse,
 )
 from app.backend_client import get_recap
-from app.recap_formatter import format_recap
+from app.recap_summarizer import summarize_recap
 from app.recap_worker import extract_recap
 from app.recap_intent_guard import should_route_to_recap
 
@@ -59,7 +59,7 @@ def process_recap(req: ChatRequest):
     )
 
     return ChatReplyResponse(
-        reply=format_recap(result)
+        reply=summarize_recap(result)
     ).model_dump()
 
 def process_transaction(req: ChatRequest, classification: ClassifyResponse):

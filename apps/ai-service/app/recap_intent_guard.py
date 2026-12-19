@@ -12,7 +12,7 @@ PERIOD_PATTERN = (
     r"hari ini|kemarin|"
     r"minggu ini|minggu lalu|7 hari terakhir|"
     r"bulan ini|bulan lalu|"
-    r"tahun ini|tahun lalu|"
+    r"tahun ini|tahun lalu|tahun [0-9]{4}|"
     rf"(?:bulan )?(?:{MONTH_PATTERN}) \d{{4}}"
     r")"
 )
@@ -24,6 +24,14 @@ TOP_MENU_PATTERN = (
     r"menu paling banyak terjual|"
     r"menu apa yang paling laris|"
     r"menu apa yang paling banyak terjual)"
+)
+
+
+AVERAGE_ORDER_PATTERN = (
+    r"(?:rata-rata nilai transaksi penjualan|"
+    r"rata-rata nilai transaksi|"
+    r"rata-rata nilai nota penjualan|"
+    r"rata-rata nilai nota)"
 )
 
 
@@ -71,6 +79,13 @@ EXPLICIT_ANALYTICS_PATTERNS = (
         rf"(?:apa |rekap |tampilkan |lihat |berapa )?"
         rf"{TOP_MENU_PATTERN}"
         rf"(?: {PERIOD_PATTERN})?"
+        rf"(?: apa)?"
+    ),
+    re.compile(
+        rf"(?:berapa |rekap |tampilkan |lihat )?"
+        rf"{AVERAGE_ORDER_PATTERN}"
+        rf" {PERIOD_PATTERN}"
+        rf"(?: berapa)?"
     ),
     re.compile(
         rf"(?:bagaimana |rekap |tampilkan |lihat |berapa )?"
@@ -80,8 +95,36 @@ EXPLICIT_ANALYTICS_PATTERNS = (
 )
 
 
+# Pola eksplisit untuk pertanyaan rekap tahunan.
+ANNUAL_PERIOD_PATTERN = r"(?:tahun ini|tahun [0-9]{4})"
+
+EXPLICIT_ANNUAL_RECAP_PATTERNS = (
+    re.compile(
+        rf"rekap {FINANCE_PATTERN}"
+        rf"(?: warung| usaha)? "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+    re.compile(
+        rf"ringkasan (?:usaha|keuangan)"
+        rf"(?: warung)? "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+    re.compile(
+        rf"(?:omzet|pemasukan|pengeluaran|"
+        rf"total pemasukan|total pengeluaran) "
+        rf"{ANNUAL_PERIOD_PATTERN} berapa"
+    ),
+    re.compile(
+        rf"berapa (?:omzet|pemasukan|pengeluaran|"
+        rf"total pemasukan|total pengeluaran) "
+        rf"{ANNUAL_PERIOD_PATTERN}"
+    ),
+)
+
+
 RECAP_PATTERNS = (
     *EXPLICIT_ANALYTICS_PATTERNS,
+    *EXPLICIT_ANNUAL_RECAP_PATTERNS,
     EXPLICIT_FINANCE_RANGE_PATTERN,
     re.compile(
         rf"rekap {FINANCE_PATTERN} "
