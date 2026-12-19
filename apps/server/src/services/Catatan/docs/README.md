@@ -7,6 +7,7 @@ Format respons dan status code umum ada di [API Contract](../../../../../../docs
 | :---: | :--- | :--- |
 | `GET` | [`/api/catatan`](#get-apicatatan) | Saldo dan semua transaksi (gabungan) |
 | `GET` | [`/api/penjualan`](#get-apipenjualan) | Daftar nota penjualan |
+| `GET` | [`/api/penjualan/export`](#get-apipenjualanexport) | Rincian penjualan (CSV/JSON) untuk dasbor DS |
 | `POST` | [`/api/penjualan`](#post-apipenjualan) | Tambah nota |
 | `GET` | [`/api/penjualan/:id`](#get-apipenjualanid) | Detail nota |
 | `PUT` | [`/api/penjualan/:id`](#put-apipenjualanid) | Ubah nota |
@@ -79,6 +80,89 @@ Response `200` `data`:
 
 ```json
 { "totalPemasukan": 23000, "totalTransaksi": 1, "pemasukan": [ /* nota */ ], "pagination": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 } }
+```
+
+## GET /api/penjualan/export
+
+Rincian penjualan untuk dasbor Streamlit tim DS. Kolomnya sama dengan `penjualan_sintetis_clean.csv` ([kamus data](../../../../../../docs/DATA_DICTIONARY.md)), ditambah `jam` dan `sumber_data`. Satu baris per rincian menu, urut dari tanggal terlama, tanpa pagination.
+
+Query (semua opsional):
+
+| Parameter | Isi |
+| :--- | :--- |
+| `startDate`, `endDate` | `YYYY-MM-DD` |
+| `kanal` | `Umum`, `GoFood`, `ShopeeFood` |
+| `sumberData` | `aplikasi`, `chat`, `sintetis`, `primer`. Boleh diulang, misalnya `?sumberData=aplikasi&sumberData=chat` untuk data asli dari aplikasi saja |
+| `format` | `csv` (default) atau `json` |
+
+| Kolom | Isi |
+| :--- | :--- |
+| `id_transaksi` | ID nota |
+| `tanggal` | `YYYY-MM-DD` |
+| `nama_pembeli` | Kanal (`sumberPesanan`). Nama kolom mengikuti CSV DS |
+| `jenis_makanan` | Nama menu saat transaksi dicatat |
+| `jumlah`, `harga_satuan`, `subtotal` | Bilangan bulat. Harga saat transaksi dicatat |
+| `id_detail` | ID rincian, unik |
+| `total_transaksi` | Total nota, diulang di setiap rincian |
+| `jam` | `HH:mm` WIB saat nota dicatat di aplikasi. Untuk data `sintetis` atau `primer` hasil impor, ini jam impor, bukan jam transaksi |
+| `sumber_data` | Asal data |
+
+Response `200` untuk `format=csv`: `text/csv; charset=utf-8`, diunduh sebagai `penjualan_<startDate atau awal>_<endDate atau akhir>.csv`, baris dipisah CRLF, dan header tetap ada walau tidak ada data. Nilai yang berisi koma atau tanda kutip dibungkus tanda kutip.
+
+```csv
+id_transaksi,tanggal,nama_pembeli,jenis_makanan,jumlah,harga_satuan,subtotal,id_detail,total_transaksi,jam,sumber_data
+PJ-7K3P9X2A,2026-12-18,GoFood,Soto ayam,2,10000,20000,PJ-7K3P9X2A-01,23000,12:20,aplikasi
+PJ-7K3P9X2A,2026-12-18,GoFood,Teh es,1,3000,3000,PJ-7K3P9X2A-02,23000,12:20,aplikasi
+```
+
+Untuk `format=json`, `data` berisi `{ "totalNota": 1, "totalBaris": 2, "kolom": [ /* nama kolom */ ], "baris": [ /* objek per rincian */ ] }`.
+
+Error: `400` query tidak valid atau `startDate` > `endDate`, `401` belum login.
+
+### Pemakaian di dasbor Streamlit
+
+- Dasbor login dengan akun aplikasi (owner atau staf), lalu memakai sesi yang sama untuk mengambil data. Jangan memakai API key bersama atau koneksi database langsung. Dasbor di Streamlit Community Cloud bisa dibuka siapa saja, jadi data asli hanya boleh tampil setelah login. Email dan password jangan disimpan di repo.
+- `read_sales()` di `data-science/dashboard/sales.py` saat ini hanya menerima `sumber_data` `primer` dan `sintetis`, jadi data dari aplikasi ditolak. Ganti dua pemeriksaan `sumber_data` di fungsi itu menjadi:
+
+  ```python
+  if "sumber_data" in df and not df.sumber_data.isin(["primer", "sintetis", "aplikasi", "chat"]).all():
+      raise ValueError("sumber_data harus primer, sintetis, aplikasi, atau chat.")
+  if "sumber_data" in df and df.sumber_data.eq("sintetis").any() and df.sumber_data.ne("sintetis").any():
+      raise ValueError("Pisahkan data sintetis dari data asli sebelum mengunggah.")
+  ```
+
+- `read_sales()` membatasi 5 MB dan 50.000 baris. Untuk rentang panjang, ambil per periode dengan `startDate` dan `endDate`.
+- Access token berlaku 1 jam. Kalau mendapat `401`, panggil `POST /api/auth/refresh` dengan sesi yang sama, lalu ulangi permintaan.
+- Daftar menu untuk forecast memakai [`GET /api/menus`](../../Menus/docs/README.md#get-apimenus) (`id`, `name`, `kategori`, `price`). Ringkasan per periode tersedia di [`GET /api/dashboard`](../../Dashboard/docs/README.md#get-apidashboard).
+
+Contoh (sudah dicoba dengan `read_sales()` yang memakai pemeriksaan di atas):
+
+```python
+import requests
+from sales import read_sales
+
+BASE = "http://localhost:3000/api"  # ganti dengan alamat server produksi
+
+
+def masuk(email, password):
+    sesi = requests.Session()
+    sesi.post(f"{BASE}/auth/login", json={"email": email, "password": password}, timeout=30).raise_for_status()
+    return sesi
+
+
+def ambil_penjualan(sesi, **filter):
+    url = f"{BASE}/penjualan/export"
+    r = sesi.get(url, params=filter, timeout=30)
+    if r.status_code == 401:
+        sesi.post(f"{BASE}/auth/refresh", timeout=30).raise_for_status()
+        r = sesi.get(url, params=filter, timeout=30)
+    r.raise_for_status()
+    return read_sales(r.content, "penjualan.csv")
+
+
+# email dan password dari form login di Streamlit; simpan sesi di st.session_state
+sesi = masuk(email, password)
+df = ambil_penjualan(sesi, startDate="2026-12-01", endDate="2026-12-31", sumberData=["aplikasi", "chat"])
 ```
 
 ## POST /api/penjualan

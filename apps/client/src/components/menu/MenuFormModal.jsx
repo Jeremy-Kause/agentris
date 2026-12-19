@@ -64,8 +64,8 @@ function MenuFormModal({
     }
 
     const parsedPrice = Number(price)
-    if (price === '' || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      nextErrors.price = 'Masukkan harga valid (minimal Rp0).'
+    if (price === '' || !Number.isFinite(parsedPrice) || parsedPrice < 1) {
+      nextErrors.price = 'Masukkan harga valid (minimal Rp1).'
     }
 
     if (Object.keys(nextErrors).length > 0) {

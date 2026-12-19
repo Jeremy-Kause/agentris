@@ -32,7 +32,7 @@ Request:
 | :--- | :--- |
 | `name` | wajib, 1–100 karakter |
 | `kategori` | wajib, 1–50 karakter |
-| `price` | wajib, bilangan bulat ≥ 0 (rupiah) |
+| `price` | wajib, bilangan bulat ≥ 1 (rupiah) |
 | `image` | opsional, teks atau kosong |
 | `aktif` | opsional, default `true` |
 
