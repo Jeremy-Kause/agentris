@@ -2,7 +2,7 @@
 
 Agentris membantu Pak Tommy mencatat transaksi Soto Batok & Penyetan Pak Tris dan melihat rekap usaha lewat dasbor serta chat.
 
-Untuk menyiapkan aplikasi, ikuti [panduan memulai](docs/START.md).
+Untuk menyiapkan aplikasi, ikuti [panduan memulai](docs/START.md). Untuk deploy ke Supabase, Render, dan Vercel, ikuti [panduan deploy](docs/DEPLOY.md).
 
 Panduan ai-service mencakup unduhan model dengan verifikasi SHA-256, konfigurasi `X-API-Key` bersama backend, dan deploy ke Render. [README ai-service](apps/ai-service/README.md)
 
