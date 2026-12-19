@@ -26,6 +26,11 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 
 MAX_TOOL_ROUNDS = 4
 
+PERSONAL_EXPENSE_REPLY = (
+    "Maaf, pengeluaran tersebut tidak berkaitan dengan usaha warung "
+    "sehingga tidak dapat dicatat di Agentris."
+)
+
 _DEFAULT_CONFIRMATION_REPLIES: dict[str, str] = {
     "create_penjualan": "Mohon konfirmasi catatan pemasukan berikut.",
     "create_pengeluaran": "Mohon konfirmasi catatan pengeluaran berikut.",
@@ -84,7 +89,13 @@ def build_system_instruction(
         "3. Pemasukan: WAJIB cek daftar menu resmi dulu lewat READ tool menu sebelum menyusun penjualan "
         "(jika pencarian spesifik kosong, panggil lagi tanpa filter agar melihat seluruh menu aktif). "
         "Jangan asumsikan jumlah=1 jika tidak disebut eksplisit; jika menu tidak ditemukan atau ambigu, minta klarifikasi.\n"
-        "4. Pengeluaran & kanal: pengeluaran wajib memiliki nama barang dan harga bulat positif (>0). "
+        "4. Pengeluaran & kanal: hanya catat pengeluaran operasional warung, misalnya bahan baku, bumbu, minuman, "
+        "gas LPG, air dan listrik warung, kemasan, peralatan dapur, sewa tempat, dan gaji karyawan. "
+        "Pengeluaran pribadi yang tidak berkaitan dengan warung (mis. bensin atau servis motor, pulsa/kuota, cicilan, "
+        "belanja rumah tangga, jajan, biaya sekolah, tagihan pribadi) JANGAN dibuatkan draft dan JANGAN panggil WRITE tool; "
+        f"jawab: \"{PERSONAL_EXPENSE_REPLY}\". "
+        "Jika satu pesan berisi pengeluaran warung dan pengeluaran pribadi, catat HANYA bagian warung. "
+        "Pengeluaran wajib memiliki nama barang dan harga bulat positif (>0). "
         "Jika pengguna menyebut sumber pesanan atau kategori di luar nilai yang diizinkan skema tool (mis. GrabFood), "
         "JANGAN diam-diam menggantinya ke \"Umum\" — beri tahu bahwa kanal tersebut belum didukung dan minta klarifikasi.\n"
         "5. Rekap & laporan: untuk pertanyaan ringkasan/rekap transaksi atau sentimen ulasan, panggil READ tool yang sesuai "
