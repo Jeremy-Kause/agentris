@@ -1,6 +1,9 @@
 import axios from 'axios'
 
-export const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
+// Di produksi, /api diteruskan Vercel ke backend (vercel.json), jadi cookie login tetap
+// satu domain dengan halaman dan tidak diblokir Safari.
+export const API_URL =
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api')
 
 const REQUEST_TIMEOUT = 15000
 const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/refresh', '/auth/me']
