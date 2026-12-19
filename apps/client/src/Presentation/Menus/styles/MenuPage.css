@@ -1,0 +1,60 @@
+.menu-page,
+.menu-dialog,
+.menu-notice {
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --ring: #2563eb;
+  --menu-selected: #efe6df;
+  --menu-control: #8f8780;
+  --menu-switch-off: #8c847d;
+  --menu-success: #047857;
+  --menu-success-soft: #ecfdf5;
+  --menu-warning: #92400e;
+  --menu-warning-soft: #fef3c7;
+  --menu-placeholder: #7a6f66;
+  --menu-unavailable-row: #fbf7f0;
+  --menu-danger: #b91c1c;
+  --menu-danger-soft: #fef2f2;
+}
+
+.menu-page .menu-search input {
+  min-height: 3rem;
+  border-color: var(--menu-control);
+  background-color: var(--card);
+}
+
+.menu-page .menu-search input::placeholder,
+.menu-dialog input::placeholder {
+  color: var(--menu-placeholder);
+  opacity: 1;
+}
+
+.menu-dialog .menu-form-control {
+  border-color: var(--menu-control);
+}
+
+.menu-dialog [aria-invalid='true'] {
+  border-color: var(--menu-danger);
+}
+
+.menu-form-error {
+  border-color: color-mix(in srgb, var(--menu-danger) 24%, transparent);
+  background: var(--menu-danger-soft);
+  color: var(--menu-danger);
+}
+
+.menu-page :is(button, input, [role='switch']):focus-visible,
+.menu-dialog :is(button, input, [role='switch'], [role='combobox']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-page *,
+  .menu-dialog * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}

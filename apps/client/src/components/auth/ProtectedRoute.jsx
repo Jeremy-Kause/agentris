@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import ChatProvider from '@/context/ChatProvider'
 import { useAuth } from '@/hooks/useAuth'
 import SessionLoader from './SessionLoader'
 
@@ -14,7 +15,11 @@ function ProtectedRoute() {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
-  return <Outlet />
+  return (
+    <ChatProvider>
+      <Outlet />
+    </ChatProvider>
+  )
 }
 
 export default ProtectedRoute

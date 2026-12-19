@@ -1,16 +1,15 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import GuestRoute from '@/components/auth/GuestRoute'
 import OwnerRoute from '@/components/auth/OwnerRoute'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
-import AkunPage from '@/pages/Akun'
-import Catatan from '@/pages/Catatan'
-import Dashboard from '@/pages/Dashboard'
-import Login from '@/pages/Login'
-import MenuPage from '@/pages/Menu'
-import NotFound from '@/pages/NotFound'
-import PanduanPage from '@/pages/Panduan'
-import Riwayat from '@/pages/Riwayat'
-import Ulasan from '@/pages/Ulasan'
+import AkunPage from '@/Presentation/Akun/page/Akun'
+import Catatan from '@/Presentation/catatan/page/Catatan'
+import Dashboard from '@/Presentation/Dashboard/page/Dashboard'
+import Login from '@/Presentation/Authentication/page/Login'
+import MenuPage from '@/Presentation/Menus/page/Menu'
+import NotFound from '@/Presentation/NotFound/page/NotFound'
+import Riwayat from '@/Presentation/Riwayat/page/Riwayat'
+import Ulasan from '@/Presentation/Ulasan/page/Ulasan'
 
 function App() {
   return (
@@ -24,11 +23,11 @@ function App() {
         <Route path="/catat" element={<Catatan />} />
         <Route path="/riwayat" element={<Riwayat />} />
         <Route path="/ulasan" element={<Ulasan />} />
-        <Route path="/panduan" element={<PanduanPage />} />
+        <Route path="/akun" element={<AkunPage />} />
+        <Route path="/panduan" element={<Navigate to="/akun?tab=panduan" replace />} />
 
         <Route element={<OwnerRoute />}>
           <Route path="/menu" element={<MenuPage />} />
-          <Route path="/akun" element={<AkunPage />} />
         </Route>
       </Route>
 

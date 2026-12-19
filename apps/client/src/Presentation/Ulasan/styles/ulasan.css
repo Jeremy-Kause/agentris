@@ -1,0 +1,68 @@
+.ulasan-page,
+.ulasan-dialog,
+.ulasan-toast {
+  --background: #f3f2f0;
+  --foreground: #1f1a17;
+  --card: #ffffff;
+  --card-foreground: #1f1a17;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a17;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6e1;
+  --secondary-foreground: #3f3731;
+  --muted: #e9e6e1;
+  --muted-foreground: #5b524b;
+  --accent: #efe6df;
+  --accent-foreground: #4a2a1a;
+  --border: #e4dfd8;
+  --input: #8f8780;
+  --ring: #2563eb;
+  --ulasan-pos: #047857;
+  --ulasan-pos-soft: #ecfdf5;
+  --ulasan-neg: #be123c;
+  --ulasan-neg-soft: #fff1f2;
+  --ulasan-none: #5b524b;
+  --ulasan-none-bar: #8f8780;
+  --ulasan-none-soft: #efebe6;
+  --ulasan-danger: #b91c1c;
+  --ulasan-danger-soft: #fee2e2;
+  --ulasan-placeholder: #7a6f66;
+  --ulasan-divider: #efebe6;
+  --ulasan-toast: #2a1810;
+  --ulasan-toast-ok: #6ee7b7;
+  --ulasan-toast-warn: #fcd34d;
+}
+
+.ulasan-page input::placeholder,
+.ulasan-dialog textarea::placeholder,
+.ulasan-dialog input::placeholder {
+  color: var(--ulasan-placeholder);
+  opacity: 1;
+}
+
+.ulasan-page :is(button, a, input, [role='tab'], [role='combobox']):focus-visible,
+.ulasan-dialog :is(button, input, textarea, [role='radio'], [role='combobox']):focus-visible,
+.ulasan-toast button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ulasan-chips {
+  scrollbar-width: none;
+}
+
+.ulasan-chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ulasan-page *,
+  .ulasan-dialog *,
+  .ulasan-toast * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}

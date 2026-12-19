@@ -1,9 +1,9 @@
-import { CircleHelp } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import AccountActions from '@/components/auth/AccountActions'
 import PillBar from '@/components/common/PillBar'
 import { useAuth } from '@/hooks/useAuth'
-import { cn } from '@/lib/utils'
+import { useChat } from '@/hooks/useChat'
 
 const BASE_NAV_ITEMS = [
   { label: 'Dasbor', to: '/', end: true },
@@ -20,34 +20,19 @@ const OWNER_NAV_ITEMS = [
   { label: 'Ulasan', to: '/ulasan' },
 ]
 
-// Panduan ada di header, bukan di bar navigasi: enam menu pemilik tidak muat di layar 320 px.
-function GuideLink() {
-  return (
-    <NavLink
-      to="/panduan"
-      aria-label="Panduan"
-      title="Panduan"
-      className={({ isActive }) =>
-        cn(
-          'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border px-2.5 text-sm font-semibold transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 sm:px-4',
-          isActive
-            ? 'border-foreground bg-foreground text-background'
-            : 'border-border bg-card text-muted-foreground hover:text-foreground',
-        )
-      }
-    >
-      <CircleHelp className="h-5 w-5 shrink-0" />
-      <span className="hidden sm:inline">Panduan</span>
-    </NavLink>
-  )
-}
+function MobileChatButton() {
+  const { isOpen, toggleOpen } = useChat()
 
-function HeaderActions() {
   return (
-    <div className="flex items-center gap-2">
-      <GuideLink />
-      <AccountActions />
-    </div>
+    <button
+      type="button"
+      onClick={toggleOpen}
+      aria-label="Catat lewat chat"
+      aria-expanded={isOpen}
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-input bg-card text-primary transition-colors hover:bg-secondary"
+    >
+      <MessageCircle aria-hidden="true" className="size-[22px]" />
+    </button>
   )
 }
 
@@ -57,28 +42,34 @@ function Navigation() {
   const navItems = isOwner ? OWNER_NAV_ITEMS : BASE_NAV_ITEMS
 
   return (
-    // Di mobile baris logo ikut tergulung, sedangkan bar navigasi tetap menempel di atas.
-    <header className="sticky -top-16 z-30 w-full bg-background px-4 pt-4 pb-2 sm:px-6 md:static md:pb-4 lg:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
+    <header className="w-full bg-background pt-3 pb-1 md:pt-4 md:pb-4">
+      {/* Padding di dalam max-w-7xl, sama dengan <main>, supaya tepi logo dan isi halaman sejajar. */}
+      <div className="mx-auto flex max-w-7xl flex-col px-4 sm:px-6 lg:px-8 gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
         <div className="flex items-center justify-between md:justify-start">
           <Link
             to="/"
-            className="font-brand text-2xl font-extrabold tracking-tight text-foreground select-none"
+            className="font-brand text-2xl font-extrabold tracking-tight text-primary select-none"
           >
             AGENTRIS
           </Link>
 
-          <div className="md:hidden">
-            <HeaderActions />
+          <div className="flex items-center gap-2 md:hidden">
+            <MobileChatButton />
+            <AccountActions />
           </div>
         </div>
 
-        <div className="flex justify-center">
-          <PillBar items={navItems} ariaLabel="Navigasi utama" />
+        {/* Di mobile bar navigasi melayang di bawah layar agar mudah dijangkau ibu jari. */}
+        <div className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center sm:inset-x-6 md:static md:inset-auto md:z-auto">
+          <PillBar
+            items={navItems}
+            ariaLabel="Navigasi utama"
+            className="max-md:border max-md:border-border max-md:bg-card max-md:shadow-[0_8px_24px_rgba(31,26,23,0.18)]"
+          />
         </div>
 
         <div className="hidden justify-end md:flex">
-          <HeaderActions />
+          <AccountActions />
         </div>
       </div>
     </header>

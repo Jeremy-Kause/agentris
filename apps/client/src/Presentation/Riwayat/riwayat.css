@@ -1,0 +1,70 @@
+.riwayat-audit-theme,
+.riwayat-dialog {
+  --background: #f3f2f0;
+  --foreground: #1f1a17;
+  --card: #ffffff;
+  --card-foreground: #1f1a17;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a17;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6e1;
+  --secondary-foreground: #3f3731;
+  --muted: #e9e6e1;
+  --muted-foreground: #5b524b;
+  --accent: #efe6df;
+  --accent-foreground: #4a2a1a;
+  --border: #e4dfd8;
+  --input: #8f8780;
+  --ring: #2563eb;
+  --riwayat-in: #047857;
+  --riwayat-in-soft: #ecfdf5;
+  --riwayat-out: #be123c;
+  --riwayat-out-soft: #fff1f2;
+  --riwayat-danger: #b91c1c;
+  --riwayat-head: #faf8f5;
+  --riwayat-divider: #efebe6;
+  --riwayat-placeholder: #7a6f66;
+  --riwayat-toast: #2a1810;
+  --riwayat-selected: #fbf7f0;
+  --riwayat-edited-bg: #fffbeb;
+  --riwayat-edited-bd: #fcd34d;
+  --riwayat-edited-fg: #92400e;
+  --riwayat-new-bg: #f0fdf7;
+  --riwayat-new-bd: #86efac;
+  --riwayat-new-fg: #047857;
+}
+
+.riwayat-audit-theme {
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.riwayat-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.riwayat-audit-theme input::placeholder,
+.riwayat-dialog input::placeholder,
+.riwayat-dialog textarea::placeholder {
+  color: var(--riwayat-placeholder);
+  opacity: 1;
+}
+
+.riwayat-audit-theme :is(button, a, input, [role='tab']):focus-visible,
+.riwayat-dialog :is(button, input, textarea, [role='tab'], [role='radio'], [role='combobox']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riwayat-audit-theme *,
+  .riwayat-dialog * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}

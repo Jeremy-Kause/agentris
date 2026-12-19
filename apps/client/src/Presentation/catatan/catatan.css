@@ -1,0 +1,75 @@
+.catatan-audit-theme,
+.catatan-dialog {
+  --background: #f3f2f0;
+  --foreground: #1f1a17;
+  --card: #ffffff;
+  --card-foreground: #1f1a17;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a17;
+  --primary: #4a2a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6e1;
+  --secondary-foreground: #3f3731;
+  --muted: #e9e6e1;
+  --muted-foreground: #5b524b;
+  --accent: #efe6df;
+  --accent-foreground: #4a2a1a;
+  --border: #e4dfd8;
+  --input: #8f8780;
+  --ring: #2563eb;
+  --catatan-divider: #efebe6;
+  --catatan-placeholder: #7a6f66;
+  --catatan-danger: #b91c1c;
+  --catatan-selected: #fbf7f0;
+  --catatan-toast: #2a1810;
+  --catatan-toast-ok: #6ee7b7;
+  --catatan-toast-error: #fca5a5;
+  --catatan-disabled-bg: #d9d3cc;
+  --catatan-disabled-fg: #5b524b;
+  --catatan-handle: #c9c2bb;
+}
+
+.catatan-audit-theme {
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.catatan-audit-theme nav[aria-label='Navigasi utama'] a[aria-current='page'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.catatan-audit-theme [aria-label='Filter kategori menu'] [role='tab'][aria-selected='true'] {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.catatan-audit-theme [aria-label='Filter kategori menu'] [role='tab'][aria-selected='false'] {
+  border: 1px solid var(--input);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+.catatan-audit-theme input::placeholder,
+.catatan-dialog input::placeholder {
+  color: var(--catatan-placeholder);
+  opacity: 1;
+}
+
+.catatan-audit-theme :is(button, a, input, [role='tab']):focus-visible,
+.catatan-dialog :is(button, a, input, [role='tab']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catatan-audit-theme *,
+  .catatan-dialog * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}
