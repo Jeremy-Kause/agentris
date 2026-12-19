@@ -3,6 +3,8 @@ services:
     name: agentris-ai-service
     runtime: python
     plan: free
+    # Satu region dengan backend dan Supabase (Singapore) supaya latensi rendah.
+    region: singapore
     rootDir: apps/ai-service
     buildCommand: python -m pip install -r requirements.txt && python scripts/download_models.py
     startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -16,5 +18,51 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
+      # Alamat backend + /api, misalnya https://agentris-server.onrender.com/api
       - key: BACKEND_API_URL
         sync: false
+
+  - type: web
+    name: agentris-server
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: apps/server
+    # --include=dev karena CLI prisma ada di devDependencies, sedangkan NODE_ENV=production.
+    # Migrasi diterapkan setiap deploy; perintahnya aman diulang.
+    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Session pooler Supabase + ?sslmode=require&uselibpqcompat=true (lihat docs/DEPLOY.md)
+      - key: DATABASE_URL
+        sync: false
+      - key: ACCESS_TOKEN_KEY
+        generateValue: true
+      - key: REFRESH_TOKEN_KEY
+        generateValue: true
+      - key: ACCESS_TOKEN_AGE
+        value: 1h
+      - key: REFRESH_TOKEN_AGE
+        value: 7d
+      # Alamat frontend Vercel tanpa / di akhir, misalnya https://agentris.vercel.app
+      - key: CLIENT_URL
+        sync: false
+      # Alamat AI service tanpa / di akhir, misalnya https://agentris-ai-service.onrender.com
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_TIMEOUT_MS
+        value: "30000"
+      # Disamakan otomatis dengan key yang dibuat untuk AI service.
+      - key: AI_INTERNAL_API_KEY
+        fromService:
+          type: web
+          name: agentris-ai-service
+          envVarKey: AI_INTERNAL_API_KEY
+      # Browser -> Vercel (rewrite /api) -> proxy Render -> server. Periksa setelah deploy (docs/DEPLOY.md).
+      - key: TRUST_PROXY_HOPS
+        value: "2"
