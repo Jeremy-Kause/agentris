@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { menuBarPercent, computeBalance, computeTopMenus, computeTransactionHighlights } from '../../apps/client/src/utils/transactionStats.js'
-import { buildDashboardChart } from '../../apps/client/src/utils/dashboardChart.js'
+import { normalizeDashboardChart } from './client_chart.mjs'
 import { resolvePeriodBounds, filterItemsByPeriod } from '../../apps/client/src/utils/periodFilter.js'
 import { resolvePeriodRange } from '../../apps/server/src/services/Dashboard/utils/periodResolver.js'
 import { buildChart } from '../../apps/server/src/services/Dashboard/utils/chartBuilder.js'
@@ -54,9 +54,14 @@ function checkClient(rows, expected) {
   assert.deepEqual(computeBalance(rows), expected.balance)
   assert.deepEqual(computeTransactionHighlights(rows), expected.highlights)
   assert.deepEqual(computeTopMenus(rows), expected.top)
-  const chart = buildDashboardChart(rows, 'custom', expected.start, expected.end)
-  checkChart(chart.data, chart.type, expected)
-  return chart.data.map(r => [r.pemasukan, r.pengeluaran])
+}
+
+function checkDisplay(chart, expected) {
+  const filter = { period: 'custom', startDate: expected.start, endDate: expected.end }
+  const web = normalizeDashboardChart(chart, expected.highlights, filter, new Date(expected.end + 'T16:59:00Z'))
+  assert.equal(web.chartType, chart.series.length > 14 ? 'line' : 'bar')
+  const amounts = r => [r.pemasukan, r.pengeluaran]
+  assert.deepEqual(web.series.map(amounts), chart.series.map(amounts))
 }
 
 function checkServer(rows, filter, expected) {
@@ -78,6 +83,7 @@ function checkServer(rows, filter, expected) {
   assert.deepEqual(buildHighlights(sales), expected.highlights)
   const chart = buildChart({ ...filter, penjualanRows: sales, pengeluaranRows: costs })
   checkChart(chart.series, chart.type, expected)
+  checkDisplay(chart, expected)
 }
 
 async function checkApi(filter, expected, rows) {
@@ -99,9 +105,9 @@ async function checkApi(filter, expected, rows) {
   assert.equal(byId.size, 0)
   assert.deepEqual(dashboard.highlights, expected.highlights)
   assert.deepEqual(dashboard.topMenus, expected.top.map((r, i) => ({ ...r, rank: i + 1 })))
-  const points = checkClient(ledger.transactions, expected)
+  checkClient(ledger.transactions, expected)
   checkChart(dashboard.chart.series, dashboard.chart.type, expected)
-  assert.deepEqual(dashboard.chart.series.map(r => [r.pemasukan, r.pengeluaran]), points)
+  checkDisplay(dashboard.chart, expected)
 }
 
 function calendarMonths() {
@@ -121,17 +127,15 @@ function calendarMonths() {
     const filter = { period, startDate: start, endDate: end }
     assert.deepEqual(resolvePeriodBounds(period, '', '', now), { start, end })
     assert.deepEqual(resolvePeriodRange({ period }, now), filter)
-    const rows = [
-      { tanggal: start, tipe: 'pemasukan', totalHarga: 10000 },
-      { tanggal: end, tipe: 'pengeluaran', totalHarga: 3500 },
-    ]
-    const web = buildDashboardChart(rows, period, start, end)
     const api = buildChart({
       ...filter,
       penjualanRows: [{ tanggal: new Date(start), totalTransaksi: 10000 }],
       pengeluaranRows: [{ tanggal: new Date(end), total: 3500 }],
     })
-    for (const points of [web.data, api.series]) {
+    const web = normalizeDashboardChart(api, {}, filter, new Date(end + 'T12:00:00Z'))
+    const future = normalizeDashboardChart(api, {}, filter, new Date(start + 'T05:00:00Z')).series.at(-1)
+    assert.deepEqual([future.isFuture, future.pemasukan, future.pengeluaran], [true, null, null])
+    for (const points of [web.series, api.series]) {
       assert.equal(points.length, days)
       assert.equal(points[0].pemasukan, 10000)
       assert.equal(points.at(-1).pengeluaran, 3500)
@@ -154,7 +158,7 @@ function boundaries() {
     .map((jam, i) => ({ jam, tanggal: day, tipe: 'pemasukan', totalHarga: 2 ** i, id: i + 1 }))
   const sales = rows.map(r => ({ createdAt: new Date(day + 'T' + r.jam + ':00+07:00'), totalTransaksi: r.totalHarga }))
   const api = buildChart({ period: 'hari', startDate: day, endDate: day, penjualanRows: sales, pengeluaranRows: [] })
-  for (const series of [api.series, buildDashboardChart(rows, 'hari', day, day).data]) {
+  for (const series of [api.series, normalizeDashboardChart(api, {}, { startDate: day, endDate: day }).series]) {
     assert.deepEqual(series.map(r => r.pemasukan), [3, 12, 48, 192])
   }
   assert.equal(computeTransactionHighlights(rows.slice(0, 2)).averageOrderValue, 2)
