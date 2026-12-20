@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { afterEach, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -114,6 +115,28 @@ describe('assertTopology', () => {
   })
 })
 
+function createMockChannel({ onAssertExchange, onClose } = {}) {
+  const channel = new EventEmitter()
+  channel.assertExchange = async (...args) => {
+    if (onAssertExchange) await onAssertExchange(...args)
+  }
+  channel.assertQueue = async () => {}
+  channel.bindQueue = async () => {}
+  channel.close = async () => {
+    if (onClose) await onClose()
+  }
+  return channel
+}
+
+function createMockConnection({ createChannel, onClose } = {}) {
+  const connection = new EventEmitter()
+  connection.createChannel = createChannel
+  connection.close = async () => {
+    if (onClose) await onClose()
+  }
+  return connection
+}
+
 describe('getRabbitChannel', () => {
   test('returns null when RABBITMQ_URL is empty or unset', async () => {
     delete process.env.RABBITMQ_URL
@@ -135,6 +158,126 @@ describe('getRabbitChannel', () => {
     })
     assert.equal(ch2, null)
     assert.equal(connectCalls, 0)
+  })
+
+  test('reuses cachedConnection after channel close', async () => {
+    process.env.RABBITMQ_URL = 'amqp://guest:guest@localhost:5672'
+    let connectCalls = 0
+    let createChannelCalls = 0
+    const channels = [createMockChannel(), createMockChannel()]
+
+    const connection = createMockConnection({
+      createChannel: async () => {
+        const ch = channels[createChannelCalls]
+        createChannelCalls += 1
+        return ch
+      },
+    })
+
+    const connectFn = async () => {
+      connectCalls += 1
+      return connection
+    }
+
+    const first = await getRabbitChannel({ connectFn })
+    assert.equal(first, channels[0])
+    assert.equal(connectCalls, 1)
+    assert.equal(createChannelCalls, 1)
+
+    first.emit('close')
+
+    const second = await getRabbitChannel({ connectFn })
+    assert.equal(second, channels[1])
+    assert.equal(connectCalls, 1)
+    assert.equal(createChannelCalls, 2)
+  })
+
+  test('deduplicates concurrent getRabbitChannel calls', async () => {
+    process.env.RABBITMQ_URL = 'amqp://guest:guest@localhost:5672'
+    let connectCalls = 0
+    let createChannelCalls = 0
+    const channel = createMockChannel()
+    const connection = createMockConnection({
+      createChannel: async () => {
+        createChannelCalls += 1
+        return channel
+      },
+    })
+
+    const connectFn = async () => {
+      connectCalls += 1
+      await new Promise((resolve) => setTimeout(resolve, 15))
+      return connection
+    }
+
+    const [a, b, c] = await Promise.all([
+      getRabbitChannel({ connectFn }),
+      getRabbitChannel({ connectFn }),
+      getRabbitChannel({ connectFn }),
+    ])
+
+    assert.equal(a, channel)
+    assert.equal(b, channel)
+    assert.equal(c, channel)
+    assert.equal(connectCalls, 1)
+    assert.equal(createChannelCalls, 1)
+  })
+
+  test('closes partial channel and connection when assertTopology throws', async () => {
+    process.env.RABBITMQ_URL = 'amqp://guest:guest@localhost:5672'
+    let channelClosed = 0
+    let connectionClosed = 0
+
+    const channel = createMockChannel({
+      onAssertExchange: async () => {
+        throw new Error('topology failure')
+      },
+      onClose: async () => {
+        channelClosed += 1
+      },
+    })
+    const connection = createMockConnection({
+      createChannel: async () => channel,
+      onClose: async () => {
+        connectionClosed += 1
+      },
+    })
+
+    await assert.rejects(
+      () => getRabbitChannel({ connectFn: async () => connection }),
+      /topology failure/,
+    )
+
+    assert.equal(channelClosed, 1)
+    assert.equal(connectionClosed, 1)
+  })
+})
+
+describe('closeRabbitMQ', () => {
+  test('swallows errors from channel.close and connection.close', async () => {
+    process.env.RABBITMQ_URL = 'amqp://guest:guest@localhost:5672'
+    let channelCloseAttempts = 0
+    let connectionCloseAttempts = 0
+
+    const channel = createMockChannel({
+      onClose: async () => {
+        channelCloseAttempts += 1
+        throw new Error('channel close failed')
+      },
+    })
+    const connection = createMockConnection({
+      createChannel: async () => channel,
+      onClose: async () => {
+        connectionCloseAttempts += 1
+        throw new Error('connection close failed')
+      },
+    })
+
+    await getRabbitChannel({ connectFn: async () => connection })
+    await assert.doesNotReject(() => closeRabbitMQ())
+
+    assert.equal(channelCloseAttempts, 1)
+    assert.equal(connectionCloseAttempts, 1)
   })
 })
 

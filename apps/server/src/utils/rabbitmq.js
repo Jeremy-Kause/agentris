@@ -23,10 +23,20 @@ export const isRabbitMQEnabled = () => Boolean(process.env.RABBITMQ_URL?.trim())
 
 let cachedConnection = null
 let cachedChannel = null
+let connectPromise = null
 
 function clearRefs() {
   cachedChannel = null
   cachedConnection = null
+}
+
+async function safeClose(target) {
+  if (!target) return
+  try {
+    await target.close()
+  } catch {
+    // swallow close errors
+  }
 }
 
 export async function assertTopology(channel) {
@@ -65,27 +75,64 @@ export async function getRabbitChannel({ connectFn = amqplib.connect } = {}) {
     return cachedChannel
   }
 
-  const connection = await connectFn(process.env.RABBITMQ_URL.trim())
-  connection.on('close', clearRefs)
-  connection.on('error', (error) => {
-    console.warn('[rabbitmq] connection error:', error?.message || error)
-    clearRefs()
-  })
+  if (connectPromise) {
+    return connectPromise
+  }
 
-  const channel = await connection.createChannel()
-  channel.on('close', () => {
-    cachedChannel = null
-  })
-  channel.on('error', (error) => {
-    console.warn('[rabbitmq] channel error:', error?.message || error)
-    cachedChannel = null
-  })
+  connectPromise = (async () => {
+    let connection = cachedConnection
+    const createdConnection = !connection
+    let channel = null
 
-  await assertTopology(channel)
+    try {
+      if (!connection) {
+        connection = await connectFn(process.env.RABBITMQ_URL.trim())
+        connection.on('close', () => {
+          if (cachedConnection === connection) {
+            clearRefs()
+          }
+        })
+        connection.on('error', (error) => {
+          console.warn('[rabbitmq] connection error:', error?.message || error)
+          if (cachedConnection === connection) {
+            clearRefs()
+          }
+        })
+      }
 
-  cachedConnection = connection
-  cachedChannel = channel
-  return channel
+      channel = await connection.createChannel()
+      channel.on('close', () => {
+        if (cachedChannel === channel) {
+          cachedChannel = null
+        }
+      })
+      channel.on('error', (error) => {
+        console.warn('[rabbitmq] channel error:', error?.message || error)
+        if (cachedChannel === channel) {
+          cachedChannel = null
+        }
+      })
+
+      await assertTopology(channel)
+
+      cachedConnection = connection
+      cachedChannel = channel
+      return channel
+    } catch (error) {
+      await safeClose(channel)
+      if (createdConnection || cachedConnection === connection) {
+        await safeClose(connection)
+        clearRefs()
+      } else {
+        cachedChannel = null
+      }
+      throw error
+    } finally {
+      connectPromise = null
+    }
+  })()
+
+  return connectPromise
 }
 
 export async function publishEvent(
@@ -119,19 +166,6 @@ export async function closeRabbitMQ() {
   const connection = cachedConnection
   clearRefs()
 
-  if (channel) {
-    try {
-      await channel.close()
-    } catch {
-      // swallow close errors
-    }
-  }
-
-  if (connection) {
-    try {
-      await connection.close()
-    } catch {
-      // swallow close errors
-    }
-  }
+  await safeClose(channel)
+  await safeClose(connection)
 }
