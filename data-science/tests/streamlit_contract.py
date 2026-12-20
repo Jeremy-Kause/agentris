@@ -31,9 +31,12 @@ class StreamlitContract(unittest.TestCase):
             with self.subTest(start=start, end=end):
                 rows = client.sales(start, end)
                 clean = filter_sales(source, start, end, [], [], [])
+                self.assertEqual(len(rows), len(clean))
                 actual = summarize(rows)
                 expected = summarize(clean)
                 self.assertEqual(actual[:3], expected[:3])
+                if (first, last) == (8, 10):
+                    self.assertEqual(actual[3].iloc[0]['unit'], 350)
                 self.assertEqual(actual[3].to_dict("records"), expected[3].to_dict("records"))
                 self.assertEqual(rows.groupby("kanal").subtotal.sum().to_dict(),
                                  clean.groupby("kanal").subtotal.sum().to_dict())
@@ -65,4 +68,3 @@ class StreamlitContract(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
