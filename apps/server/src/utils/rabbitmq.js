@@ -86,7 +86,7 @@ export async function getRabbitChannel({ connectFn = amqplib.connect } = {}) {
 
     try {
       if (!connection) {
-        connection = await connectFn(process.env.RABBITMQ_URL.trim())
+        connection = await connectFn(process.env.RABBITMQ_URL.trim(), { timeout: 5000 })
         connection.on('close', () => {
           if (cachedConnection === connection) {
             clearRefs()

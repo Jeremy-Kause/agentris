@@ -74,7 +74,7 @@ Saat `RABBITMQ_URL` diisi, `POST /api/ulasan` mem-publish event `ulasan.sentimen
 | :--- | :--- | :--- |
 | `RABBITMQ_URL` | — | URL koneksi AMQP; jika kosong, analisis berjalan sinkron di HTTP request |
 | `RABBITMQ_CONSUMER_ENABLED` | `true` | Set `false` pada API server untuk menonaktifkan consumer embedded |
-| `RABBITMQ_PREFETCH` | `5` | Jumlah pesan paralel per consumer |
+| `RABBITMQ_PREFETCH` | `3` | Jumlah pesan paralel per consumer |
 
 **Pemisahan microservice di Railway:** jalankan API service dengan `RABBITMQ_CONSUMER_ENABLED=false` (hanya sebagai publisher), lalu deploy service worker terpisah dengan start command `npm run worker:sentiment`.
 

@@ -39,7 +39,8 @@ app.use(errorHandler)
 
 const server = app.listen(PORT, () => {
   console.log(`Server running on http://${HOST}:${PORT}`)
-  const consumerEnabled = process.env.RABBITMQ_CONSUMER_ENABLED !== 'false'
+  const consumerEnabled =
+    (process.env.RABBITMQ_CONSUMER_ENABLED ?? 'true').trim().toLowerCase() !== 'false'
   if (isRabbitMQEnabled() && consumerEnabled) {
     startSentimentConsumer().catch((error) => {
       console.warn('[rabbitmq] consumer gagal dijalankan, server tetap aktif:', error.message)
@@ -52,8 +53,8 @@ async function shutdown(signal) {
   if (shuttingDown) return
   shuttingDown = true
   console.log(`[server] received ${signal}, shutting down...`)
-  await closeRabbitMQ()
-  server.close(() => {
+  server.close(async () => {
+    await closeRabbitMQ()
     process.exit(0)
   })
 }

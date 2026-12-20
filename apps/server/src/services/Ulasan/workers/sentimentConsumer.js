@@ -63,8 +63,14 @@ export async function processSentimentMessage(msg, channel, deps = {}) {
   return 'dlq'
 }
 
+function resolvePrefetch() {
+  const parsed = Number.parseInt(process.env.RABBITMQ_PREFETCH, 10)
+  return parsed > 0 ? parsed : 3
+}
+
 export async function startSentimentConsumer({
-  prefetch = Number(process.env.RABBITMQ_PREFETCH) || 5,
+  prefetch = resolvePrefetch(),
+  onChannelClose,
 } = {}) {
   if (!isRabbitMQEnabled()) {
     return false
@@ -75,6 +81,13 @@ export async function startSentimentConsumer({
     return false
   }
 
+  if (typeof channel.once === 'function') {
+    channel.once('close', () => {
+      console.warn('[sentiment-worker] AMQP channel closed')
+      onChannelClose?.()
+    })
+  }
+
   await channel.prefetch(prefetch)
   await channel.consume(
     QUEUES.SENTIMENT,
@@ -82,7 +95,11 @@ export async function startSentimentConsumer({
       if (!msg) return
       void processSentimentMessage(msg, channel).catch((err) => {
         console.error('[sentiment-worker] error:', err)
-        channel.nack(msg, false, false)
+        try {
+          channel.nack(msg, false, false)
+        } catch (nackErr) {
+          console.warn('[sentiment-worker] nack gagal (channel mungkin tertutup):', nackErr.message)
+        }
       })
     },
     { noAck: false },
@@ -96,16 +113,26 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   await import('dotenv/config')
 
-  const started = await startSentimentConsumer()
-  if (!started) {
-    console.warn('[sentiment-worker] RABBITMQ_URL not set or channel unavailable; exiting')
-    process.exit(1)
-  }
-
+  let shuttingDown = false
   const shutdown = async (signal) => {
+    if (shuttingDown) return
+    shuttingDown = true
     console.log(`[sentiment-worker] received ${signal}, shutting down...`)
     await closeRabbitMQ()
     process.exit(0)
+  }
+
+  const started = await startSentimentConsumer({
+    onChannelClose: () => {
+      if (!shuttingDown) {
+        console.error('[sentiment-worker] lost AMQP channel, exiting for restart')
+        process.exit(1)
+      }
+    },
+  })
+  if (!started) {
+    console.warn('[sentiment-worker] RABBITMQ_URL not set or channel unavailable; exiting')
+    process.exit(1)
   }
 
   process.on('SIGINT', () => void shutdown('SIGINT'))
