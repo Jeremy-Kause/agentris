@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import SheetDialog from '@/components/common/SheetDialog'
-import { CalendarDays, X } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { X } from 'lucide-react'
+import DateInput from '@/components/common/DateInput'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { formatFullDate, getTodayLocalDate } from '@/utils/date'
@@ -119,41 +119,18 @@ function AddReviewModal({ onClose, onSubmit }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="ulasan-tanggal" className="text-sm font-semibold text-foreground">
-            Tanggal ulasan
-          </label>
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none flex h-12 w-full items-center justify-between rounded-xl border bg-card px-3.5 text-base text-foreground',
-                errors.tanggal ? 'border-[var(--ulasan-danger)] border-2' : 'border-input',
-              )}
-            >
-              <span className="truncate">
-                {tanggal ? formatFullDate(tanggal) : 'Pilih tanggal'}
-              </span>
-              <CalendarDays className="size-5 shrink-0 stroke-[2] text-muted-foreground" />
-            </div>
-            <Input
-              id="ulasan-tanggal"
-              type="date"
-              value={tanggal}
-              aria-invalid={Boolean(errors.tanggal)}
-              onChange={(event) => {
-                setTanggal(event.currentTarget.value)
-                setErrors((prev) => ({ ...prev, tanggal: undefined }))
-              }}
-              className="absolute inset-0 h-12 w-full cursor-pointer opacity-0"
-            />
-          </div>
-          {errors.tanggal && (
-            <p role="alert" className="text-sm font-medium text-[var(--ulasan-danger)]">
-              {errors.tanggal}
-            </p>
-          )}
-        </div>
+        <DateInput
+          id="ulasan-tanggal"
+          label="Tanggal ulasan"
+          value={tanggal}
+          onChange={(nextValue) => {
+            setTanggal(nextValue)
+            setErrors((prev) => ({ ...prev, tanggal: undefined }))
+          }}
+          error={errors.tanggal}
+          formatValue={formatFullDate}
+          triggerClassName="h-12 text-base"
+        />
 
         <div className="flex flex-col gap-2">
           <label htmlFor="ulasan-isi" className="text-sm font-semibold text-foreground">

@@ -15,16 +15,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { parseLocalDate } from '@/utils/date'
+import { formatLocalDate, parseLocalDate } from '@/utils/date'
 import { DASHBOARD_PERIODS, formatPeriodRangeText } from '../utils/dashboardFormat'
-
-function toDateKey(date) {
-  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 function DashboardPeriodBar({
   period,
@@ -66,8 +58,8 @@ function DashboardPeriodBar({
 
   const handleApplyRange = () => {
     if (!draftRange?.from) return
-    const fromKey = toDateKey(draftRange.from)
-    const toKey = toDateKey(draftRange.to || draftRange.from)
+    const fromKey = formatLocalDate(draftRange.from)
+    const toKey = formatLocalDate(draftRange.to || draftRange.from)
     if (!fromKey) return
 
     const [sortedStart, sortedEnd] =
@@ -82,8 +74,8 @@ function DashboardPeriodBar({
   const draftPreview = draftRange?.from
     ? formatPeriodRangeText(
         'custom',
-        toDateKey(draftRange.from),
-        toDateKey(draftRange.to || draftRange.from),
+        formatLocalDate(draftRange.from),
+        formatLocalDate(draftRange.to || draftRange.from),
       )
     : 'Pilih rentang tanggal'
 

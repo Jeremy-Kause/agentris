@@ -15,8 +15,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { formatLocalDate } from '@/utils/date'
 import {
-  dateObjectToKey,
   formatChatChipDate,
   formatChatDateFilterLabel,
   isRangeDateFilter,
@@ -62,8 +62,8 @@ function ChatDateFilter({ value = 'semua', dates = [], onChange }) {
 
   const handleApplyRange = () => {
     if (!draftRange?.from) return
-    const fromKey = dateObjectToKey(draftRange.from)
-    const toKey = dateObjectToKey(draftRange.to || draftRange.from)
+    const fromKey = formatLocalDate(draftRange.from)
+    const toKey = formatLocalDate(draftRange.to || draftRange.from)
     if (!fromKey) return
     onChange?.({
       from: fromKey <= toKey ? fromKey : toKey,
@@ -75,8 +75,8 @@ function ChatDateFilter({ value = 'semua', dates = [], onChange }) {
 
   const draftPreview = draftRange?.from
     ? formatChatDateFilterLabel({
-        from: dateObjectToKey(draftRange.from),
-        to: dateObjectToKey(draftRange.to || draftRange.from),
+        from: formatLocalDate(draftRange.from),
+        to: formatLocalDate(draftRange.to || draftRange.from),
       })
     : 'Pilih tanggal mulai & akhir'
 
