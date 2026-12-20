@@ -1,5 +1,70 @@
 # Laporan Validasi Data dan Pengujian Rekap Agentris
 
+## Validasi ulang lokal - 20 Desember 2026
+
+**Angka penjualan di Streamlit, API dasbor dan CSV bersih cocok** untuk Agustus, September, Oktober dan gabungan ketiga bulan. Pengujian memakai kode aplikasi dari `main` (`e11254b`) dan PostgreSQL lokal khusus uji. Semua angka di bawah berasal dari simulasi, bukan omzet aktual warung Pak Tommy.
+
+[Ringkasan pengujian di Google Sheets](https://docs.google.com/spreadsheets/d/1Arfp0dxftIDWzLeEzktbxqWARqBrqW8pQ06HAd-E7EA/edit#gid=53538803)
+
+### Penjualan setelah login di Streamlit
+
+| Periode 2026 | Omzet | Nota unik | Rata-rata per nota | Menu terlaris | Unit |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Agustus | Rp9.193.000 | 396 | Rp23.215 | Teh es | 127 |
+| September | Rp8.795.500 | 367 | Rp23.966 | Teh es | 110 |
+| Oktober | Rp8.501.500 | 385 | Rp22.082 | Soto ayam | 115 |
+| **Agustus sampai Oktober** | **Rp26.490.000** | **1.148** | **Rp23.075** | **Teh es** | **350** |
+
+[Uji integrasi Streamlit](../data-science/tests/streamlit_contract.py) mengambil ekspor penjualan melalui akun lokal. Untuk setiap periode, uji membandingkan omzet, jumlah nota dan rata-rata per nota dengan CSV dan API dasbor. Peringkat menu serta omzet per kanal diperiksa terhadap CSV. AppTest juga membuka mode login dan memeriksa empat angka atau label utama pada tampilan gabungan tiga bulan.
+
+Satu nota bisa memuat beberapa menu. Karena itu, rata-rata per nota dihitung dari omzet dibagi jumlah ID nota unik dan dibulatkan ke rupiah terdekat. **Omzet di Streamlit sama dengan pemasukan pada dasbor** untuk data uji ini. Dasbor mencatat pengeluaran Rp10.622.000 sehingga sisa pemasukan Rp15.868.000. Streamlit hanya membaca penjualan untuk laporan tersebut.
+
+### Pemeriksaan dan hasil
+
+| Pemeriksaan | Hasil lokal |
+| --- | --- |
+| [Notebook validasi](../data-science/notebooks/03_data_validation.ipynb) | 28 dari 28 aturan lulus. Saat dijalankan di salinan terpisah, isi laporan dan kedua CSV bersih sama dengan versi repo. Ada 2.573 baris penjualan dan 457 pengeluaran. |
+| [Dataset dan klasifikasi](../data-science/tests/validate_all_data.py) | 16 pemeriksaan dataset dan 2 evaluasi model lulus. Data primer tetap terpisah. Model intent mengenali 140 dari 144 pesan uji (Macro F1 0,9712). Macro F1 sentimen pada skenario sulit sebesar 0,8496. |
+| [Kontrak dasbor](../data-science/tests/dashboard_contract.mjs) | 106 periode dan 3.030 baris cocok dengan acuan. Uji juga memeriksa batas waktu WIB, Februari kabisat dan cara grafik web menampilkan tanggal mendatang. |
+| [Rekap dua bulan](../data-science/tests/rekap_integration_test.mjs) | November memiliki pemasukan Rp20.000 dan pengeluaran Rp10.000. Setelah belanja Rp5.000 ditambahkan lewat API, catatan dan dasbor menunjukkan sisa Rp5.000. Sisa Juli tetap Rp9.000. Setelah pembersihan, kedua bulan kembali kosong. |
+| Klasifikasi melalui FastAPI | Permintaan rekap November dikenali sebagai rekap. Sepuluh pesan di luar konteks mendapat label yang benar. Uji ini tidak menilai balasan chat. |
+| Prediksi dan akses API | 6 uji prediksi lulus. Ketiga berkas model cocok dengan checksum rilis. Tanpa kunci atau dengan kunci salah, kedua endpoint mengembalikan 401. Tanggal 30 Februari ditolak dengan 422. |
+| Saran porsi | API menghasilkan 22 porsi untuk 1 November 2026. Tanpa parameter tanggal pada 20 Desember, API memilih 21 Desember WIB dan menghasilkan 19 porsi. Streamlit juga menampilkan 19 porsi pada simulasi ini. Hasil tersebut tidak mengukur ketepatan prediksi terhadap penjualan nyata. |
+| Pengujian otomatis | Streamlit 16/16 ditambah satu uji integrasi login, backend 65/65 dan AI Service 59/59. |
+
+**Batas pengujian.** Uji ini tidak mengakses produksi, Streamlit Cloud atau Gemini. Hasil chat lengkap, termasuk konfirmasi transaksi, tetap merujuk pada pengujian 18 Desember. Metrik pembanding forecast berasal dari [evaluasi tersimpan](../data-science/reports/forecast_evaluation.json).
+
+### Mengulang pengujian lokal
+
+Gunakan Node.js 24 dan lingkungan Python dengan dependensi masing-masing layanan. Siapkan database terpisah dengan 23 menu, 1.148 nota dan 457 pengeluaran sesuai CSV bersih. Ekspor Streamlit membaca sumber `aplikasi` dan `chat`. Pada database uji, transaksi simulasi dimuat sebagai transaksi aplikasi dengan ID asli dan kanal sesuai CSV. Pastikan Juli dan November 2026 kosong. Skrip rekap menambah lalu menghapus transaksi sementara.
+
+Jalankan backend dan AI Service lokal dengan model yang sudah tersedia. Atur `DASHBOARD_EMAIL`, `DASHBOARD_PASSWORD` dan `AI_INTERNAL_API_KEY` sesuai akun dan kunci khusus uji. Sesuaikan `DASHBOARD_PORT` dan `AI_SERVICE_PORT` jika port berbeda dari 3000 dan 8000. Jalankan dari akar repo di PowerShell.
+
+```powershell
+$pythonAI = (Resolve-Path apps/ai-service/.venv/Scripts/python.exe).Path
+& $pythonAI data-science/tests/validate_all_data.py
+& $pythonAI -m unittest data-science/tests/test_forecast.py -v
+python -m unittest discover -s data-science/dashboard -v
+python data-science/tests/streamlit_contract.py
+node data-science/tests/dashboard_contract.mjs --api
+node data-science/tests/rekap_integration_test.mjs --json
+Push-Location apps/server
+node --test
+Pop-Location
+Push-Location apps/ai-service
+& $pythonAI -m pytest -q tests
+Pop-Location
+```
+
+Untuk mereproduksi 28 aturan, jalankan notebook 03 pada salinan folder Data Science karena notebook menulis ulang laporan dan CSV bersih. Mode bawaan uji rekap tidak memanggil chat. Opsi `--with-llm` menjalankan alur chat dan dapat menggunakan kuota layanan eksternal.
+
+---
+
+## Arsip pengujian 18 Desember 2026
+
+Bagian berikut mencatat hasil pada versi lama. Jumlah uji dan status integrasi di bagian ini hanya berlaku pada tanggal tersebut.
+
+
 Dokumen ini mencatat hasil pemeriksaan ulang seluruh dataset Data Science, evaluasi model Machine Learning lokal (Intent, Sentimen, dan Forecast penjualan harian per menu), autentikasi dan endpoint AI Service, dasbor Streamlit, kecocokan kontrak dasbor, serta skenario uji rekap dua bulan dari Project Plan tim A26-CS193. Pemeriksaan dijalankan pada **18 Desember 2026** terhadap commit `main` (`38ea9f8`, mencakup PR #94 rekap via chat, PR #100 autentikasi `X-API-Key` & distribusi model, PR #101 kamus data & temuan, PR #102 dasbor Streamlit, dan PR #103 model serta endpoint forecast) pada lingkungan lokal dengan PostgreSQL Docker (`agentris-demo-db`), Express Backend (`http://localhost:3000/api`), FastAPI AI Service (`http://127.0.0.1:8000`), dan Streamlit Dashboard (`http://localhost:8501`).
 
 Dokumen ini melengkapi [Kesepakatan Angka Dasbor](DASHBOARD_CONTRACT.md) dan [Panduan Data Science](../data-science/README.md), serta menjadi bukti pemeriksaan ketepatan data dan hasil analisis sebelum solusi akhir digunakan. Versi ringkas berbentuk lembar kerja juga tersedia di [Google Spreadsheet Laporan Validasi Data dan Pengujian Rekap](https://docs.google.com/spreadsheets/d/1Arfp0dxftIDWzLeEzktbxqWARqBrqW8pQ06HAd-E7EA/edit?usp=sharing).
@@ -223,35 +288,7 @@ Hasil: **10 dari 10 pesan lulus**, tanpa memicu draf, penyimpanan database, atau
 
 ---
 
-## 5. Cara Mengulang Seluruh Pengujian
-
-Jalankan perintah berikut dari folder akar repositori (`agentris/`). Pastikan PostgreSQL lokal, Express Backend (`:3000`), dan FastAPI AI Service (`:8000`) sudah aktif untuk pengujian integrasi API.
-
-```powershell
-# 1. Validasi seluruh dataset CSV dan evaluasi model klasifikasi lokal (18/18)
-.\apps\ai-service\.venv\Scripts\python.exe data-science\tests\validate_all_data.py
-
-# 2. Validasi model forecast penjualan per menu (6/6) dan dasbor Streamlit (6/6)
-.\apps\ai-service\.venv\Scripts\python.exe -m unittest data-science\tests\test_forecast.py -v
-python -m unittest discover -s data-science\dashboard -v
-
-# 3. Verifikasi checksum model & uji unit autentikasi AI Service (3/3) dan backend (31/31)
-.\apps\ai-service\.venv\Scripts\python.exe apps\ai-service\scripts\download_models.py
-.\apps\ai-service\.venv\Scripts\python.exe -m unittest discover -s apps\ai-service\tests -v
-npm --prefix apps\server test
-
-# 4. Uji kontrak dasbor (106 periode dan 3.030 baris transaksi)
-$env:DASHBOARD_EMAIL = "demo@agentris.com"
-$env:DASHBOARD_PASSWORD = "<password_akun_demo>"
-node data-science\tests\dashboard_contract.mjs --api
-
-# 5. Uji skenario rekap dua bulan (Rp20.000/Rp10.000), rekap & catat via chat, dan 10 batas konteks
-node data-science\tests\rekap_integration_test.mjs
-```
-
----
-
-## 6. Status Temuan Sebelumnya dan Catatan Tindak Lanjut
+## 5. Status Temuan Sebelumnya dan Catatan Tindak Lanjut
 
 1. **Fitur rekap lewat chatbot (Issue `#50`) — SUDAH SELESAI (PASS):** Sebelumnya berstatus `BELUM TERSEDIA`, kini sudah aktif di `main` melalui PR #94 dan lulus uji rekap dua bulan (November Rp20.000/Rp10.000 → sisa Rp10.000; Juli Rp14.000/Rp5.000 → sisa Rp9.000).
 2. **Sinkronisasi angka 28 pemeriksaan di README — SUDAH SELESAI:** Kedua dokumen ([README utama](../README.md) dan [README Data Science](../data-science/README.md)) sudah diperbarui ke 28 pemeriksaan melalui PR #101.
