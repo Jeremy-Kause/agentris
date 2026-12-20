@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { changePasswordSchema } from "../src/services/Users/validation/schema.js";
+import { changePasswordSchema } from "../../../../src/services/Users/validation/schema.js";
 
 const check = (body) => changePasswordSchema.validate(body, { abortEarly: false });
 

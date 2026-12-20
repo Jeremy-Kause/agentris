@@ -12,7 +12,7 @@ import {
   getRabbitChannel,
   isRabbitMQEnabled,
   publishEvent,
-} from '../src/utils/rabbitmq.js'
+} from '../../../src/utils/rabbitmq.js'
 
 const originalRabbitUrl = process.env.RABBITMQ_URL
 

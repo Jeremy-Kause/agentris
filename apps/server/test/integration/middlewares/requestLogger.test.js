@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import test from 'node:test'
 import express from 'express'
-import requestLogger from '../src/middlewares/requestLogger.js'
+import requestLogger from '../../../src/middlewares/requestLogger.js'
 
 test('requestLogger mencatat metode, path, status, dan durasi tanpa query maupun isi request', async (t) => {
   const lines = []
@@ -34,4 +34,25 @@ test('requestLogger mencatat metode, path, status, dan durasi tanpa query maupun
   assert.ok(Number(lines[0].match(/(\d+) ms$/)[1]) >= 50)
   assert.match(lines[1], /^\[WARN\] GET \/api\/tidak-ada 404 - \d+ ms$/)
   assert.match(lines[2], /^\[ERROR\] GET \/api\/gagal 500 - \d+ ms$/)
+})
+
+test('requestLogger menyertakan X-Request-Id bila dikirim gateway', async (t) => {
+  const lines = []
+  t.mock.method(console, 'log', (line) => lines.push(line))
+
+  const app = express()
+  app.use(requestLogger)
+  app.get('/api/ping', (req, res) => res.json({ ok: true }))
+
+  const server = app.listen(0)
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  await fetch(`${base}/api/ping`, {
+    headers: { 'X-Request-Id': 'gw-abc123' },
+  })
+
+  assert.equal(lines.length, 1)
+  assert.match(lines[0], /^\[INFO\] GET \/api\/ping 200 - \d+ ms \[req=gw-abc123\]$/)
 })

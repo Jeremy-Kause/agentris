@@ -96,7 +96,9 @@ Produksi: `npm start`.
 | :--- | :--- |
 | `npm start` | Jalankan server |
 | `npm run dev` | Jalankan dengan auto-reload (`nodemon`) |
-| `npm test` | Tes otomatis di `test/` |
+| `npm test` | Semua tes otomatis (`test/**/*.test.js`); lihat [Peta Testing](../../docs/TESTING.md) |
+| `npm run test:unit` | Khusus unit test (`test/unit/**/*.test.js`) |
+| `npm run test:integration` | Khusus integration test (`test/integration/**/*.test.js`) |
 | `npm run prisma:generate` | Bangun ulang Prisma Client |
 | `npm run prisma:migrate` | Buat migrasi baru (development) |
 | `npm run prisma:deploy` | Terapkan migrasi yang ada |
@@ -139,7 +141,10 @@ apps/server/
 │   ├── services/            # Satu folder per modul (lihat di bawah)
 │   ├── utils/               # Prisma, response, tanggal, ID, kanal, dll.
 │   └── index.js             # Entry point Express
-├── test/                    # Tes otomatis
+├── test/                    # Tes otomatis (layer-first)
+│   ├── helpers/             # Mock HTTP & fixture bersama
+│   ├── unit/                # Unit test per service, middleware, util, prisma
+│   └── integration/         # Integration test per service & middleware
 └── prisma.config.js         # Konfigurasi Prisma CLI
 ```
 

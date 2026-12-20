@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { MENU_CSV_PATH, parseMenuCsv } from "../prisma/menuCsv.js";
+import { MENU_CSV_PATH, parseMenuCsv } from "../../../prisma/menuCsv.js";
 
 const HEADER = "id_menu,kategori,nama_menu,harga";
 const csv = (...lines) => [HEADER, ...lines].join("\r\n");

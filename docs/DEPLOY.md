@@ -72,3 +72,5 @@ Setelah ini, setiap merge ke `main` otomatis men-deploy ulang Vercel dan kedua s
 - Batas percobaan login: dari HP dengan data seluler, login dengan password salah 5 kali sampai terkunci. Lalu login dengan benar dari laptop di jaringan lain. Laptop harus tetap bisa masuk. Kalau ikut terkunci, berarti `TRUST_PROXY_HOPS` di `agentris-server` kurang. Naikkan ke `3`, lalu ulangi pemeriksaan ini.
 
 Render paket gratis tidur setelah 15 menit tanpa request. Request pertama setelahnya bisa butuh sekitar satu menit.
+
+Untuk otomasi CI/CD melalui GitHub Actions (Lint, Test, Security Audit, Docker/GHCR, Deploy Hook, dan Smoke Test), lihat [CICD.md](CICD.md).

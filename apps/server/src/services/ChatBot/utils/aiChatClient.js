@@ -1,4 +1,8 @@
 import { getAIServiceHeaders } from '../../../utils/aiServiceHeaders.js'
+import {
+  CircuitBreakerError,
+  createCircuitBreaker,
+} from '../../../utils/circuitBreaker.js'
 
 const DEFAULT_AI_SERVICE_URL = 'http://127.0.0.1:8000'
 const DEFAULT_TIMEOUT_MS = 30000
@@ -29,9 +33,37 @@ export const getAITimeoutMs = () => {
 const isTimeoutError = (error) =>
   error?.name === 'TimeoutError' || error?.name === 'AbortError'
 
+const chatBreaker = createCircuitBreaker({
+  name: 'ai-chat',
+  failureThreshold: 3,
+  cooldownMs: 30_000,
+  maxConcurrent: 5,
+  getCooldownMs: (error) =>
+    error?.code === AI_ERROR_CODES.QUOTA_EXCEEDED ? 60_000 : 30_000,
+})
+
+export const resetChatCircuitBreaker = () => chatBreaker.reset()
+
 function toClientError(error, timeoutMs) {
   if (error instanceof AIChatClientError) {
     return error
+  }
+
+  if (error instanceof CircuitBreakerError) {
+    if (
+      error.code === 'CIRCUIT_OPEN' &&
+      error.lastFailureCode === AI_ERROR_CODES.QUOTA_EXCEEDED
+    ) {
+      return new AIChatClientError(
+        AI_ERROR_CODES.QUOTA_EXCEEDED,
+        'Kuota AI Service sedang habis',
+      )
+    }
+
+    return new AIChatClientError(
+      AI_ERROR_CODES.UNAVAILABLE,
+      'Layanan AI sedang dibatasi sementara, coba lagi nanti',
+    )
   }
 
   if (isTimeoutError(error)) {
@@ -80,51 +112,58 @@ export async function sendChatToAI(
   { timeoutMs = getAITimeoutMs() } = {},
 ) {
   try {
-    // Batas waktu berlaku sampai seluruh isi respons selesai dibaca.
-    const response = await fetch(`${getAIServiceUrl()}/chat`, {
-      method: 'POST',
-      headers: getAIServiceHeaders(),
-      redirect: 'error',
-      body: JSON.stringify({
-        text,
-        referenceDate,
-        userRole,
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
+    return await chatBreaker.execute(async () => {
+      try {
+        // Batas waktu berlaku sampai seluruh isi respons selesai dibaca.
+        const response = await fetch(`${getAIServiceUrl()}/chat`, {
+          method: 'POST',
+          headers: getAIServiceHeaders(),
+          redirect: 'error',
+          body: JSON.stringify({
+            text,
+            referenceDate,
+            userRole,
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        })
 
-    if (response.status === 429) {
-      throw new AIChatClientError(
-        AI_ERROR_CODES.QUOTA_EXCEEDED,
-        'Kuota AI Service sedang habis',
-      )
-    }
+        if (response.status === 429) {
+          throw new AIChatClientError(
+            AI_ERROR_CODES.QUOTA_EXCEEDED,
+            'Kuota AI Service sedang habis',
+          )
+        }
 
-    if (!response.ok) {
-      throw new AIChatClientError(
-        AI_ERROR_CODES.UNAVAILABLE,
-        `AI Service mengembalikan HTTP ${response.status}`,
-      )
-    }
+        if (!response.ok) {
+          throw new AIChatClientError(
+            AI_ERROR_CODES.UNAVAILABLE,
+            `AI Service mengembalikan HTTP ${response.status}`,
+          )
+        }
 
-    let data
+        let data
 
-    try {
-      data = await response.json()
-    } catch (error) {
-      if (isTimeoutError(error)) {
-        throw error
+        try {
+          data = await response.json()
+        } catch (error) {
+          if (isTimeoutError(error)) {
+            throw error
+          }
+
+          throw new AIChatClientError(
+            AI_ERROR_CODES.UNAVAILABLE,
+            'Respons AI Service tidak valid',
+          )
+        }
+
+        assertValidChatResponse(data)
+
+        return data
+      } catch (error) {
+        // Ubah ke AIChatClientError sebelum keluar execute agar error.code tercatat di breaker.
+        throw toClientError(error, timeoutMs)
       }
-
-      throw new AIChatClientError(
-        AI_ERROR_CODES.UNAVAILABLE,
-        'Respons AI Service tidak valid',
-      )
-    }
-
-    assertValidChatResponse(data)
-
-    return data
+    })
   } catch (error) {
     throw toClientError(error, timeoutMs)
   }

@@ -25,3 +25,7 @@ class DownloadTests(unittest.TestCase):
             self.assertEqual(set(models.iterdir()), {models / name for name in hashes})
             for name in hashes:
                 self.assertEqual((models / name).read_bytes(), b"installed")
+
+
+if __name__ == "__main__":
+    unittest.main()

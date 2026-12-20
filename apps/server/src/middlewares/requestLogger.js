@@ -9,10 +9,16 @@ const getLevel = (statusCode) => {
 const requestLogger = (req, res, next) => {
   const startedAt = performance.now()
   const path = req.originalUrl.split('?')[0]
+  const rawId = req.headers['x-request-id']
+  const requestId =
+    typeof rawId === 'string' && rawId.trim()
+      ? rawId.replace(/[\r\n\s]/g, '').slice(0, 64)
+      : ''
+  const reqSuffix = requestId ? ` [req=${requestId}]` : ''
 
   res.on('finish', () => {
     const duration = Math.round(performance.now() - startedAt)
-    console.log(`[${getLevel(res.statusCode)}] ${req.method} ${path} ${res.statusCode} - ${duration} ms`)
+    console.log(`[${getLevel(res.statusCode)}] ${req.method} ${path} ${res.statusCode} - ${duration} ms${reqSuffix}`)
   })
 
   next()

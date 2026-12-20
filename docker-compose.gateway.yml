@@ -1,0 +1,13 @@
+services:
+  gateway:
+    build:
+      context: ./gateway/nginx
+    container_name: agentris-gateway
+    ports:
+      - '8080:80'
+    environment:
+      SERVER_UPSTREAM: ${SERVER_UPSTREAM:-host.docker.internal:3000}
+      AI_UPSTREAM: ${AI_UPSTREAM:-host.docker.internal:8000}
+      CLIENT_UPSTREAM: ${CLIENT_UPSTREAM:-host.docker.internal:5173}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'

@@ -1,9 +1,9 @@
-import pytest
+import unittest
 
 from app.preprocessing import clean, normalize_text_v5
 
 
-@pytest.mark.parametrize(("text", "expected"), [
+CLEAN_CASES = [
     ("", ""),
     (" \t\n ", ""),
     ("🍲👍", ""),
@@ -25,10 +25,21 @@ from app.preprocessing import clean, normalize_text_v5
     ("saldo warung turun", "saldo warung turun ctx_uang_keluar"),
     ("saldo warung turun?", "saldo warung turun"),
     ("saldo warung bertambah; saldo warung turun", "saldo warung bertambah saldo warung turun"),
-])
-def test_clean(text, expected):
-    assert clean(text) == expected
+]
 
 
-def test_released_v5_preserves_its_training_vocabulary():
-    assert normalize_text_v5("Siji sotto, 2 porsi Rp25.000") == "siji sotto nominal porsi nominal"
+class PreprocessingTests(unittest.TestCase):
+    def test_clean(self):
+        for text, expected in CLEAN_CASES:
+            with self.subTest(text=text):
+                self.assertEqual(clean(text), expected)
+
+    def test_released_v5_preserves_its_training_vocabulary(self):
+        self.assertEqual(
+            normalize_text_v5("Siji sotto, 2 porsi Rp25.000"),
+            "siji sotto nominal porsi nominal",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

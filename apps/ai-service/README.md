@@ -75,7 +75,7 @@ Project Plan menempatkan model intent sebagai pengarah pesan pencatatan dan reka
 | `app/forecast_model.py` | Fitur kalender/lag dan wrapper model forecast penjualan harian |
 | `docs/` | Dokumentasi teknis AI Worker ([AI_WORKER.md](docs/AI_WORKER.md)) |
 | `scripts/` | Skrip unduh & verifikasi SHA-256 artefak model ([download_models.py](scripts/download_models.py)) |
-| `tests/` | Pengujian `unittest` (`test_agent_chat.py`, `test_api_key.py`, `test_download_models.py`) dan `pytest` (`test_preprocessing.py`) |
+| `tests/` | Pengujian layer-first: `tests/unit/` (`test_preprocessing.py`, `test_tool_manifest.py`, `test_llm_worker.py`, `test_chat_orchestrator.py`, `test_backend_client.py`, `test_download_models.py`) dan `tests/integration/` (`test_api_key.py`, `test_chat_endpoints.py`), dengan fixture bersama di `tests/fixtures.py` |
 | `training/` | Skrip pelatihan intent, sentimen, forecast, serta skrip evaluasi perbandingan |
 | `models/` | Joblib aktif dan `intent_config.json` |
 
@@ -176,7 +176,7 @@ Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transak
 
 Normalisasi dasar mengubah teks ke huruf kecil, mengganti angka seperti `20rb` dan `17.000` dengan token `nominal`, lalu merapikan simbol dan spasi. Varian v2 juga mengenali nominal yang ditulis dengan huruf, seperti `tujuh puluh dua ribu`. V3 mengenali pola tanggal, waktu, dan singkatan. V4 menambahkan token untuk istilah organisasi, topik matematika, dan nominal yang belum disebut. Pipeline TF-IDF memuat fungsi normalisasi yang sama saat pelatihan dan prediksi, sehingga API menerima teks mentah. [Kode preprocessing](app/preprocessing.py).
 
-Kedua model pada eksperimen di bawah memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/test_preprocessing.py)
+Kedua model pada eksperimen di bawah memakai `clean()` di dalam pipeline TF-IDF saat fit dan prediksi. Contohnya, `"Loro sotto Rp25.000 🍲"` menjadi `"2 soto nominal"`. Tes mencakup input kosong, emoji, angka Indonesia dan Jawa, slang, tanggal, waktu, serta konteks uang masuk dan keluar. Model pada rilis `ai-models-v1` memakai `normalize_text_v5()` sesuai kosakata saat dilatih. [Tes preprocessing](tests/unit/test_preprocessing.py)
 
 Jalankan tes dari `apps/ai-service` dengan virtual environment aktif.
 
@@ -608,13 +608,15 @@ Respons galat memuat `error.code` dan `error.message`.
 
 ### Pengujian preprocessing dan service
 
-Unit test berbasis `unittest` (`test_agent_chat.py`, `test_api_key.py`, `test_download_models.py`) dapat dijalankan langsung tanpa dependensi dev:
+Seluruh test di `tests/unit/` dan `tests/integration/` dapat dijalankan langsung dengan `unittest` tanpa dependensi dev (lihat juga [Peta Testing](../../docs/TESTING.md)):
 
 ```shell
-python -m unittest tests/test_agent_chat.py tests/test_api_key.py tests/test_download_models.py
+python -m unittest discover -s tests -t . -v
+python -m unittest discover -s tests/unit -t . -v
+python -m unittest discover -s tests/integration -t . -v
 ```
 
-Untuk menjalankan seluruh test termasuk `test_preprocessing.py` (membutuhkan `pytest`):
+Untuk menjalankan seluruh test menggunakan `pytest`:
 
 ```shell
 python -m pip install -r requirements-dev.txt
@@ -642,7 +644,7 @@ Empat contoh berikut dikirim ke `POST /classify` menggunakan FastAPI TestClient 
 | Pesan belum lengkap, batal, lalu konfirmasi draf baru | Laporan AI Worker mencatat PASS untuk permintaan informasi yang kurang, pembatalan, serta penyimpanan setelah konfirmasi. | Hasil integrasi lokal yang dilaporkan tim. Saat mengulang di demo, cocokkan jumlah transaksi sebelum batal dan setelah konfirmasi. |
 | Rekap satu bulan | Tes memeriksa bahwa `get_transactions` dipanggil untuk 1–30 November 2026. Fixture berisi Rp20.000 pemasukan dan Rp10.000 pengeluaran. Balasan simulasi menyebut selisih Rp10.000. | Lulus dengan Gemini dan hasil baca backend simulasi. Pencocokan chat, dasbor, dan hitung manual dengan transaksi pembanding di bulan lain masih perlu dibuktikan pada demo aktif. |
 
-[Tes draf dan rekap versi aktif](tests/test_agent_chat.py) · [Hasil integrasi lokal yang dicatat tim](docs/AI_WORKER.md#14-testing-results)
+[Tes draf dan rekap versi aktif](tests/unit/test_llm_worker.py) · [Hasil integrasi lokal yang dicatat tim](docs/AI_WORKER.md#14-testing-results)
 
 ### Menjalankan ulang training
 
