@@ -63,8 +63,14 @@ paths:
       operationId: addUlasan
       summary: Simpan 1–50 ulasan dan analisis sentimen AI
       description: |
-        Jika AI Service tidak merespons dalam 8 detik atau error, ulasan tetap disimpan
-        dengan `sentimen: null` dan `confidence: null`.
+        - **Saat `RABBITMQ_URL` aktif (asinkron):** server langsung menyimpan ulasan
+          dengan `sentimen: null` dan `confidence: null` (`201`), lalu mem-publish event
+          `ulasan.sentiment.requested` ke RabbitMQ. Consumer (embedded di server atau worker
+          terpisah via `npm run worker:sentiment`) menganalisis sentimen di belakang layar
+          dengan retry 3x (TTL 15 detik) dan Dead-Letter Queue (`ulasan.sentiment.dlq`).
+        - **Saat `RABBITMQ_URL` kosong (sinkron):** analisis berjalan langsung (timeout 8
+          detik); jika AI Service tidak merespons atau error, ulasan tetap disimpan dengan
+          `sentimen: null` dan `confidence: null`.
       security:
         - accessCookie: []
         - bearerAuth: []
