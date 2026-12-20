@@ -10,7 +10,10 @@
  *
  * Cara jalankan (PowerShell):
  *   $env:DASHBOARD_EMAIL="demo@agentris.com"; $env:DASHBOARD_PASSWORD="<password>"
+ *   $env:AI_INTERNAL_API_KEY="<kunci_lokal>"
  *   node data-science/tests/rekap_integration_test.mjs
+ * Mode bawaan memakai API transaksi dan klasifikasi lokal saja.
+ * Tambahkan --with-llm hanya untuk pengujian chat yang bisa memakai kuota.
  */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -21,7 +24,7 @@ import {
   computeTopMenus,
   computeTransactionHighlights,
 } from '../../apps/client/src/utils/transactionStats.js'
-import { buildDashboardChart } from '../../apps/client/src/utils/dashboardChart.js'
+import { normalizeDashboardChart } from './client_chart.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = Number(process.env.DASHBOARD_PORT || 3000)
@@ -126,6 +129,9 @@ async function main() {
     cleanup: {},
   }
 
+  const withLlm = process.argv.includes('--with-llm')
+  const apiKey = process.env.AI_INTERNAL_API_KEY
+  assert.ok(apiKey, 'AI_INTERNAL_API_KEY wajib diisi untuk klasifikasi lokal')
   await login()
 
   try {
@@ -135,7 +141,7 @@ async function main() {
     assert.equal(preNov.json.data.transactions.length, 0, 'November 2026 harus kosong sebelum uji')
     assert.equal(preJul.json.data.transactions.length, 0, 'Juli 2026 harus kosong sebelum uji')
 
-    // Cari menu Soto ayam (Rp10.000) & Soto sapi (Rp15.000) dari database
+    // Cari menu Soto ayam (Rp10.000) & Soto sapi (Rp14.000) dari database
     const menuRes = await apiFetch('/menus', { expectedStatus: 200 })
     const menus = menuRes.json.data.menus ?? menuRes.json.data
     const sotoAyam = menus.find((m) => m.name.toLowerCase() === 'soto ayam' || m.namaMenu?.toLowerCase() === 'soto ayam')
@@ -169,7 +175,7 @@ async function main() {
     const novOutItems = novOut.json.data.records ?? novOut.json.data.items ?? [novOut.json.data]
     for (const it of novOutItems) createdPengeluaranIds.push(it.id ?? it.idPengeluaran)
 
-    // 2. Masukkan transaksi tambahan di bulan lain (Juli 2026): Pemasukan Rp15.000 & Pengeluaran Rp5.000
+    // 2. Masukkan transaksi tambahan di bulan lain (Juli 2026): Pemasukan Rp14.000 & Pengeluaran Rp5.000
     const julIn = await apiFetch('/penjualan', {
       method: 'POST',
       body: {
@@ -202,18 +208,19 @@ async function main() {
     const clientBalance = computeBalance(novLedger.transactions)
     const clientHighlights = computeTransactionHighlights(novLedger.transactions)
     const clientTopMenus = computeTopMenus(novLedger.transactions)
-    const clientChart = buildDashboardChart(novLedger.transactions, 'custom', '2026-11-01', '2026-11-30')
+    const clientChart = normalizeDashboardChart(novDash.chart, novDash.highlights, novDash.filter, new Date('2026-11-30T12:00:00Z'))
 
     assert.deepEqual(novLedger.balance, expectedManual)
     assert.deepEqual(novDash.balance, expectedManual)
     assert.deepEqual(clientBalance, expectedManual)
     assert.equal(novDash.highlights.totalNota, 1)
     assert.equal(clientHighlights.totalNota, 1)
-    assert.equal(clientChart.data.reduce((s, p) => s + p.pemasukan, 0), 20000)
-    assert.equal(clientChart.data.reduce((s, p) => s + p.pengeluaran, 0), 10000)
+    assert.equal(clientChart.series.reduce((s, p) => s + p.pemasukan, 0), 20000)
+    assert.equal(clientChart.series.reduce((s, p) => s + p.pengeluaran, 0), 10000)
 
     // Verifikasi isolasi bulan pembanding (Juli 2026) memakai harga resmi menu dari katalog
     const julPrice = Number(sotoSapi.price ?? sotoSapi.harga)
+    assert.equal(julPrice, 14000)
     const julDash = (await apiFetch('/dashboard?period=custom&startDate=2026-07-01&endDate=2026-07-31', { expectedStatus: 200 })).json.data
     assert.deepEqual(julDash.balance, { pemasukan: julPrice, pengeluaran: 5000, selisih: julPrice - 5000 })
 
@@ -232,95 +239,130 @@ async function main() {
 
     // 4. Uji Rekap melalui AI Classifier (/classify) & ChatBot (/api/chat)
     const rekapPrompt = 'Berapa rekap pemasukan dan pengeluaran warung bulan November 2026?'
-    const clsRes = await fetch(`${AI_BASE}/classify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: rekapPrompt }),
-    })
-    const clsJson = await clsRes.json()
-
-    const chatRekapRes = await apiFetch('/chat', {
-      method: 'POST',
-      body: { text: rekapPrompt },
-      expectedStatus: 200,
-    })
-    const chatReply = chatRekapRes.json.data?.reply ?? ''
-    const hasExpectedNumbers = chatReply.includes('20.000') && chatReply.includes('10.000')
-
-    results.chat_rekap = {
-      prompt: rekapPrompt,
-      ai_classify_status: clsRes.status,
-      ai_classify: clsJson,
-      chat_api_status: chatRekapRes.status,
-      chat_reply: chatReply,
-      confirmation: chatRekapRes.json.data?.confirmation ?? null,
-      classifier_pass: clsJson.intent === 'rekap' && clsJson.perlu_konfirmasi === false,
-      rekap_chat_end_to_end_pass: hasExpectedNumbers,
-    }
-
-    // 5. Uji alur pencatatan transaksi lewat chat (draf -> konfirmasi -> cek rekap bertambah -> cleanup)
-    const chatWritePrompt = 'Tanggal 2026-11-20 beli es batu untuk warung 5000'
-    const chatWriteRes = await apiFetch('/chat', {
-      method: 'POST',
-      body: { text: chatWritePrompt },
-      expectedStatus: 200,
-    })
-    const conf = chatWriteRes.json.data?.confirmation
-    if (conf?.actionId) {
-      const confirmRes = await apiFetch('/chat/confirm', {
+    async function classify(text) {
+      const response = await fetch(`${AI_BASE}/classify`, {
         method: 'POST',
-        body: { actionId: conf.actionId, decision: 'approved' },
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+        redirect: 'error',
+        body: JSON.stringify({ text }),
       })
-      const chatResult = confirmRes.json.data?.result ?? {}
-      const chatIds = []
-      if (Array.isArray(chatResult.idPengeluaran)) {
-        chatIds.push(...chatResult.idPengeluaran)
-      } else if (chatResult.idPengeluaran) {
-        chatIds.push(chatResult.idPengeluaran)
-      }
-      if (Array.isArray(chatResult.records)) {
-        for (const r of chatResult.records) if (r.id ?? r.idPengeluaran) chatIds.push(r.id ?? r.idPengeluaran)
-      }
-      for (const id of chatIds) createdPengeluaranIds.push(id)
-      const afterDash = (await apiFetch('/dashboard?period=custom&startDate=2026-11-01&endDate=2026-11-30', { expectedStatus: 200 })).json.data
-      results.chat_write_flow = {
-        prompt: chatWritePrompt,
-        draft_created: true,
-        action_id: conf.actionId,
-        tool: conf.tool,
-        confirm_status: confirmRes.status,
-        saved_ids: chatIds,
-        november_balance_after_chat: afterDash.balance,
-        pass: confirmRes.status === 201 && afterDash.balance.pengeluaran === 15000 && afterDash.balance.selisih === 5000,
-      }
-    } else {
-      results.chat_write_flow = {
-        prompt: chatWritePrompt,
-        draft_created: false,
-        reply: chatWriteRes.json.data?.reply ?? '',
-        pass: false,
-      }
+      assert.equal(response.status, 200)
+      return response.json()
     }
+    const clsJson = await classify(rekapPrompt)
+    assert.equal(clsJson.intent, 'rekap')
+    assert.equal(clsJson.perlu_konfirmasi, false)
 
-    // 6. Uji 10 pesan batas konteks (SYN-LK-175..179, SYN-LK-186..190) lewat POST /api/chat
-    const oocItems = loadOocTestMessages()
-    for (const item of oocItems) {
-      const r = await apiFetch('/chat', {
+    if (!withLlm) {
+      results.chat_rekap = { classifier_pass: true, intent: clsJson.intent, chat: 'SKIPPED' }
+      const samples = loadOocTestMessages()
+      assert.equal(samples.length, 10)
+      results.classifier_ooc = []
+      for (const item of samples) {
+        const { intent } = await classify(item.text)
+        assert.equal(intent, 'di_luar_konteks', item.id)
+        results.classifier_ooc.push({ id: item.id, intent })
+      }
+      const extra = await apiFetch('/pengeluaran', {
         method: 'POST',
-        body: { text: item.text },
+        body: { tanggal: '2026-11-20', kategori: 'Umum', items: [{ item: 'Es batu uji', harga: 5000 }] },
+        expectedStatus: 201,
+      })
+      for (const item of extra.json.data.records ?? extra.json.data.items ?? [extra.json.data]) {
+        createdPengeluaranIds.push(item.id ?? item.idPengeluaran)
+      }
+      const after = { pemasukan: 20000, pengeluaran: 15000, selisih: 5000 }
+      for (const route of ['dashboard', 'catatan']) {
+        const current = await apiFetch(`/${route}?period=custom&startDate=2026-11-01&endDate=2026-11-30`, { expectedStatus: 200 })
+        assert.deepEqual(current.json.data.balance, after)
+      }
+      const control = await apiFetch('/dashboard?period=custom&startDate=2026-07-01&endDate=2026-07-31', { expectedStatus: 200 })
+      assert.deepEqual(control.json.data.balance, julDash.balance)
+      results.api_expense = after
+    } else {
+      const chatRekapRes = await apiFetch('/chat', {
+        method: 'POST',
+        body: { text: rekapPrompt },
         expectedStatus: 200,
       })
-      const reply = r.json.data?.reply ?? ''
-      const confirmation = r.json.data?.confirmation ?? null
-      const passed = r.status === 200 && confirmation === null && reply.toLowerCase().includes('hanya dapat membantu')
-      results.chat_ooc_10.push({
-        id: item.id,
-        text: item.text,
-        status: r.status,
-        confirmation_null: confirmation === null,
-        reply,
-        pass: passed,
+      const chatReply = chatRekapRes.json.data?.reply ?? ''
+      const hasExpectedNumbers = chatReply.includes('20.000') && chatReply.includes('10.000')
+
+      results.chat_rekap = {
+        prompt: rekapPrompt,
+        ai_classify_status: 200,
+        ai_classify: clsJson,
+        chat_api_status: chatRekapRes.status,
+        chat_reply: chatReply,
+        confirmation: chatRekapRes.json.data?.confirmation ?? null,
+        classifier_pass: clsJson.intent === 'rekap' && clsJson.perlu_konfirmasi === false,
+        rekap_chat_end_to_end_pass: hasExpectedNumbers,
+      }
+
+      // 5. Uji alur pencatatan transaksi lewat chat (draf -> konfirmasi -> cek rekap bertambah -> cleanup)
+      const chatWritePrompt = 'Tanggal 2026-11-20 beli es batu untuk warung 5000'
+      const chatWriteRes = await apiFetch('/chat', {
+        method: 'POST',
+        body: { text: chatWritePrompt },
+        expectedStatus: 200,
       })
+      const conf = chatWriteRes.json.data?.confirmation
+      if (conf?.actionId) {
+        const confirmRes = await apiFetch('/chat/confirm', {
+          method: 'POST',
+          body: { actionId: conf.actionId, decision: 'approved' },
+        })
+        const chatResult = confirmRes.json.data?.result ?? {}
+        const chatIds = []
+        if (Array.isArray(chatResult.idPengeluaran)) {
+          chatIds.push(...chatResult.idPengeluaran)
+        } else if (chatResult.idPengeluaran) {
+          chatIds.push(chatResult.idPengeluaran)
+        }
+        if (Array.isArray(chatResult.records)) {
+          for (const r of chatResult.records) if (r.id ?? r.idPengeluaran) chatIds.push(r.id ?? r.idPengeluaran)
+        }
+        for (const id of chatIds) createdPengeluaranIds.push(id)
+        const afterDash = (await apiFetch('/dashboard?period=custom&startDate=2026-11-01&endDate=2026-11-30', { expectedStatus: 200 })).json.data
+        results.chat_write_flow = {
+          prompt: chatWritePrompt,
+          draft_created: true,
+          action_id: conf.actionId,
+          tool: conf.tool,
+          confirm_status: confirmRes.status,
+          saved_ids: chatIds,
+          november_balance_after_chat: afterDash.balance,
+          pass: confirmRes.status === 201 && afterDash.balance.pengeluaran === 15000 && afterDash.balance.selisih === 5000,
+        }
+      } else {
+        results.chat_write_flow = {
+          prompt: chatWritePrompt,
+          draft_created: false,
+          reply: chatWriteRes.json.data?.reply ?? '',
+          pass: false,
+        }
+      }
+
+      // 6. Uji 10 pesan batas konteks (SYN-LK-175..179, SYN-LK-186..190) lewat POST /api/chat
+      const oocItems = loadOocTestMessages()
+      for (const item of oocItems) {
+        const r = await apiFetch('/chat', {
+          method: 'POST',
+          body: { text: item.text },
+          expectedStatus: 200,
+        })
+        const reply = r.json.data?.reply ?? ''
+        const confirmation = r.json.data?.confirmation ?? null
+        const passed = r.status === 200 && confirmation === null && reply.toLowerCase().includes('hanya dapat membantu')
+        results.chat_ooc_10.push({
+          id: item.id,
+          text: item.text,
+          status: r.status,
+          confirmation_null: confirmation === null,
+          reply,
+          pass: passed,
+        })
+      }
     }
   } finally {
     await cleanup()
@@ -333,7 +375,8 @@ async function main() {
     }
   }
 
-  if (AS_JSON) {
+  assert.ok(results.cleanup.clean, 'Transaksi uji masih tersisa')
+  if (AS_JSON || !withLlm) {
     console.log(JSON.stringify(results, null, 2))
   } else {
     console.log('1. Skenario Rekap 2 Bulan (Nov Rp20.000/Rp10.000 vs Jul):', results.scenario_rekap.status)
