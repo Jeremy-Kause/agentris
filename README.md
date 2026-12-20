@@ -164,7 +164,7 @@ Isi bawaan `apps/client/.env` sudah mengarah ke backend lokal, jadi tidak perlu 
 
 ## Model Machine Learning
 
-Ketiga model tersedia di [GitHub Release ai-models-v1](https://github.com/alventendrawan123/agentris/releases/tag/ai-models-v1).
+Ketiga model tersedia di [Google Drive](https://drive.google.com/drive/folders/1ebmkX3neb41PP--_lz3JyuVagyk2Z0hK?usp=sharing) dan [GitHub Release ai-models-v1](https://github.com/alventendrawan123/agentris/releases/tag/ai-models-v1).
 
 | Model | Fungsi | Unduh |
 | --- | --- | --- |
@@ -183,7 +183,7 @@ model = joblib.load("models/intent_model.joblib")
 print(model.predict(["terjual 3 soto ayam dan 2 teh es"]))  # ['pemasukan']
 ```
 
-Muat file `.joblib` hanya dari tautan di atas, karena file joblib dari sumber lain bisa menjalankan kode berbahaya. Cara model dilatih dan hasil evaluasinya ada di [README layanan AI](apps/ai-service/README.md).
+Sebelum memuat file `.joblib` yang diunduh manual, cocokkan nilai SHA-256 setiap file dengan daftar di [download_models.py](apps/ai-service/scripts/download_models.py). Jangan muat file jika nilainya berbeda karena file `.joblib` dapat menjalankan kode berbahaya. Cara model dilatih dan hasil evaluasinya ada di [README layanan AI](apps/ai-service/README.md).
 
 ## Menjalankan aplikasi
 
