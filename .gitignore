@@ -23,6 +23,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+/Design/
 
 # Streamlit Community Cloud
 .streamlit/secrets.toml
