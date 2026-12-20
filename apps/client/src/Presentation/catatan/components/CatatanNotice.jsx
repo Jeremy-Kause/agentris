@@ -24,28 +24,33 @@ function CatatanNotice({ notice, onClose }) {
         />
         <span className="min-w-0 flex-1 font-medium">{notice.message}</span>
 
-        {notice.actions?.map((action) =>
-          action.to ? (
-            <Link
-              key={action.label}
-              to={action.to}
-              className="inline-flex h-9 items-center justify-center rounded-[10px] px-2.5 text-sm font-semibold text-white underline underline-offset-4 transition-colors hover:bg-white/10"
-            >
-              {action.label}
-            </Link>
-          ) : (
-            <button
-              key={action.label}
-              type="button"
-              onClick={() => {
-                onClose?.()
-                void action.onClick?.()
-              }}
-              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-[10px] border border-white/50 bg-transparent px-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
-            >
-              {action.label}
-            </button>
-          ),
+        {/* Di HP tombol aksi turun ke baris kedua supaya tidak menimpa pesan. */}
+        {notice.actions?.length > 0 && (
+          <div className="order-last flex basis-full justify-end gap-2 sm:order-none sm:basis-auto sm:gap-3">
+            {notice.actions.map((action) =>
+              action.to ? (
+                <Link
+                  key={action.label}
+                  to={action.to}
+                  className="inline-flex h-9 items-center justify-center rounded-[10px] px-2.5 text-sm font-semibold text-white underline underline-offset-4 transition-colors hover:bg-white/10"
+                >
+                  {action.label}
+                </Link>
+              ) : (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={() => {
+                    onClose?.()
+                    void action.onClick?.()
+                  }}
+                  className="inline-flex h-9 cursor-pointer items-center justify-center rounded-[10px] border border-white/50 bg-transparent px-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
+                >
+                  {action.label}
+                </button>
+              ),
+            )}
+          </div>
         )}
 
         <button

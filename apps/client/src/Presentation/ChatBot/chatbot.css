@@ -46,6 +46,16 @@
   outline-offset: 2px;
 }
 
+/* Kotak ketik pesan: garis fokus mengikuti bingkai luar, bukan textarea di dalamnya. */
+.chatbot-audit-theme [data-slot='input-group-control']:focus-visible {
+  outline: none;
+}
+
+.chatbot-audit-theme [data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+}
+
 @keyframes chatbot-shimmer {
   0% {
     background-position: 200% 0;
