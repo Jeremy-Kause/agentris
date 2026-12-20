@@ -5,6 +5,7 @@ import express from 'express'
 import routes from './routes/index.js'
 import { NotFoundError } from './exceptions/index.js'
 import errorHandler from './middlewares/error.js'
+import requestLogger from './middlewares/requestLogger.js'
 
 const app = express()
 const HOST = process.env.HOST || 'localhost'
@@ -17,6 +18,7 @@ if (TRUST_PROXY_HOPS > 0) {
   app.set('trust proxy', TRUST_PROXY_HOPS)
 }
 
+app.use(requestLogger)
 app.use(cors({ origin: CLIENT_URL, credentials: true }))
 app.use(express.json())
 app.use(cookieParser())
