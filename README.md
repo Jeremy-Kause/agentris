@@ -28,6 +28,47 @@ Fitur utama:
 - **Menu:** mengatur daftar menu dan harga.
 - **Ulasan:** mengumpulkan ulasan pelanggan dan memberi label positif atau negatif secara otomatis.
 
+## Alur kerja
+
+Transaksi bisa masuk lewat chat atau formulir. Keduanya diperiksa backend sebelum disimpan, lalu langsung muncul di Riwayat dan Dasbor.
+
+```mermaid
+flowchart TD
+    A(["Pemilik atau staf login"]) --> B{"Cara mencatat"}
+
+    B -->|"Chat"| C["Tulis pesan"]
+    C --> D{"Model intent<br/>menyaring pesan"}
+    D -->|"Di luar urusan warung"| T["Ditolak dengan sopan"]
+    D -->|"Urusan warung"| E{"Gemini memahami<br/>permintaan"}
+    E -->|"Pengeluaran pribadi"| T
+    E -->|"Tanya rekap"| R["Ambil data lewat backend,<br/>lalu balas di chat"]
+    E -->|"Catat transaksi"| F["Siapkan draf"]
+    F --> G{"Pengguna memeriksa<br/>dan mengubah draf"}
+    G -->|"Batal"| X["Tidak disimpan"]
+    G -->|"Simpan"| V
+
+    B -->|"Formulir"| M["Pilih menu atau<br/>isi pengeluaran"]
+    M --> V["Backend memeriksa data"]
+
+    V --> DB[("Database")]
+    DB --> H["Riwayat"]
+    DB --> I["Dasbor"]
+```
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+    W["Aplikasi web<br/>React, Vercel"] <-->|"REST API"| B["Backend<br/>Express, Railway"]
+    B <--> DB[("PostgreSQL<br/>Supabase")]
+    B <-->|"REST API"| A["Layanan AI<br/>FastAPI, Railway"]
+    A --> M["Model intent<br/>dan sentimen"]
+    A <--> G["Gemini"]
+    S["Dasbor analisis<br/>Streamlit"] -->|"REST API"| B
+```
+
+Aplikasi web tidak pernah memanggil layanan AI secara langsung. Semua permintaan melewati backend. Rincian tiap alur ada di [kontrak API](docs/API_CONTRACT.md#2-arsitektur--alur).
+
 Agentris terdiri dari tiga bagian yang terhubung lewat REST API:
 
 | Bagian | Teknologi | Panduan |
