@@ -1,0 +1,234 @@
+components:
+  securitySchemes:
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: accessToken
+      description: Cookie HttpOnly accessToken yang diset oleh POST /api/auth/login (path `/`).
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+      description: Cookie HttpOnly refreshToken yang diset oleh POST /api/auth/login (path `/api/auth`).
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Alternatif header Authorization untuk pengujian via Postman atau cURL.
+    internalApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Secret bersama AI_INTERNAL_API_KEY khusus komunikasi Server <-> AI Service.
+
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [status, message]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        message:
+          type: string
+
+    ErrorEnvelope:
+      type: object
+      required: [status, message]
+      properties:
+        status:
+          type: string
+          enum: [fail, error]
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+          description: 'Detail tambahan opsional (mis. `{ "code": "AI_TIMEOUT" }`).'
+
+    Pagination:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          example: 1
+        totalPages:
+          type: integer
+          minimum: 0
+          example: 1
+
+    Channel:
+      type: string
+      enum: [Umum, GoFood, ShopeeFood]
+      default: Umum
+      description: Kanal transaksi resmi (dipakai sebagai `sumberPesanan` dan `kategori`).
+
+    SumberData:
+      type: string
+      enum: [aplikasi, chat, sintetis, primer]
+      description: Asal catatan transaksi (dihitung server, tidak dikirim dari client).
+
+    DateOnly:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      example: '2026-12-18'
+
+    Balance:
+      type: object
+      required: [pemasukan, pengeluaran, selisih]
+      properties:
+        pemasukan:
+          type: integer
+          example: 23000
+        pengeluaran:
+          type: integer
+          example: 74000
+        selisih:
+          type: integer
+          example: -51000
+
+    User:
+      type: object
+      required: [id, nama, initials, email, role]
+      properties:
+        id:
+          type: string
+          example: USR-001
+        nama:
+          type: string
+          example: Pemilik Warung
+        initials:
+          type: string
+          example: PW
+        email:
+          type: string
+          format: email
+          example: pemilik@contoh.com
+        role:
+          type: string
+          enum: [owner, staff]
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-01T01:55:00.000Z'
+
+    SentimentCounts:
+      type: object
+      required: [total, positif, netral, negatif, belumDianalisis, positifPct, netralPct, negatifPct]
+      properties:
+        total:
+          type: integer
+          example: 10
+        positif:
+          type: integer
+          example: 7
+        netral:
+          type: integer
+          example: 1
+        negatif:
+          type: integer
+          example: 2
+        belumDianalisis:
+          type: integer
+          example: 0
+        positifPct:
+          type: integer
+          example: 70
+        netralPct:
+          type: integer
+          example: 10
+        negatifPct:
+          type: integer
+          example: 20
+
+  parameters:
+    StartDate:
+      name: startDate
+      in: query
+      schema:
+        $ref: '#/components/schemas/DateOnly'
+      description: Tanggal awal filter (YYYY-MM-DD, inklusif).
+    EndDate:
+      name: endDate
+      in: query
+      schema:
+        $ref: '#/components/schemas/DateOnly'
+      description: Tanggal akhir filter (YYYY-MM-DD, inklusif).
+
+  responses:
+    BadRequest:
+      description: Input atau query tidak valid (400)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Validasi input gagal
+    Unauthorized:
+      description: Belum login, token tidak valid, atau X-API-Key salah (401)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Autentikasi diperlukan
+    Forbidden:
+      description: Tidak memiliki hak akses (403)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Akses ditolak
+    NotFound:
+      description: Resource tidak ditemukan (404)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Resource tidak ditemukan
+    Conflict:
+      description: Konflik data atau duplikasi (409)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Data sudah terdaftar
+    TooManyRequests:
+      description: Terlalu banyak percobaan (429)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: fail
+            message: Terlalu banyak percobaan, coba lagi nanti
+    ServiceUnavailable:
+      description: Layanan internal/AI tidak tersedia (503)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            status: error
+            message: Layanan AI sedang tidak tersedia
+            data:
+              code: AI_UNAVAILABLE

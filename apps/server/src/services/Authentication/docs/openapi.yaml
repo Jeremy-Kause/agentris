@@ -1,0 +1,139 @@
+paths:
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Login pengguna
+      description: |
+        Autentikasi akun owner/staf. Token JWT dikirim lewat cookie `HttpOnly`
+        (`accessToken` path `/` dan `refreshToken` path `/api/auth`), tidak pernah di body JSON.
+        Dibatasi maksimal **5 login gagal per 15 menit per IP**.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: pemilik@contoh.com
+                password:
+                  type: string
+                  format: password
+                  example: rahasia123
+      responses:
+        '200':
+          description: Login berhasil (cookie accessToken & refreshToken diset)
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Berisi cookie HttpOnly accessToken dan refreshToken
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [user]
+                        properties:
+                          user:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/User'
+              example:
+                status: success
+                message: Login berhasil
+                data:
+                  user:
+                    id: USR-001
+                    nama: Pemilik Warung
+                    initials: PW
+                    email: pemilik@contoh.com
+                    role: owner
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          description: Email atau password salah
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/ErrorEnvelope'
+              example:
+                status: fail
+                message: Email atau password salah
+        '429':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/TooManyRequests'
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      operationId: refreshToken
+      summary: Perbarui access token
+      description: |
+        Menerbitkan cookie `accessToken` baru menggunakan cookie `refreshToken`
+        (atau fallback body `{ "refreshToken": "..." }` untuk pengujian API).
+      security:
+        - refreshCookie: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 1
+                  description: Fallback opsional bila tidak memakai cookie.
+      responses:
+        '200':
+          description: Token berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+              example:
+                status: success
+                message: Token berhasil diperbarui
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      summary: Logout pengguna
+      description: Mencabut refreshToken (jika ada) dan menghapus kedua cookie autentikasi. Tidak membutuhkan accessToken.
+      security:
+        - refreshCookie: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+              example:
+                status: success
+                message: Logout berhasil

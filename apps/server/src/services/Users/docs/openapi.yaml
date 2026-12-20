@@ -1,0 +1,164 @@
+paths:
+  /auth/me:
+    get:
+      tags: [Users]
+      operationId: getMe
+      summary: Profil pengguna aktif
+      description: Mengembalikan profil pengguna yang sedang login langsung di field `data` (tanpa dibungkus `user`).
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/User'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+  /auth/me/password:
+    patch:
+      tags: [Users]
+      operationId: changePassword
+      summary: Ganti password pengguna aktif
+      description: |
+        Mengganti password akun sendiri dan mencabut semua refresh token perangkat lain.
+        Password lama salah mengembalikan `400` (bukan `401`) agar klien tidak menganggap sesi habis.
+        Dibatasi 5 percobaan salah per 15 menit per akun.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [passwordLama, passwordBaru]
+              properties:
+                passwordLama:
+                  type: string
+                  format: password
+                  maxLength: 100
+                passwordBaru:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 100
+                  description: Wajib berbeda dari `passwordLama`.
+      responses:
+        '200':
+          description: Password berhasil diganti
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+              example:
+                status: success
+                message: Password berhasil diganti
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '429':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/TooManyRequests'
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: getUsers
+      summary: Daftar semua akun (owner)
+      description: Hanya dapat diakses role `owner`. Urut berdasarkan `id`.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar akun berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [users]
+                        properties:
+                          users:
+                            type: array
+                            items:
+                              $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/User'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+
+    post:
+      tags: [Users]
+      operationId: createStaff
+      summary: Tambah akun staf (owner)
+      description: Hanya dapat diakses role `owner`. Role selalu `staff`.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nama, email, password]
+              properties:
+                nama:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: Staf Kasir
+                email:
+                  type: string
+                  format: email
+                  maxLength: 150
+                  example: staf@contoh.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 100
+      responses:
+        '201':
+          description: Akun staf berhasil dibuat
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [user]
+                        properties:
+                          user:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/User'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Conflict'

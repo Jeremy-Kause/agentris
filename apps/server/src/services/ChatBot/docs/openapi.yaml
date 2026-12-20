@@ -1,0 +1,306 @@
+paths:
+  /chat:
+    post:
+      tags: [ChatBot]
+      operationId: sendChatMessage
+      summary: Kirim pesan ke asisten AI
+      description: |
+        Mengembalikan jawaban teks (`confirmation: null`) atau kartu draft transaksi
+        yang berlaku **15 menit** dan harus disetujui via `POST /chat/confirm`.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                  example: Terjual 3 soto ayam dan 2 teh es
+      responses:
+        '200':
+          description: Pesan berhasil diproses atau draft transaksi berhasil dibuat
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [reply, confirmation]
+                        properties:
+                          reply:
+                            type: string
+                          confirmation:
+                            anyOf:
+                              - $ref: '#/components/schemas/ConfirmationCard'
+                              - type: 'null'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '503':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/ServiceUnavailable'
+        '504':
+          description: AI Service melewati batas waktu (`data.code = AI_TIMEOUT`)
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/ErrorEnvelope'
+              example:
+                status: error
+                message: Layanan AI tidak merespons tepat waktu
+                data:
+                  code: AI_TIMEOUT
+
+  /chat/confirm:
+    post:
+      tags: [ChatBot]
+      operationId: confirmChatAction
+      summary: Setujui atau tolak draft transaksi chat
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actionId, decision]
+              properties:
+                actionId:
+                  type: string
+                  minLength: 1
+                  maxLength: 36
+                  example: ACT-7K3P9X2A
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+                payload:
+                  type: object
+                  required: [total]
+                  properties:
+                    total:
+                      type: integer
+                      minimum: 0
+                  additionalProperties: true
+                  description: Draft hasil edit pengguna (server menghitung ulang dan menolak 409 jika total berbeda).
+      responses:
+        '200':
+          description: Draft dibatalkan (`decision = rejected`)
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+        '201':
+          description: Draft disetujui dan transaksi tersimpan (`decision = approved`)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+        '409':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Conflict'
+
+  /chat/history:
+    get:
+      tags: [ChatBot]
+      operationId: getChatHistory
+      summary: Riwayat chat milik pengguna aktif
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Riwayat chat berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [chats, pagination]
+                        properties:
+                          chats:
+                            type: array
+                            items:
+                              type: object
+                              additionalProperties: true
+                          pagination:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Pagination'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+  /chat/tools:
+    get:
+      tags: [ChatBot Internal]
+      operationId: getToolsManifest
+      summary: Katalog tool untuk AI Service (internal)
+      security:
+        - internalApiKey: []
+      responses:
+        '200':
+          description: Daftar tool berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [version, executeEndpoint, tools]
+                        properties:
+                          version:
+                            type: string
+                            example: '1.0'
+                          executeEndpoint:
+                            type: string
+                            example: /api/chat/tools/execute
+                          tools:
+                            type: array
+                            items:
+                              type: object
+                              additionalProperties: true
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '503':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/ServiceUnavailable'
+
+  /chat/tools/execute:
+    post:
+      tags: [ChatBot Internal]
+      operationId: executeReadTool
+      summary: Jalankan READ tool untuk AI Service (internal)
+      description: Hanya menerima tool baca (`get_menus`, `get_transactions`, `get_sentiment_summary`). Tool tulis ditolak `403`.
+      security:
+        - internalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tool]
+              properties:
+                tool:
+                  type: string
+                  example: get_menus
+                arguments:
+                  type: object
+                  default: {}
+                  additionalProperties: true
+                userRole:
+                  type: string
+                  enum: [owner, staff]
+                  default: staff
+      responses:
+        '200':
+          description: READ tool berhasil dijalankan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [tool, result]
+                        properties:
+                          tool:
+                            type: string
+                          result:
+                            type: object
+                            additionalProperties: true
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+        '503':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/ServiceUnavailable'
+
+components:
+  schemas:
+    ConfirmationCard:
+      type: object
+      required: [actionId, tool, method, targetEndpoint, title, description, summary, payload, status, expiresAt]
+      properties:
+        actionId:
+          type: string
+          example: ACT-7K3P9X2A
+        tool:
+          type: string
+          enum: [create_penjualan, create_pengeluaran]
+        method:
+          type: string
+          enum: [POST]
+        targetEndpoint:
+          type: string
+          example: /api/penjualan
+        title:
+          type: string
+        description:
+          type: string
+        summary:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum: [pending, processing, approved, rejected, failed, expired]
+        expiresAt:
+          type: string
+          format: date-time

@@ -1,0 +1,571 @@
+paths:
+  /catatan:
+    get:
+      tags: [Catatan]
+      operationId: getAllCatatan
+      summary: Saldo dan daftar transaksi gabungan
+      description: Semua transaksi pemasukan (per item) dan pengeluaran pada filter, urut terbaru dulu. Tanpa pagination.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/StartDate'
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/EndDate'
+        - name: sumberData
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+        - name: kanal
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+      responses:
+        '200':
+          description: Daftar catatan berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [balance, transactions]
+                        properties:
+                          balance:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Balance'
+                          transactions:
+                            type: array
+                            items:
+                              type: object
+                              additionalProperties: true
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+  /penjualan:
+    get:
+      tags: [Catatan]
+      operationId: getPemasukan
+      summary: Daftar nota penjualan
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/StartDate'
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/EndDate'
+        - name: sumberData
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+        - name: kanal
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Daftar pemasukan berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [totalPemasukan, totalTransaksi, pemasukan]
+                        properties:
+                          totalPemasukan:
+                            type: integer
+                          totalTransaksi:
+                            type: integer
+                          pemasukan:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Penjualan'
+                          pagination:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Pagination'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+    post:
+      tags: [Catatan]
+      operationId: addPemasukan
+      summary: Tambah nota penjualan
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tanggal, items]
+              properties:
+                tanggal:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                sumberPesanan:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [menuId, quantity]
+                    properties:
+                      menuId:
+                        type: string
+                        maxLength: 20
+                        example: M001
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        example: 2
+      responses:
+        '201':
+          description: Pesanan berhasil disimpan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Penjualan'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+  /penjualan/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        example: PJ-7K3P9X2A
+    get:
+      tags: [Catatan]
+      operationId: getPenjualanById
+      summary: Detail satu nota penjualan
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Detail pemasukan berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Penjualan'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+    put:
+      tags: [Catatan]
+      operationId: updatePemasukan
+      summary: Ubah nota penjualan
+      description: Item lama dikirim dengan `idDetail` (harga historis dipertahankan); item baru dengan `menuId`.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tanggal, items]
+              properties:
+                tanggal:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                sumberPesanan:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [quantity]
+                    properties:
+                      idDetail:
+                        type: string
+                        maxLength: 30
+                      menuId:
+                        type: string
+                        maxLength: 20
+                      quantity:
+                        type: integer
+                        minimum: 1
+                    anyOf:
+                      - required: [idDetail]
+                      - required: [menuId]
+      responses:
+        '200':
+          description: Nota berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Penjualan'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+    delete:
+      tags: [Catatan]
+      operationId: deletePemasukan
+      summary: Hapus nota penjualan
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Nota berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+  /pengeluaran:
+    get:
+      tags: [Catatan]
+      operationId: getPengeluaran
+      summary: Daftar catatan pengeluaran
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/StartDate'
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/EndDate'
+        - name: sumberData
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+        - name: kanal
+          in: query
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Daftar pengeluaran berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [totalPengeluaran, totalItem, pengeluaran]
+                        properties:
+                          totalPengeluaran:
+                            type: integer
+                          totalItem:
+                            type: integer
+                          pengeluaran:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Pengeluaran'
+                          pagination:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Pagination'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+    post:
+      tags: [Catatan]
+      operationId: addPengeluaran
+      summary: Tambah catatan pengeluaran (1 atau banyak item)
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tanggal, items]
+              properties:
+                tanggal:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                kategori:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item, harga]
+                    properties:
+                      item:
+                        type: string
+                        minLength: 1
+                        maxLength: 150
+                        example: Ayam 2 kilo
+                      harga:
+                        type: integer
+                        minimum: 1
+                        example: 74000
+                      keterangan:
+                        type: [string, 'null']
+                        example: Belanja pasar
+      responses:
+        '201':
+          description: Pengeluaran berhasil disimpan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [batchId, tanggal, jam, kategori, sumberData, totalItem, totalBelanja, records]
+                        properties:
+                          batchId:
+                            type: [string, 'null']
+                          tanggal:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                          jam:
+                            type: string
+                            example: '08:10'
+                          kategori:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+                          sumberData:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+                          totalItem:
+                            type: integer
+                          totalBelanja:
+                            type: integer
+                          records:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Pengeluaran'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+  /pengeluaran/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        example: PG-4M9W2R7B
+    put:
+      tags: [Catatan]
+      operationId: updatePengeluaran
+      summary: Ubah satu catatan pengeluaran
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tanggal, kategori, item, harga]
+              properties:
+                tanggal:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                kategori:
+                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+                item:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                harga:
+                  type: integer
+                  minimum: 1
+                keterangan:
+                  type: [string, 'null']
+      responses:
+        '200':
+          description: Pengeluaran berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Pengeluaran'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+    delete:
+      tags: [Catatan]
+      operationId: deletePengeluaran
+      summary: Hapus satu catatan pengeluaran
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pengeluaran berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+components:
+  schemas:
+    PenjualanItem:
+      type: object
+      required: [idDetail, menuId, name, price, quantity, subtotal]
+      properties:
+        idDetail:
+          type: string
+          example: PJ-7K3P9X2A-01
+        menuId:
+          type: string
+          example: M001
+        name:
+          type: string
+          example: Soto ayam
+        price:
+          type: integer
+          example: 10000
+        quantity:
+          type: integer
+          example: 2
+        subtotal:
+          type: integer
+          example: 20000
+
+    Penjualan:
+      type: object
+      required: [idTransaksi, tanggal, jam, sumberPesanan, sumberData, totalItem, totalTransaksi, items, createdAt]
+      properties:
+        idTransaksi:
+          type: string
+          example: PJ-7K3P9X2A
+        tanggal:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+        jam:
+          type: string
+          example: '12:20'
+        sumberPesanan:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+        sumberData:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+        totalItem:
+          type: integer
+          example: 3
+        totalTransaksi:
+          type: integer
+          example: 23000
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PenjualanItem'
+        createdAt:
+          type: string
+          format: date-time
+
+    Pengeluaran:
+      type: object
+      required: [idPengeluaran, batchId, tanggal, jam, item, kategori, keterangan, harga, sumberData, createdAt]
+      properties:
+        idPengeluaran:
+          type: string
+          example: PG-4M9W2R7B
+        batchId:
+          type: [string, 'null']
+          example: null
+        tanggal:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+        jam:
+          type: string
+          example: '08:10'
+        item:
+          type: string
+          example: Ayam 2 kilo
+        kategori:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Channel'
+        keterangan:
+          type: [string, 'null']
+          example: Belanja pasar
+        harga:
+          type: integer
+          example: 74000
+        sumberData:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SumberData'
+        createdAt:
+          type: string
+          format: date-time
