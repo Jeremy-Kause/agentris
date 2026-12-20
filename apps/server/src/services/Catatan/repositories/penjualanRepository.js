@@ -28,15 +28,6 @@ export const summarizePenjualan = (filter = {}) => {
   })
 }
 
-// Semua nota dalam filter beserta rinciannya, dari yang terlama, untuk ekspor.
-export const findPenjualanForExport = (filter = {}) => {
-  return prisma.penjualan.findMany({
-    where: buildCatatanWhere(filter, 'sumberPesanan'),
-    include: { details: { orderBy: { idDetail: 'asc' } } },
-    orderBy: [{ tanggal: 'asc' }, { createdAt: 'asc' }, { idTransaksi: 'asc' }],
-  })
-}
-
 export const findPenjualanById = (idTransaksi) => {
   return prisma.penjualan.findUnique({
     where: { idTransaksi },

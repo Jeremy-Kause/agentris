@@ -73,7 +73,7 @@ Project Plan menempatkan model intent sebagai pengarah pesan pencatatan dan reka
 | `app/sentiment_model.py` | Wrapper & estimator model analisis sentimen |
 | `app/sentiment_preprocessing.py` | Preprocessing dan penandaan negasi untuk ulasan sentimen |
 | `app/forecast_model.py` | Fitur kalender/lag dan wrapper model forecast penjualan harian |
-| `docs/` | Dokumentasi teknis AI Worker ([AI_WORKER.md](docs/AI_WORKER.md)) dan arsip laporan uji rekap ([RECAP_TEST_REPORT.md](docs/RECAP_TEST_REPORT.md)) |
+| `docs/` | Dokumentasi teknis AI Worker ([AI_WORKER.md](docs/AI_WORKER.md)) |
 | `scripts/` | Skrip unduh & verifikasi SHA-256 artefak model ([download_models.py](scripts/download_models.py)) |
 | `tests/` | Pengujian `unittest` (`test_agent_chat.py`, `test_api_key.py`, `test_download_models.py`) dan `pytest` (`test_preprocessing.py`) |
 | `training/` | Skrip pelatihan intent, sentimen, forecast, serta skrip evaluasi perbandingan |
@@ -644,7 +644,7 @@ Empat contoh berikut dikirim ke `POST /classify` menggunakan FastAPI TestClient 
 | Pesan belum lengkap, batal, lalu konfirmasi draf baru | Laporan AI Worker mencatat PASS untuk permintaan informasi yang kurang, pembatalan, serta penyimpanan setelah konfirmasi. | Hasil integrasi lokal yang dilaporkan tim. Saat mengulang di demo, cocokkan jumlah transaksi sebelum batal dan setelah konfirmasi. |
 | Rekap satu bulan | Tes memeriksa bahwa `get_transactions` dipanggil untuk 1–30 November 2026. Fixture berisi Rp20.000 pemasukan dan Rp10.000 pengeluaran. Balasan simulasi menyebut selisih Rp10.000. | Lulus dengan Gemini dan hasil baca backend simulasi. Pencocokan chat, dasbor, dan hitung manual dengan transaksi pembanding di bulan lain masih perlu dibuktikan pada demo aktif. |
 
-[Tes draf dan rekap versi aktif](tests/test_agent_chat.py) · [Hasil integrasi lokal yang dicatat tim](docs/AI_WORKER.md#14-testing-results) · [Arsip uji rekap sebelum migrasi manifest](docs/RECAP_TEST_REPORT.md)
+[Tes draf dan rekap versi aktif](tests/test_agent_chat.py) · [Hasil integrasi lokal yang dicatat tim](docs/AI_WORKER.md#14-testing-results)
 
 ### Menjalankan ulang training
 

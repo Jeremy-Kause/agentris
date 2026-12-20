@@ -8,7 +8,6 @@ Panduan deploy pertama: database di Supabase, backend dan AI service di Render, 
 | Backend (`apps/server`) | Render, service `agentris-server` | `https://agentris-server.onrender.com` |
 | AI service (`apps/ai-service`) | Render, service `agentris-ai-service` | `https://agentris-ai-service.onrender.com` |
 | Database | Supabase, region Singapore | Session pooler |
-| Dasbor DS | Streamlit Community Cloud | [agentris-dashboard.streamlit.app](https://agentris-dashboard.streamlit.app) |
 
 Browser hanya berbicara dengan domain Vercel. Permintaan ke `/api/*` diteruskan Vercel ke backend ([`apps/client/vercel.json`](../apps/client/vercel.json)), jadi cookie login tercatat sebagai cookie domain Vercel sendiri. Dengan begitu Safari di iPhone tidak memblokirnya, dan membuka atau me-refresh halaman seperti `/riwayat` tidak menghasilkan 404.
 
@@ -73,7 +72,3 @@ Setelah ini, setiap merge ke `main` otomatis men-deploy ulang Vercel dan kedua s
 - Batas percobaan login: dari HP dengan data seluler, login dengan password salah 5 kali sampai terkunci. Lalu login dengan benar dari laptop di jaringan lain. Laptop harus tetap bisa masuk. Kalau ikut terkunci, berarti `TRUST_PROXY_HOPS` di `agentris-server` kurang. Naikkan ke `3`, lalu ulangi pemeriksaan ini.
 
 Render paket gratis tidur setelah 15 menit tanpa request. Request pertama setelahnya bisa butuh sekitar satu menit.
-
-## 5. Dasbor Streamlit
-
-Untuk mengambil data asli, dasbor memakai alamat `https://<nama-project>.vercel.app/api`, sama seperti browser. Simpan alamat ini di **Manage app → Settings → Secrets**, lalu ikuti [docs/info.MD](info.MD).

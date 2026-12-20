@@ -40,7 +40,6 @@ Skema database ada di [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Struktur folder 
 4. **Aksi tulis lewat chat wajib konfirmasi.** `POST /api/chat` hanya membuat draft. Transaksi tersimpan setelah `POST /api/chat/confirm`. `/api/chat/tools/execute` hanya untuk tool baca.
 5. **Token dikelola Server.** JWT ada di cookie `HttpOnly`. Client tidak menyimpan atau membaca token.
 6. **Kanal resmi.** `sumberPesanan` (pemasukan) dan `kategori` (pengeluaran) hanya `Umum` (default), `GoFood`, atau `ShopeeFood`. Nilai lain ditolak `400`.
-7. **Dasbor Streamlit (DS) lewat login.** Dasbor mengambil data asli dengan login akun aplikasi lalu memanggil [`GET /api/penjualan/export`](../apps/server/src/services/Catatan/docs/README.md#get-apipenjualanexport). Tidak ada API key bersama atau koneksi database langsung, karena dasbor bisa dibuka publik.
 
 ## 2. Arsitektur & Alur
 
@@ -51,7 +50,6 @@ flowchart LR
     C["Client<br/>Vite :5173"] -->|"HTTP + cookie"| S["Server<br/>Express :3000/api"]
     S --> DB[("PostgreSQL<br/>Prisma")]
     S <-->|"X-API-Key"| A["AI Service<br/>FastAPI :8000"]
-    D["Dasbor Streamlit (DS)<br/>:8501"] -->|"login + cookie"| S
 ```
 
 Alamat di atas untuk development. Variabel `.env` ada di [START.md](START.md#4-prasyarat--standar-environment-variable-env).
@@ -208,7 +206,6 @@ Klik endpoint untuk membuka spesifikasinya.
 | Menus | `DELETE` | [`/api/menus/:id`](../apps/server/src/services/Menus/docs/README.md#delete-apimenusid) | Login + `owner` |
 | Catatan | `GET` | [`/api/catatan`](../apps/server/src/services/Catatan/docs/README.md#get-apicatatan) | Login |
 | Catatan | `GET` | [`/api/penjualan`](../apps/server/src/services/Catatan/docs/README.md#get-apipenjualan) | Login |
-| Catatan | `GET` | [`/api/penjualan/export`](../apps/server/src/services/Catatan/docs/README.md#get-apipenjualanexport) | Login |
 | Catatan | `POST` | [`/api/penjualan`](../apps/server/src/services/Catatan/docs/README.md#post-apipenjualan) | Login |
 | Catatan | `GET` | [`/api/penjualan/:id`](../apps/server/src/services/Catatan/docs/README.md#get-apipenjualanid) | Login |
 | Catatan | `PUT` | [`/api/penjualan/:id`](../apps/server/src/services/Catatan/docs/README.md#put-apipenjualanid) | Login |

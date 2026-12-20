@@ -11,12 +11,6 @@ import { NotFoundError } from '../../../exceptions/index.js'
 import { parseDateOnly, validateDateRange } from '../../../utils/date.js'
 import { generatePenjualanId } from '../../../utils/idGenerator.js'
 import { buildPaginationMeta, resolvePagination } from '../utils/catatanQuery.js'
-import {
-  PENJUALAN_EXPORT_COLUMNS,
-  buildExportFilename,
-  toCsv,
-  toPenjualanExportRows,
-} from '../utils/penjualanExport.js'
 import response from '../../../utils/response.js'
 
 export const addPemasukan = async (req, res) => {
@@ -69,29 +63,6 @@ export const getPemasukan = async (req, res) => {
     totalTransaksi: records.length,
     pemasukan: records.map(formatPenjualan),
   })
-}
-
-// Ekspor rincian penjualan untuk dasbor DS: CSV (bawaan) atau JSON.
-export const exportPenjualan = async (req, res) => {
-  const { format, ...filter } = req.validate ?? {}
-  validateDateRange(filter.startDate, filter.endDate)
-
-  const records = await penjualanRepository.findPenjualanForExport(filter)
-  const rows = toPenjualanExportRows(records)
-  res.set('Cache-Control', 'no-store')
-
-  if (format === 'json') {
-    return response(res, 200, 'Data penjualan berhasil diekspor', {
-      totalNota: records.length,
-      totalBaris: rows.length,
-      kolom: PENJUALAN_EXPORT_COLUMNS,
-      baris: rows,
-    })
-  }
-
-  res.attachment(buildExportFilename(filter))
-  res.type('text/csv; charset=utf-8')
-  return res.status(200).send(toCsv(rows, PENJUALAN_EXPORT_COLUMNS))
 }
 
 export const getPenjualanById = async (req, res) => {

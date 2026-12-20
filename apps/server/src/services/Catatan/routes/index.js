@@ -6,7 +6,6 @@ import {
   addPenjualanSchema,
   catatanListQuerySchema,
   catatanQuerySchema,
-  penjualanExportQuerySchema,
   updatePengeluaranSchema,
   updatePenjualanSchema,
 } from '../validation/schema.js'
@@ -14,7 +13,6 @@ import { getAllCatatan } from '../controller/catatanController.js'
 import {
   addPemasukan,
   deletePemasukan,
-  exportPenjualan,
   getPemasukan,
   getPenjualanById,
   updatePemasukan,
@@ -32,8 +30,6 @@ router.get('/catatan', authenticateToken, validateQuery(catatanQuerySchema), get
 
 router.get('/penjualan', authenticateToken, validateQuery(catatanListQuerySchema), getPemasukan)
 router.post('/penjualan', authenticateToken, validate(addPenjualanSchema), addPemasukan)
-// Harus sebelum /penjualan/:id supaya "export" tidak dibaca sebagai ID nota.
-router.get('/penjualan/export', authenticateToken, validateQuery(penjualanExportQuerySchema), exportPenjualan)
 router.get('/penjualan/:id', authenticateToken, getPenjualanById)
 router.put('/penjualan/:id', authenticateToken, validate(updatePenjualanSchema), updatePemasukan)
 router.delete('/penjualan/:id', authenticateToken, deletePemasukan)

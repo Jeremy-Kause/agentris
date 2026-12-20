@@ -1,8 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { addMenuSchema } from '../src/services/Menus/validation/schema.js'
 
-// Daftar menu warung dari tim DS. File yang sama dipakai dasbor Streamlit dan model forecast,
-// jadi ID menu di database sama dengan ID di dataset.
+// Daftar menu awal warung yang dipakai untuk seeding database dan referensi training forecast.
 export const MENU_CSV_PATH = fileURLToPath(
   new URL('../../../data-science/datasets/reference/referensi_menu.csv', import.meta.url),
 )
