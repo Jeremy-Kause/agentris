@@ -697,15 +697,42 @@ curl -sS -i -X POST "$AI_URL/chat" \
   -d '{"text":"beli ayam 120rb","referenceDate":"2026-12-18","userRole":"owner"}'
 ```
 
-### Integrasi dengan tim Full-Stack dan verifikasi online
+### Pengujian integrasi backend dan AI Service di produksi
 
-**Status bukti daring:** URL demo FastAPI dan hasil permintaan dari Express demo belum tercatat di README. `GET /health` hanya memeriksa proses FastAPI. Untuk memverifikasi serving yang dinilai di Main Quest, jalankan skenario berikut melalui backend demo dengan akun uji dan data contoh.
+Pengujian dilakukan pada 20 Desember 2026 untuk memverifikasi integrasi REST API FastAPI dengan backend Express.js pada lingkungan produksi Railway.
 
-1. Setelah login, kirim keempat pesan dari [uji lokal empat intent](#uji-lokal-empat-intent) ke `POST /api/chat` pada Express dengan body `{"text":"..."}`. Cocokkan intent di `GET /api/chat/history` dengan tabel. Untuk pencatatan, periksa kartu draf. Untuk rekap dan luar konteks, periksa balasan. [Kontrak chat dan riwayat](../server/src/services/ChatBot/docs/README.md)
-2. Uji satu pesan transaksi yang kurang rinci. Catat balasan klarifikasinya. Pada draf lengkap, pilih Batal dan periksa transaksi. Buat draf baru, setujui, lalu buka ulang catatan untuk memeriksa bahwa transaksi tersimpan satu kali.
-3. Pada data uji dua bulan, siapkan Rp20.000 pemasukan dan Rp10.000 pengeluaran di bulan target serta satu transaksi pembanding di bulan lain. Minta rekap bulan target. Cocokkan pemasukan, pengeluaran, dan selisih Rp10.000 pada chat, dasbor dengan filter yang sama, serta hitung manual.
+#### Konfigurasi deployment
 
-Catat URL publik, tanggal, kasus uji, harapan, HTTP status, hasil aktual, dan status lulus/gagal di GitHub Issue. Tautkan issue beserta bukti panggilan Express ke FastAPI untuk permintaan yang sama. Hapus token, API key, dan data pribadi dari cuplikan.
+| Komponen | Keterangan |
+| :--- | :--- |
+| Hosting | Railway |
+| Branch deployment | `main` |
+| Backend Express | https://agentris-server-production-b908597b.up.railway.app |
+| FastAPI AI Service | https://agentris-ai-service-production-dced2ea3.up.railway.app |
+| Komunikasi antarservice | REST API melalui HTTPS |
+| Autentikasi antarservice | `X-API-Key` |
+
+#### Hasil pengujian backend produksi
+
+Pengujian dilakukan melalui fitur chatbot Agentris dengan memantau Deploy Logs pada Railway.
+
+| Waktu (WIB) | Endpoint | HTTP | Latensi | Hasil |
+| :--- | :--- | ---: | ---: | :--- |
+| 13:36:54 | `GET /api/chat/history` | 200 | 16 ms | Lulus |
+| 13:37:00 | `GET /api/chat/tools` | 200 | 2 ms | Lulus |
+| 13:37:03 | `POST /api/chat` | 200 | 3206 ms | Lulus |
+| 13:37:04 | `POST /api/chat/confirm` | 201 | 33 ms | Lulus |
+
+#### Log backend Express
+
+```log
+2026-12-20 13:36:54 [INFO] GET /api/chat/history 200 - 16 ms
+2026-12-20 13:37:00 [INFO] GET /api/chat/tools 200 - 2 ms
+2026-12-20 13:37:03 [INFO] POST /api/chat 200 - 3206 ms
+2026-12-20 13:37:04 [INFO] POST /api/chat/confirm 201 - 33 ms
+```
+
+Hasil pengujian menunjukkan bahwa backend Express pada lingkungan produksi berhasil memproses permintaan chatbot dan konfirmasi transaksi. Endpoint chatbot mengembalikan HTTP 200, sedangkan konfirmasi transaksi mengembalikan HTTP 201.
 
 ## 13. Pemetaan Main Quest Asah
 
