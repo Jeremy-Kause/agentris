@@ -1,10 +1,42 @@
 # Agentris
 
-Agentris membantu Pak Tommy mencatat transaksi Soto Batok & Penyetan Pak Tris dan melihat rekap usaha lewat dasbor serta chat.
+Agentris adalah aplikasi web untuk mencatat transaksi keuangan warung Soto Batok & Penyetan Pak Tris, sebuah UMKM di Yogyakarta. Transaksi bisa dicatat lewat chat dengan bantuan AI atau diisi manual, lalu rekapnya tampil otomatis di dasbor.
 
-Untuk menyiapkan aplikasi, ikuti [panduan memulai](docs/START.md). Untuk deploy ke Supabase, Render, dan Vercel, ikuti [panduan deploy](docs/DEPLOY.md).
+Aplikasi: [agentris-inky.vercel.app](https://agentris-inky.vercel.app)
 
-Panduan ai-service mencakup unduhan model dengan verifikasi SHA-256, konfigurasi `X-API-Key` bersama backend, dan deploy ke Render. [README ai-service](apps/ai-service/README.md)
+## Latar belakang
+
+Sebelum memakai Agentris, Pak Tommy mencatat penjualan warung secara manual di Excel saat sempat. Ketika warung ramai, sebagian transaksi terlewat. Akibatnya, rekap usaha menjadi kurang lengkap.
+
+## Tujuan
+
+- Mempermudah pencatatan pemasukan dan pengeluaran warung.
+- Mengurangi transaksi yang terlewat saat warung ramai.
+- Menyajikan pemasukan, pengeluaran, dan keuntungan tanpa menghitung manual.
+- Membantu pemilik warung mengenali menu terlaris dan tanggapan pelanggan.
+
+## Penjelasan umum
+
+Pengguna menulis transaksi seperti mengirim pesan biasa, misalnya "terjual 3 soto ayam dan 2 teh es". AI mengenali menu, jumlah, dan totalnya, lalu menyiapkan catatan. Catatan itu masih bisa diubah dan baru tersimpan setelah pengguna menyetujuinya.
+
+Fitur utama:
+
+- **Chat:** mencatat transaksi dan menanyakan rekap. Pengeluaran pribadi ditolak agar tidak tercampur dengan uang warung.
+- **Catat:** mengisi pemasukan dan pengeluaran tanpa chat.
+- **Riwayat:** mencari, mengubah, dan menghapus catatan.
+- **Dasbor:** melihat keuntungan, grafik harian, dan menu terlaris.
+- **Menu:** mengatur daftar menu dan harga.
+- **Ulasan:** mengumpulkan ulasan pelanggan dan memberi label positif atau negatif secara otomatis.
+
+Agentris terdiri dari tiga bagian yang terhubung lewat REST API:
+
+| Bagian | Teknologi | Panduan |
+| --- | --- | --- |
+| Aplikasi web | React, Vite, Tailwind CSS | [apps/client](apps/client/README.md) |
+| Backend | Express, Prisma, PostgreSQL | [apps/server](apps/server/README.md) |
+| Layanan AI | FastAPI, scikit-learn, Gemini | [apps/ai-service](apps/ai-service/README.md) |
+
+Untuk menjalankan aplikasi di komputer sendiri, ikuti [panduan memulai](docs/START.md). Untuk menaruhnya di internet, ikuti [panduan deploy](docs/DEPLOY.md).
 
 ## Hasil Data Science
 
