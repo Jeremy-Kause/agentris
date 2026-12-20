@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { ArchiveX, AlertTriangle, Trash2 } from 'lucide-react'
-import MenuDialog from '@/Presentation/Menus/components/MenuDialog'
+import SheetDialog from '@/components/common/SheetDialog'
 
 function DeleteMenuDialog({ menu, onCancel, onDeactivateInstead, onConfirm }) {
   const [isBusy, setIsBusy] = useState(false)
@@ -17,11 +17,11 @@ function DeleteMenuDialog({ menu, onCancel, onDeactivateInstead, onConfirm }) {
   }
 
   return (
-    <MenuDialog
+    <SheetDialog
       labelledBy="delete-menu-title"
       variant="dialog"
       onClose={onCancel}
-      className="menu-delete-dialog"
+      className="menu-dialog menu-delete-dialog"
     >
       <div className="flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--menu-danger-soft)] text-[var(--menu-danger)]">
@@ -79,7 +79,7 @@ function DeleteMenuDialog({ menu, onCancel, onDeactivateInstead, onConfirm }) {
           {isBusy ? 'Memproses…' : 'Hapus permanen'}
         </button>
       </div>
-    </MenuDialog>
+    </SheetDialog>
   )
 }
 

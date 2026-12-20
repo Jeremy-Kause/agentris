@@ -6,7 +6,7 @@ import FormField from '@/components/auth/FormField'
 import TextInput from '@/components/auth/TextInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
 import DeleteMenuDialog from '@/Presentation/Menus/components/DeleteMenuDialog'
-import MenuDialog from '@/Presentation/Menus/components/MenuDialog'
+import SheetDialog from '@/components/common/SheetDialog'
 import { cn } from '@/lib/utils'
 
 const OTHER_CATEGORY = '__lainnya__'
@@ -155,10 +155,10 @@ function MenuFormModal({
     'menu-form-control border-[var(--menu-control)] placeholder:text-[var(--menu-placeholder)] focus-visible:outline-none'
 
   return (
-    <MenuDialog
+    <SheetDialog
       labelledBy="menu-modal-title"
       onClose={requestClose}
-      className="menu-form-dialog"
+      className="menu-dialog menu-form-dialog max-w-xl border border-border sm:rounded-2xl"
     >
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
         <div>
@@ -380,10 +380,11 @@ function MenuFormModal({
       )}
 
       {showDiscardConfirm && (
-        <MenuDialog
+        <SheetDialog
           labelledBy="menu-discard-title"
           variant="dialog"
           onClose={() => setShowDiscardConfirm(false)}
+          className="menu-dialog"
         >
           <Dialog.Title
             id="menu-discard-title"
@@ -409,9 +410,9 @@ function MenuFormModal({
               Buang perubahan
             </button>
           </div>
-        </MenuDialog>
+        </SheetDialog>
       )}
-    </MenuDialog>
+    </SheetDialog>
   )
 }
 

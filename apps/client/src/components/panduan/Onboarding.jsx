@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Modal from '@/components/common/Modal'
+import SheetDialog from '@/components/common/SheetDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ function OnboardingDialog({ onFinish }) {
   }
 
   return (
-    <Modal labelledBy="onboarding-title" onClose={onFinish} variant="dialog">
+    <SheetDialog labelledBy="onboarding-title" variant="dialog" onClose={onFinish}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted-foreground">
           {step + 1} dari {ONBOARDING_STEPS.length}
@@ -87,7 +87,7 @@ function OnboardingDialog({ onFinish }) {
           {isLast ? 'Mulai mencatat' : 'Lanjut'}
         </button>
       </div>
-    </Modal>
+    </SheetDialog>
   )
 }
 

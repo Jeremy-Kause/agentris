@@ -1,4 +1,5 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import SentimentBar from '@/components/common/SentimentBar'
 
 function ReviewStats({ summary, loading = false }) {
   const {
@@ -29,10 +30,6 @@ function ReviewStats({ summary, loading = false }) {
       </section>
     )
   }
-
-  const barLabel = `Positif ${positif}, negatif ${negatif}${
-    belumDianalisis > 0 ? `, belum dianalisis ${belumDianalisis}` : ''
-  }`
 
   return (
     <section
@@ -86,42 +83,19 @@ function ReviewStats({ summary, loading = false }) {
         </div>
       </div>
 
-      <div
-        role="img"
-        aria-label={barLabel}
-        className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary sm:h-3"
-      >
-        {positifWidth > 0 && (
-          <div
-            className="h-full bg-[var(--ulasan-pos)] transition-[width] duration-300"
-            style={{ width: `${positifWidth}%` }}
-          />
-        )}
-        {negatifWidth > 0 && (
-          <div
-            className="h-full bg-[var(--ulasan-neg)] transition-[width] duration-300"
-            style={{ width: `${negatifWidth}%` }}
-          />
-        )}
-        {noneWidth > 0 && (
-          <div
-            className="h-full bg-[var(--ulasan-none-bar)] transition-[width] duration-300"
-            style={{ width: `${noneWidth}%` }}
-          />
-        )}
-      </div>
-
-      {belumDianalisis > 0 && (
-        <div className="flex items-center gap-2 text-[13px] text-muted-foreground sm:-mt-1.5 sm:text-[13.5px]">
-          <span
-            aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-full bg-[var(--ulasan-none-bar)]"
-          />
-          <span className="tabular-nums">
-            {belumDianalisis} ulasan belum dianalisis AI
-          </span>
-        </div>
-      )}
+      <SentimentBar
+        positif={positif}
+        negatif={negatif}
+        belumDianalisis={belumDianalisis}
+        positifWidth={positifWidth}
+        negatifWidth={negatifWidth}
+        noneWidth={noneWidth}
+        posClassName="bg-[var(--ulasan-pos)]"
+        negClassName="bg-[var(--ulasan-neg)]"
+        noneClassName="bg-[var(--ulasan-none-bar)]"
+        barClassName="h-2.5 sm:h-3"
+        noteClassName="text-[13px] sm:-mt-1.5 sm:text-[13.5px]"
+      />
     </section>
   )
 }

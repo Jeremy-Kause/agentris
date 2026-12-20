@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import FormField from '@/components/auth/FormField'
 import PasswordInput from '@/components/auth/PasswordInput'
 import Alert from '@/components/common/Alert'
-import Modal from '@/components/common/Modal'
+import SheetDialog from '@/components/common/SheetDialog'
 import { validateChangePassword } from '@/utils/authValidation'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
@@ -46,7 +46,11 @@ function ChangePasswordDialog({ onClose, onSave }) {
   }
 
   return (
-    <Modal labelledBy="password-modal-title" onClose={onClose}>
+    <SheetDialog
+      labelledBy="password-modal-title"
+      onClose={onClose}
+      className="max-w-md border border-border sm:rounded-2xl"
+    >
       <div className="flex shrink-0 items-start justify-between border-b border-border px-5 py-3.5 sm:px-6 sm:py-4">
         <div>
           <h2 id="password-modal-title" className="text-xl font-bold text-foreground">
@@ -118,7 +122,7 @@ function ChangePasswordDialog({ onClose, onSave }) {
           </button>
         </div>
       </form>
-    </Modal>
+    </SheetDialog>
   )
 }
 
