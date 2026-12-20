@@ -133,7 +133,7 @@ apps/server/
 │   └── seed.js              # Seed akun pemilik dan menu awal
 ├── src/
 │   ├── exceptions/          # Error class (400, 401, 403, 404, 409, 429, 503, 504)
-│   ├── middlewares/         # auth, internalAuth (X-API-Key), rateLimit, validate, error
+│   ├── middlewares/         # auth, internalAuth (X-API-Key), rateLimit, requestLogger, validate, error
 │   ├── routes/index.js      # Gabungan router semua modul (/api)
 │   ├── security/            # JWT (tokenManager) dan opsi cookie
 │   ├── services/            # Satu folder per modul (lihat di bawah)
