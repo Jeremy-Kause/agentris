@@ -20,6 +20,7 @@
   --catatan-divider: #efebe6;
   --catatan-placeholder: #7a6f66;
   --catatan-danger: #b91c1c;
+  --destructive: var(--catatan-danger);
   --catatan-selected: #fbf7f0;
   --catatan-toast: #2a1810;
   --catatan-toast-ok: #6ee7b7;

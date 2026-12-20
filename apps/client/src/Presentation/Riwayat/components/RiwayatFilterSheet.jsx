@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { CHANNEL_FILTER_OPTIONS } from '@/utils/channels'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
 import { formatPeriodRangeLabel } from '../utils/periodLabel'
-import RiwayatDialog from './RiwayatDialog'
+import SheetDialog from '@/components/common/SheetDialog'
 
 const PERIOD_CHIPS = [
   { value: 'hari', label: 'Hari ini' },
@@ -42,10 +42,10 @@ function RiwayatFilterSheet({
   }
 
   return (
-    <RiwayatDialog
+    <SheetDialog
       labelledBy="riwayat-filter-title"
       onClose={onClose}
-      className="sm:max-w-[460px]"
+      className="riwayat-dialog sm:max-w-[460px]"
     >
       <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
         <span aria-hidden="true" className="h-1 w-10 rounded-full bg-[#c9c2bb]" />
@@ -218,7 +218,7 @@ function RiwayatFilterSheet({
           Tampilkan {resultCount} transaksi
         </button>
       </div>
-    </RiwayatDialog>
+    </SheetDialog>
   )
 }
 

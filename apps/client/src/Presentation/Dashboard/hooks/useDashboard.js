@@ -4,7 +4,11 @@ import { getDashboardRequest } from '@/apis/dashboardApi'
 import { getUlasanRequest } from '@/apis/ulasanApi'
 import { getShiftedLocalDate, getTodayLocalDate } from '@/utils/date'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
-import { getSourceLabel } from '@/utils/reviews'
+import {
+  buildSentimentSummary,
+  computeSentimentSummary,
+  getSourceLabel,
+} from '@/utils/reviews'
 import { subscribeToTransactions } from '@/utils/transactionEvents'
 import { normalizeDashboardChart } from '../utils/dashboardChart'
 import { groupRecentTransactionsByNota } from '../utils/dashboardFormat'
@@ -21,31 +25,6 @@ const EMPTY_DASHBOARD = {
   chart: { type: 'bar', granularity: 'day', series: [] },
   topMenus: [],
   recentTransactions: [],
-  sentiment: {
-    total: 0,
-    positif: 0,
-    negatif: 0,
-    belumDianalisis: 0,
-    positifPct: 0,
-    negatifPct: 0,
-  },
-}
-
-function buildBinarySentiment(reviews = []) {
-  const total = reviews.length
-  const positif = reviews.filter((r) => r.sentimen === 'positif').length
-  const negatif = reviews.filter((r) => r.sentimen === 'negatif').length
-  const belumDianalisis = Math.max(0, total - positif - negatif)
-  const toPct = (count) => (total > 0 ? Math.round((count / total) * 100) : 0)
-
-  return {
-    total,
-    positif,
-    negatif,
-    belumDianalisis,
-    positifPct: toPct(positif),
-    negatifPct: toPct(negatif),
-  }
 }
 
 export function useDashboard() {
@@ -206,25 +185,14 @@ export function useDashboard() {
     [data.recentTransactions],
   )
 
-  const sentiment = useMemo(() => {
-    if (reviewsState.hasLoaded && !reviewsError) {
-      return buildBinarySentiment(reviewsState.reviews)
-    }
-    const s = data.sentiment ?? EMPTY_DASHBOARD.sentiment
-    const total = s.total ?? 0
-    const positif = s.positif ?? 0
-    const negatif = s.negatif ?? 0
-    const belumDianalisis = Math.max(0, total - positif - negatif)
-    const toPct = (count) => (total > 0 ? Math.round((count / total) * 100) : 0)
-    return {
-      total,
-      positif,
-      negatif,
-      belumDianalisis,
-      positifPct: toPct(positif),
-      negatifPct: toPct(negatif),
-    }
-  }, [data.sentiment, reviewsError, reviewsState.hasLoaded, reviewsState.reviews])
+  // Daftar ulasan lebih akurat; ringkasan API dashboard hanya cadangan saat ulasan gagal.
+  const sentiment = useMemo(
+    () =>
+      reviewsState.hasLoaded && !reviewsError
+        ? computeSentimentSummary(reviewsState.reviews)
+        : buildSentimentSummary(data.sentiment ?? {}),
+    [data.sentiment, reviewsError, reviewsState.hasLoaded, reviewsState.reviews],
+  )
 
   const latestReview = useMemo(() => {
     if (!reviewsState.hasLoaded || reviewsError || reviewsState.reviews.length === 0) {

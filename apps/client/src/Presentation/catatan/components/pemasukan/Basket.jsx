@@ -3,8 +3,8 @@ import { Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatRupiah } from '@/utils/formatRupiah'
-import CatatanChannelSegments from '../CatatanChannelSegments'
-import CatatanDateSelect from '../CatatanDateSelect'
+import ChannelSegments from '@/components/common/ChannelSegments'
+import DateSelect from '@/components/common/DateSelect'
 import MenuBasket from './MenuBasket'
 
 function Basket({
@@ -77,7 +77,7 @@ function Basket({
         )}
       >
         {onTransactionDateChange && (
-          <CatatanDateSelect
+          <DateSelect
             id={`${generatedId}-transaction-date`}
             value={transactionDate}
             onChange={onTransactionDateChange}
@@ -90,7 +90,7 @@ function Basket({
         {onOrderSourceChange && (
           <div className="space-y-2">
             <p className="text-sm font-semibold text-foreground">Sumber pesanan</p>
-            <CatatanChannelSegments
+            <ChannelSegments
               value={orderSource}
               onChange={onOrderSourceChange}
               label="Sumber pesanan"

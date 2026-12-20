@@ -16,6 +16,9 @@ function ReviewSentiment({
     belumDianalisis = 0,
     positifPct = 0,
     negatifPct = 0,
+    positifWidth = 0,
+    negatifWidth = 0,
+    noneWidth = 0,
   } = sentiment ?? {}
 
   if (loading) {
@@ -38,9 +41,6 @@ function ReviewSentiment({
     )
   }
 
-  const posWidth = total > 0 ? (positif / total) * 100 : 0
-  const negWidth = total > 0 ? (negatif / total) * 100 : 0
-  const noneWidth = total > 0 ? (belumDianalisis / total) * 100 : 0
   const barLabel = `Positif ${positif}, negatif ${negatif}${
     belumDianalisis > 0 ? `, belum dianalisis ${belumDianalisis}` : ''
   }`
@@ -125,16 +125,16 @@ function ReviewSentiment({
             aria-label={barLabel}
             className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary"
           >
-            {posWidth > 0 && (
+            {positifWidth > 0 && (
               <div
                 className="h-full bg-[var(--dashboard-in)] transition-[width] duration-300"
-                style={{ width: `${posWidth}%` }}
+                style={{ width: `${positifWidth}%` }}
               />
             )}
-            {negWidth > 0 && (
+            {negatifWidth > 0 && (
               <div
                 className="h-full bg-[var(--dashboard-out-mark)] transition-[width] duration-300"
-                style={{ width: `${negWidth}%` }}
+                style={{ width: `${negatifWidth}%` }}
               />
             )}
             {noneWidth > 0 && (

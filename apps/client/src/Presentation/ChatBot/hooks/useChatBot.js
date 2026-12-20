@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '@/apis/axiosClient'
 import {
   confirmChatRequest,
@@ -14,11 +15,28 @@ import {
 } from '../utils/chatDate'
 
 const HISTORY_PAGE_SIZE = 20
+const CHAT_OVERLAY_STATE_KEY = '__agentrisChatOverlay'
 
 let messageSeq = 0
+let chatOverlaySeq = 0
 const nextId = (prefix) => {
   messageSeq += 1
   return `${prefix}-${Date.now()}-${messageSeq}`
+}
+
+function getChatOverlayToken(state) {
+  if (!state || typeof state !== 'object') return null
+  return typeof state[CHAT_OVERLAY_STATE_KEY] === 'string'
+    ? state[CHAT_OVERLAY_STATE_KEY]
+    : null
+}
+
+function getLocationTarget(location) {
+  return {
+    pathname: location.pathname,
+    search: location.search,
+    hash: location.hash,
+  }
 }
 
 function getChatErrorMessage(error) {
@@ -73,7 +91,12 @@ function toHistoryMessages(chats) {
 }
 
 export function useChatBot() {
-  const [isOpen, setIsOpen] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [openEntryToken, setOpenEntryToken] = useState(null)
+  const isOpen =
+    openEntryToken !== null &&
+    getChatOverlayToken(location.state) === openEntryToken
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState([])
   const [dateFilter, setDateFilter] = useState('semua')
@@ -84,6 +107,25 @@ export function useChatBot() {
   const [scrollRequest, setScrollRequest] = useState(null)
   const historyRequestRef = useRef(null)
   const loadedChatIdsRef = useRef(new Set())
+  const previousLocationRef = useRef(location)
+  const staleChatEntriesRef = useRef(new Set())
+
+  useEffect(() => {
+    const previousLocation = previousLocationRef.current
+    const previousToken = getChatOverlayToken(previousLocation.state)
+    const currentToken = getChatOverlayToken(location.state)
+
+    if (previousToken && previousToken !== currentToken) {
+      staleChatEntriesRef.current.add(previousToken)
+    }
+
+    if (currentToken && staleChatEntriesRef.current.has(currentToken)) {
+      staleChatEntriesRef.current.delete(currentToken)
+      navigate(-1)
+    }
+
+    previousLocationRef.current = location
+  }, [location, navigate])
 
   const loadHistoryPage = async (page) => {
     const data = await getChatHistoryRequest({ page, limit: HISTORY_PAGE_SIZE })
@@ -122,16 +164,45 @@ export function useChatBot() {
     }
   }
 
-  const toggleOpen = () => {
+  const close = useCallback(({ restoreHistory = true } = {}) => {
     setFocusRequest(null)
-    if (!isOpen) ensureHistory()
-    setIsOpen((prev) => !prev)
+    const token = openEntryToken
+    setOpenEntryToken(null)
+
+    if (
+      restoreHistory &&
+      token &&
+      getChatOverlayToken(location.state) === token
+    ) {
+      staleChatEntriesRef.current.add(token)
+      navigate(-1)
+    }
+  }, [location.state, navigate, openEntryToken])
+
+  const openHistoryEntry = () => {
+    chatOverlaySeq += 1
+    const token = `chat-${Date.now()}-${chatOverlaySeq}`
+    const currentState =
+      location.state && typeof location.state === 'object' && !Array.isArray(location.state)
+        ? location.state
+        : {}
+
+    setOpenEntryToken(token)
+    navigate(getLocationTarget(location), {
+      state: { ...currentState, [CHAT_OVERLAY_STATE_KEY]: token },
+    })
   }
 
-  const close = useCallback(() => {
+  const toggleOpen = () => {
+    if (isOpen) {
+      close()
+      return
+    }
+
     setFocusRequest(null)
-    setIsOpen(false)
-  }, [])
+    ensureHistory()
+    openHistoryEntry()
+  }
 
   const fillInput = (example = '') => {
     setInput(example)
@@ -148,7 +219,7 @@ export function useChatBot() {
       selectFrom: example ? example.indexOf(' ') + 1 : null,
     })
     ensureHistory()
-    setIsOpen(true)
+    if (!isOpen) openHistoryEntry()
   }
 
   const appendAssistant = (content, extra = {}) => {

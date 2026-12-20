@@ -183,6 +183,8 @@ Peta seluruh endpoint ada di [docs/API_CONTRACT.md](../../docs/API_CONTRACT.md);
 
 ## 8. Struktur Project (`apps/client`)
 
+Peta audit komponen ada di [MAP_COMPONENT.md](MAP_COMPONENT.md); peta custom hook, pemakaian, dan temuan duplikasi ada di [MAP_HOOKS.md](MAP_HOOKS.md).
+
 ```text
 apps/client/
 ├── src/

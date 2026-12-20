@@ -1,6 +1,6 @@
 import { EXPENSE_QUICK_ITEMS } from '../../utils/catatanConfig'
-import CatatanChannelSegments from '../CatatanChannelSegments'
-import CatatanDateSelect from '../CatatanDateSelect'
+import ChannelSegments from '@/components/common/ChannelSegments'
+import DateSelect from '@/components/common/DateSelect'
 import QuickItemChips from './QuickItemChips'
 
 function ExpenseFormHeader({
@@ -16,7 +16,7 @@ function ExpenseFormHeader({
   return (
     <div className="shrink-0 space-y-3 sm:space-y-5">
       <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-        <CatatanDateSelect
+        <DateSelect
           id="expense-date"
           value={tanggal}
           onChange={onTanggalChange}
@@ -30,7 +30,7 @@ function ExpenseFormHeader({
           <p className="hidden text-sm font-semibold text-foreground sm:block">
             Kanal belanja
           </p>
-          <CatatanChannelSegments
+          <ChannelSegments
             value={kategori}
             onChange={onKategoriChange}
             label="Kanal belanja"

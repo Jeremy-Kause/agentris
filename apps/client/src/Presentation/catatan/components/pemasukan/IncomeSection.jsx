@@ -9,7 +9,7 @@ import { useBasket } from '@/Presentation/catatan/hooks/useBasket'
 import { DEFAULT_CHANNEL } from '@/utils/channels'
 import { getTodayLocalDate } from '@/utils/date'
 import { formatRupiah } from '@/utils/formatRupiah'
-import CatatanDialog from '../CatatanDialog'
+import SheetDialog from '@/components/common/SheetDialog'
 import Basket from './Basket'
 import BasketBar from './BasketBar'
 import MenuItems from './MenuItems'
@@ -238,10 +238,10 @@ function IncomeSection({ onSubmit, onInteract, onNotice }) {
       )}
 
       {isBasketOpen && (
-        <CatatanDialog
+        <SheetDialog
           labelledBy={basketTitleId}
           onClose={() => setIsBasketOpen(false)}
-          className="p-0"
+          className="catatan-dialog p-0 sm:max-w-lg"
         >
           <Basket
             {...basketProps}
@@ -249,7 +249,7 @@ function IncomeSection({ onSubmit, onInteract, onNotice }) {
             onClose={() => setIsBasketOpen(false)}
             className="h-auto max-h-[92dvh] min-h-0 rounded-none border-0 p-0 shadow-none"
           />
-        </CatatanDialog>
+        </SheetDialog>
       )}
     </div>
   )

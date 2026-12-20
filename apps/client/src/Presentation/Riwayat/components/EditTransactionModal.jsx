@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils'
 import { normalizeChannel } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
 import { formatMoneyInput, parseMoneyInput } from '../utils/moneyInput'
-import RiwayatChannelSegments from './RiwayatChannelSegments'
-import RiwayatDateSelect from './RiwayatDateSelect'
-import RiwayatDialog from './RiwayatDialog'
+import ChannelSegments from '@/components/common/ChannelSegments'
+import DateSelect from '@/components/common/DateSelect'
+import SheetDialog from '@/components/common/SheetDialog'
 
 function EditTransactionModal({
   transaction,
@@ -172,10 +172,10 @@ function EditTransactionModal({
   }
 
   return (
-    <RiwayatDialog
+    <SheetDialog
       labelledBy="edit-tx-title"
       onClose={onClose}
-      className="sm:max-w-[520px]"
+      className="riwayat-dialog sm:max-w-[520px]"
     >
       <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
         <span aria-hidden="true" className="h-1 w-10 rounded-full bg-[#c9c2bb]" />
@@ -205,21 +205,16 @@ function EditTransactionModal({
         className="flex min-h-0 flex-1 flex-col"
       >
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-4 sm:px-6">
-          <div>
-            <RiwayatDateSelect
-              id="edit-tx-date"
-              value={tanggal}
-              onChange={(value) => {
-                setTanggal(value)
-                setErrors((prev) => ({ ...prev, tanggal: undefined }))
-              }}
-            />
-            {errors.tanggal && (
-              <p role="alert" className="mt-1 text-sm font-medium text-[var(--riwayat-danger)]">
-                {errors.tanggal}
-              </p>
-            )}
-          </div>
+          <DateSelect
+            id="edit-tx-date"
+            value={tanggal}
+            inlineShortDate
+            error={errors.tanggal}
+            onChange={(value) => {
+              setTanggal(value)
+              setErrors((prev) => ({ ...prev, tanggal: undefined }))
+            }}
+          />
 
           {isIncome ? (
             <>
@@ -227,7 +222,7 @@ function EditTransactionModal({
                 <span className="text-sm font-semibold text-foreground">
                   Sumber pesanan
                 </span>
-                <RiwayatChannelSegments
+                <ChannelSegments
                   value={sumberPesanan}
                   onChange={setSumberPesanan}
                   label="Sumber pesanan"
@@ -370,7 +365,7 @@ function EditTransactionModal({
                 <span className="text-sm font-semibold text-foreground">
                   Kanal
                 </span>
-                <RiwayatChannelSegments
+                <ChannelSegments
                   value={kategori}
                   onChange={setKategori}
                   label="Kanal"
@@ -482,7 +477,7 @@ function EditTransactionModal({
           </button>
         </div>
       </form>
-    </RiwayatDialog>
+    </SheetDialog>
   )
 }
 

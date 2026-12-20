@@ -20,14 +20,18 @@ const TYPES = {
 
 function MenuNotice({ notice, onClose }) {
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-
   useEffect(() => {
-    if (!notice || notice.type === 'error') return undefined
+    onCloseRef.current = onClose
+  })
+
+  const noticeId = notice?.id
+  const persistent = !notice || notice.type === 'error'
+  useEffect(() => {
+    if (persistent) return undefined
 
     const timeout = window.setTimeout(() => onCloseRef.current?.(), 6000)
     return () => window.clearTimeout(timeout)
-  }, [notice?.id, notice?.type])
+  }, [noticeId, persistent])
 
   if (!notice) return null
 

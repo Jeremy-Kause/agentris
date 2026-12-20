@@ -14,7 +14,7 @@ const LONG_DATE = new Intl.DateTimeFormat('id-ID', {
   year: 'numeric',
 })
 
-function CatatanDateSelect({
+function DateSelect({
   id,
   value,
   onChange,
@@ -48,7 +48,7 @@ function CatatanDateSelect({
           htmlFor={id}
           className={cn(
             'relative inline-flex h-11 max-w-44 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3.5 text-[14.5px] font-semibold text-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-            error ? 'border-2 border-[var(--catatan-danger)]' : 'border-input',
+            error ? 'border-2 border-destructive' : 'border-input',
           )}
         >
           <CalendarDays aria-hidden="true" className="size-[18px] shrink-0 text-primary" />
@@ -69,7 +69,7 @@ function CatatanDateSelect({
           <p
             id={`${id}-error`}
             role="alert"
-            className="text-xs font-semibold text-[var(--catatan-danger)]"
+            className="text-xs font-semibold text-destructive"
           >
             {error}
           </p>
@@ -86,39 +86,31 @@ function CatatanDateSelect({
         aria-label={label || 'Tanggal transaksi'}
         className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 rounded-xl bg-secondary p-1"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={value === today}
-          onClick={() => onChange?.(today)}
-          className={cn(
-            'h-11 min-w-0 cursor-pointer truncate rounded-[9px] px-2 text-sm font-semibold whitespace-nowrap transition-colors sm:text-[14.5px] lg:h-10',
-            value === today
-              ? 'bg-primary text-primary-foreground'
-              : 'text-secondary-foreground hover:text-foreground',
-          )}
-        >
-          {inlineShortDate && value === today
-            ? `Hari ini · ${formatShortDate(today)}`
-            : 'Hari ini'}
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={value === yesterday}
-          onClick={() => onChange?.(yesterday)}
-          className={cn(
-            'h-11 min-w-0 cursor-pointer truncate rounded-[9px] px-2 text-sm font-semibold whitespace-nowrap transition-colors sm:text-[14.5px] lg:h-10',
-            value === yesterday
-              ? 'bg-primary text-primary-foreground'
-              : 'text-secondary-foreground hover:text-foreground',
-          )}
-        >
-          {inlineShortDate && value === yesterday
-            ? `Kemarin · ${formatShortDate(yesterday)}`
-            : 'Kemarin'}
-        </button>
+        {[
+          ['Hari ini', today],
+          ['Kemarin', yesterday],
+        ].map(([optionLabel, optionValue]) => {
+          const active = value === optionValue
+          return (
+            <button
+              key={optionLabel}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange?.(optionValue)}
+              className={cn(
+                'h-11 min-w-0 cursor-pointer truncate rounded-[9px] px-2 text-sm font-semibold whitespace-nowrap transition-colors sm:text-[14.5px] lg:h-10',
+                active
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-secondary-foreground hover:text-foreground',
+              )}
+            >
+              {inlineShortDate && active
+                ? `${optionLabel} · ${formatShortDate(optionValue)}`
+                : optionLabel}
+            </button>
+          )
+        })}
 
         <label
           htmlFor={id}
@@ -151,7 +143,7 @@ function CatatanDateSelect({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-sm font-semibold text-[var(--catatan-danger)]"
+          className="text-sm font-semibold text-destructive"
         >
           {error}
         </p>
@@ -160,4 +152,4 @@ function CatatanDateSelect({
   )
 }
 
-export default CatatanDateSelect
+export default DateSelect

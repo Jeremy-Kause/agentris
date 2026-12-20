@@ -49,6 +49,10 @@ function ChatBot({ buttonClassName = '' }) {
     })
   }, [close])
 
+  const handleManualNavigate = useCallback(() => {
+    close({ restoreHistory: false })
+  }, [close])
+
   useEffect(() => {
     if (!isOpen) return undefined
     const handleKeyDown = (event) => {
@@ -131,7 +135,7 @@ function ChatBot({ buttonClassName = '' }) {
               onLoadOlder={loadOlderHistory}
               onRetryHistory={retryHistory}
               onResetDateFilter={() => setDateFilter('semua')}
-              onOpenManual={handleClose}
+              onOpenManual={handleManualNavigate}
             />
           )}
         </ChatWindow>

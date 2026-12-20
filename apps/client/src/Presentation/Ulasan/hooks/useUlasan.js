@@ -4,6 +4,7 @@ import { runMutation } from '@/hooks/useRemoteData'
 import { useUlasanData } from '@/hooks/useUlasanData'
 import { getTodayLocalDate } from '@/utils/date'
 import { resolvePeriodBounds } from '@/utils/periodFilter'
+import { computeSentimentSummary } from '@/utils/reviews'
 
 export function useUlasan({ hiddenIds = [] } = {}) {
   const [period, setPeriod] = useState('bulan')
@@ -48,26 +49,7 @@ export function useUlasan({ hiddenIds = [] } = {}) {
     })
   }, [aliveReviews, sourceFilter, searchQuery])
 
-  const summary = useMemo(() => {
-    const total = baseReviews.length
-    const positif = baseReviews.filter((r) => r.sentimen === 'positif').length
-    const negatif = baseReviews.filter((r) => r.sentimen === 'negatif').length
-    const belumDianalisis = total - positif - negatif
-    const pct = (count) => (total > 0 ? Math.round((count / total) * 100) : 0)
-    const width = (count) => (total > 0 ? (count / total) * 100 : 0)
-
-    return {
-      total,
-      positif,
-      negatif,
-      belumDianalisis,
-      positifPct: pct(positif),
-      negatifPct: pct(negatif),
-      positifWidth: width(positif),
-      negatifWidth: width(negatif),
-      noneWidth: width(belumDianalisis),
-    }
-  }, [baseReviews])
+  const summary = useMemo(() => computeSentimentSummary(baseReviews), [baseReviews])
 
   const filteredReviews = useMemo(() => {
     return [...baseReviews]

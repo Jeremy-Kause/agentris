@@ -1,7 +1,8 @@
 import { cn } from '@/lib/utils'
 import { CHANNELS } from '@/utils/channels'
 
-function CatatanChannelSegments({
+// Memilih satu nilai form, jadi semantiknya radiogroup (bukan tablist).
+function ChannelSegments({
   value,
   onChange,
   label = 'Pilih kanal transaksi',
@@ -9,12 +10,9 @@ function CatatanChannelSegments({
 }) {
   return (
     <div
-      role="tablist"
+      role="radiogroup"
       aria-label={label}
-      className={cn(
-        'grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1',
-        className,
-      )}
+      className={cn('grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1', className)}
     >
       {CHANNELS.map((channel) => {
         const isActive = value === channel
@@ -22,8 +20,8 @@ function CatatanChannelSegments({
           <button
             key={channel}
             type="button"
-            role="tab"
-            aria-selected={isActive}
+            role="radio"
+            aria-checked={isActive}
             onClick={() => onChange?.(channel)}
             className={cn(
               'h-11 min-w-0 cursor-pointer rounded-[9px] px-2 text-sm font-semibold whitespace-nowrap transition-colors lg:h-10',
@@ -40,4 +38,4 @@ function CatatanChannelSegments({
   )
 }
 
-export default CatatanChannelSegments
+export default ChannelSegments

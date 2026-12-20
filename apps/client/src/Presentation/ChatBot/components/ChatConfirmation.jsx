@@ -162,6 +162,7 @@ function ChatConfirmation({
         </span>
         <Link
           to="/riwayat"
+          replace
           onClick={onNavigate}
           className="font-bold text-primary hover:underline"
         >

@@ -45,7 +45,7 @@ function SelectContent({
         align={align}
         sideOffset={sideOffset}
         alignItemWithTrigger={false}
-        className="z-50 outline-none"
+        className="z-[65] outline-none"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"

@@ -3,7 +3,7 @@ import ExpenseForm from '@/Presentation/catatan/components/pengeluaran/ExpenseFo
 import PageHeader from '@/components/common/PageHeader'
 import PageLayout from '@/components/layout/PageLayout'
 import CatatanModeTabs from '../components/CatatanModeTabs'
-import CatatanDateSelect from '../components/CatatanDateSelect'
+import DateSelect from '@/components/common/DateSelect'
 import CatatanNotice from '../components/CatatanNotice'
 import { useCatatanPage } from '../hooks/useCatatanPage'
 import '../catatan.css'
@@ -36,7 +36,7 @@ function Catatan() {
           actions={(
             <div className="flex items-center gap-2">
               {activeTab === 'pengeluaran' && (
-                <CatatanDateSelect
+                <DateSelect
                   id="expense-date-compact"
                   value={expenseDate}
                   onChange={(value) => {

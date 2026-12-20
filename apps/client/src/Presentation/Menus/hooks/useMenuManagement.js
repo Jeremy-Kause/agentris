@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   createMenuRequest,
   deleteMenuRequest,
@@ -7,12 +7,8 @@ import {
 import { useMenus } from '@/hooks/useMenus'
 import { runMutation } from '@/hooks/useRemoteData'
 
-const EMPTY = []
-
 export function useMenuManagement() {
   const { menus, loading, error, reload } = useMenus()
-  const cachedMenus = useRef(EMPTY)
-  const hasLoadedCatalog = useRef(false)
   const pendingIds = useRef(new Set())
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Semua')
@@ -20,46 +16,29 @@ export function useMenuManagement() {
   const [activeOverrides, setActiveOverrides] = useState({})
   const [savingMenuIds, setSavingMenuIds] = useState(new Set())
 
-  // useRemoteData clears its visible data while a reload is in flight. Keep the
-  // last successful catalog available so a save doesn't empty the list briefly.
-  useEffect(() => {
-    if (!loading && !error) {
-      cachedMenus.current = menus
-      hasLoadedCatalog.current = true
-    }
-  }, [menus, loading, error])
-
-  const catalogMenus = loading || error ? cachedMenus.current : menus
-
-  useEffect(() => {
-    if (loading || error) return
-
-    setActiveOverrides((previous) => {
-      let changed = false
-      const next = { ...previous }
-
-      for (const menu of menus) {
-        if (
-          Object.hasOwn(next, menu.id) &&
-          (menu.aktif !== false) === next[menu.id]
-        ) {
-          delete next[menu.id]
-          changed = true
-        }
+  // Buang override yang sudah sama dengan data server, dihitung saat render
+  // (bukan di effect) setiap daftar menu baru masuk. useRemoteData mempertahankan
+  // data lama saat reload, jadi daftar tidak perlu di-cache di sini.
+  const [seenMenus, setSeenMenus] = useState(menus)
+  if (menus !== seenMenus) {
+    setSeenMenus(menus)
+    const next = { ...activeOverrides }
+    for (const menu of menus) {
+      if (Object.hasOwn(next, menu.id) && (menu.aktif !== false) === next[menu.id]) {
+        delete next[menu.id]
       }
-
-      return changed ? next : previous
-    })
-  }, [menus, loading, error])
+    }
+    setActiveOverrides(next)
+  }
 
   const visibleCatalog = useMemo(
     () =>
-      catalogMenus.map((menu) =>
+      menus.map((menu) =>
         Object.hasOwn(activeOverrides, menu.id)
           ? { ...menu, aktif: activeOverrides[menu.id] }
           : menu,
       ),
-    [catalogMenus, activeOverrides],
+    [menus, activeOverrides],
   )
 
   const categories = useMemo(
@@ -195,7 +174,7 @@ export function useMenuManagement() {
     withReload(() => deleteMenuRequest(id), 'Gagal menghapus menu')
 
   return {
-    loading: loading && !hasLoadedCatalog.current,
+    loading,
     error,
     menus: filteredMenus,
     total: visibleCatalog.length,

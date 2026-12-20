@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { formatFullDate } from '@/utils/date'
 import { formatRupiah } from '@/utils/formatRupiah'
 import { getHistoryQuantity, getHistoryTime } from '../utils/transactionHistory'
-import RiwayatDialog from './RiwayatDialog'
+import SheetDialog from '@/components/common/SheetDialog'
 
 function TransactionDetailSheet({ transaction, onClose, onEdit, onDelete }) {
   if (!transaction) return null
@@ -17,10 +17,10 @@ function TransactionDetailSheet({ transaction, onClose, onEdit, onDelete }) {
   const removeLabel = isIncome ? 'Hapus nota' : 'Hapus pengeluaran'
 
   return (
-    <RiwayatDialog
+    <SheetDialog
       labelledBy="transaction-detail-title"
       onClose={onClose}
-      className="sm:max-w-[480px]"
+      className="riwayat-dialog sm:max-w-[480px]"
     >
       <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
         <span aria-hidden="true" className="h-1 w-10 rounded-full bg-[#c9c2bb]" />
@@ -137,7 +137,7 @@ function TransactionDetailSheet({ transaction, onClose, onEdit, onDelete }) {
           <span>{removeLabel}</span>
         </button>
       </div>
-    </RiwayatDialog>
+    </SheetDialog>
   )
 }
 
