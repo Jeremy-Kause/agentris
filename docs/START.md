@@ -85,11 +85,8 @@ agentris/
 │       ├── README.md                   # Panduan setup, API AI, & evaluasi model
 │       └── requirements.txt
 │
-└── data-science/                       # [DS — DATA & NOTEBOOKS ONLY]
-    ├── datasets/                       # raw/, reference/, interim/, processed/, intent/, sentiment/
-    ├── notebooks/                      # 01 s.d. 05 (assessment, cleaning, validation, EDA, analisis)
-    ├── reports/                        # Ringkasan CSV hasil cleaning & validasi
-    ├── README.md
+└── data-science/                       # [DATA REFERENSI & TRAINING]
+    └── datasets/                       # reference/ (referensi_menu.csv), processed/, intent/, sentiment/
     └── requirements.txt
 ```
 
@@ -101,7 +98,7 @@ agentris/
 | :--- | :--- | :--- |
 | **FS (Full-Stack)** | `apps/client` & `apps/server` | Antarmuka React/Vite (`client`) dan REST API Express + Prisma + PostgreSQL (`server`). |
 | **AE (AI Engineer)** | `apps/ai-service` | Service FastAPI, pipeline preprocessing, model klasifikasi intent & sentimen, serta ekstraksi draft. |
-| **DS (Data Science)** | `data-science` | Pembersihan data, validasi dataset, notebook EDA & analisis bisnis, serta dataset latih/uji intent & sentimen. |
+| **DS (Data Science)** | `data-science` | Dataset referensi (`referensi_menu.csv`) serta dataset latih/uji intent, sentimen, dan forecast (notebook/dashboard diarsipkan di tag `pre-cleanup-2026-12-20`). |
 | **Semua Tim** | `docs` | Menjaga keselarasan kontrak API, skema database, dan standar struktur proyek. |
 
 ---
@@ -163,7 +160,7 @@ Contoh nyata jika mengerjakan fitur **Login & Akun (`Authentication` & `Users`)*
 - **Git**
 - **Node.js (LTS)** & **npm** — untuk `apps/client` dan `apps/server`
 - **PostgreSQL 15+** (lokal atau Neon/Supabase) — untuk `apps/server`
-- **Python 3.12+** (disarankan `3.13.x`) & **pip** — untuk `apps/ai-service` dan `data-science`
+- **Python 3.12+** (disarankan `3.13.x`) & **pip** — untuk `apps/ai-service`
 
 ### Aturan File `.env`
 - Seluruh file `.env` dan `.env.*` **sudah di-ignore** di `.gitignore` (root, `client`, `server`, `ai-service`, `data-science`).
@@ -284,22 +281,6 @@ python -m uvicorn app.main:app --reload --port 8000
 
 ---
 
-### 4. DS — Data Science (`data-science`)
-
-```bash
-cd data-science
-python -m venv .venv
-```
-
-Aktifkan virtual environment lalu install dependensi:
-```bash
-pip install -r requirements.txt
-```
-
-> Panduan dataset, laporan validasi, dan cara menjalankan notebook `01`–`05` tersedia di [data-science/README.md](../data-science/README.md).
-
----
-
 ## 6. Alur Kerja Git (`git pull`, Branch, & Checklist Sebelum Commit)
 
 ### Saat Menarik Pembaruan (`git pull`)
@@ -317,8 +298,8 @@ pip install -r requirements.txt
    npm run prisma:deploy
    npm run prisma:generate
    ```
-4. **Jika `apps/ai-service/requirements.txt` atau `data-science/requirements.txt` berubah:**
-   Aktifkan `venv` masing-masing lalu jalankan `pip install -r requirements.txt`.
+4. **Jika `apps/ai-service/requirements.txt` berubah:**
+   Aktifkan `venv` lalu jalankan `pip install -r requirements.txt`.
 
 ### Checklist Wajib Sebelum `git commit` & Pull Request
 
@@ -345,4 +326,3 @@ Pastikan seluruh poin berikut terpenuhi sebelum push/PR:
 | [docs/DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | ERD, DDL PostgreSQL, aturan relasi, pemetaan seed CSV DS, & query rekap. |
 | [apps/server/README.md](../apps/server/README.md) | Arsitektur 4 lapisan Backend, daftar script npm/Prisma, health check, dan tautan README per modul. |
 | [apps/ai-service/README.md](../apps/ai-service/README.md) | Panduan menjalankan FastAPI, Swagger, training model intent, dan preprocessing. |
-| [data-science/README.md](../data-science/README.md) | Ringkasan pertanyaan bisnis (PB-01–PB-05), pembersihan data, dan panduan notebook. |

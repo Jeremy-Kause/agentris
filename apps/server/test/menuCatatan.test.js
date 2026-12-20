@@ -7,7 +7,11 @@ import {
   buildPaginationMeta,
   resolvePagination,
 } from "../src/services/Catatan/utils/catatanQuery.js";
-import { menuQuerySchema } from "../src/services/Menus/validation/schema.js";
+import {
+  addMenuSchema,
+  menuQuerySchema,
+  updateMenuSchema,
+} from "../src/services/Menus/validation/schema.js";
 import { buildPengeluaranRecords } from "../src/services/Catatan/utils/pengeluaranBuilder.js";
 import { catatanListQuerySchema } from "../src/services/Catatan/validation/schema.js";
 
@@ -133,5 +137,16 @@ describe("Builder pengeluaran", () => {
     assert.equal(records[1].keterangan, null);
     assert.equal(records[0].sumberData, "chatbot");
     assert.equal(records[1].sumberData, "chatbot");
+  });
+});
+
+describe("Harga menu", () => {
+  test("minimal Rp1 saat menambah dan mengubah menu", () => {
+    const base = { name: "Es jeruk", kategori: "Minuman" };
+
+    assert.ok(addMenuSchema.validate({ ...base, price: 0 }).error);
+    assert.equal(addMenuSchema.validate({ ...base, price: 1 }).error, undefined);
+    assert.ok(updateMenuSchema.validate({ price: 0 }).error);
+    assert.equal(updateMenuSchema.validate({ price: 5000 }).error, undefined);
   });
 });

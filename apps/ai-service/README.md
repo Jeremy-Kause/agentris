@@ -77,9 +77,7 @@ Project Plan menempatkan model intent sebagai pengarah pesan pencatatan dan reka
 | `scripts/` | Skrip unduh & verifikasi SHA-256 artefak model ([download_models.py](scripts/download_models.py)) |
 | `tests/` | Pengujian `unittest` (`test_agent_chat.py`, `test_api_key.py`, `test_download_models.py`) dan `pytest` (`test_preprocessing.py`) |
 | `training/` | Skrip pelatihan intent, sentimen, forecast, serta skrip evaluasi perbandingan |
-| `reports/` | Laporan JSON evaluasi model dan perbandingan eksperimen |
 | `models/` | Joblib aktif dan `intent_config.json` |
-| `models/archive/` | Joblib model sebelumnya untuk pembanding dan cadangan |
 
 ## 3. Technology stack dan referensi
 
@@ -158,7 +156,7 @@ Jalankan langkah berikut dari root repo di PowerShell. Panduan ini memakai Pytho
 | Ulasan publik SmSA (IndoNLU) | [Sumber dan atribusi](../../data-science/datasets/sentiment/README.md) | V6 memakai 92 teks untuk training, 58 untuk validasi, dan 56 untuk uji publik |
 | Ulasan dan skenario sintetis | [Pembagian CSV](../../data-science/datasets/sentiment/SPLIT.md) · [Augmentasi saat training](training/sentiment_augment.py) | 800 contoh latih dalam CSV, 24 contoh latih tambahan, dan 40 skenario uji terpisah |
 | Ulasan pelanggan Pak Tris | [Dataset sentimen](../../data-science/datasets/sentiment/README.md) | 43 ulasan Google Maps dan 7 GoFood, khusus untuk uji eksternal. CSV memakai ID ulasan tanpa kolom nama akun. |
-| Dataset forecast sintetis | [README Data Science](../../data-science/README.md#model-forecast-penjualan-harian-per-menu-36) | Data penjualan sintetis hingga 2026-10-31 |
+| Dataset forecast sintetis | `data-science/datasets/processed/penjualan_sintetis_clean.csv` | Data penjualan sintetis hingga 2026-10-31 |
 
 ### Distribusi kelas dan penanganannya
 
@@ -236,7 +234,7 @@ LinearSVC dipilih sebagai pembanding yang dapat dilatih ulang di CPU. Kedua mode
 | `rekap` | 0,976 | 0,976 | 0,985 | 0,985 |
 | `di_luar_konteks` | 0,947 | 0,947 | 0,968 | 0,979 |
 
-Logistic Regression unggul satu prediksi pada validasi. LinearSVC unggul tiga prediksi pada uji, dengan selisih F1 terbesar pada kelas `pemasukan`. Set uji sintetis ini juga dipakai dalam evaluasi versi sebelumnya. Untuk mengukur latensi, skrip memanggil `predict([teks])` satu pesan setiap kali pada Intel Core i7-13620H, setelah pemanasan, selama tiga putaran data uji dengan satu thread komputasi per pustaka numerik. [Metrik lengkap dan SHA-256 split dengan akhir baris LF](reports/intent_classifier_comparison.json)
+Logistic Regression unggul satu prediksi pada validasi. LinearSVC unggul tiga prediksi pada uji, dengan selisih F1 terbesar pada kelas `pemasukan`. Set uji sintetis ini juga dipakai dalam evaluasi versi sebelumnya. Untuk mengukur latensi, skrip memanggil `predict([teks])` satu pesan setiap kali pada Intel Core i7-13620H, setelah pemanasan, selama tiga putaran data uji dengan satu thread komputasi per pustaka numerik. (Laporan `reports/intent_classifier_comparison.json` diarsipkan di tag `pre-cleanup-2026-12-20`.)
 
 Ulangi perbandingan dari `apps/ai-service` dengan perintah berikut.
 
@@ -244,7 +242,7 @@ Ulangi perbandingan dari `apps/ai-service` dengan perintah berikut.
 python training/compare_intent_classifiers.py
 ```
 
-Skrip menyimpan kedua pipeline di `models/experiments/intent_lr_linearsvc/`, memuatnya kembali, dan menulis laporan ke `reports/intent_classifier_comparison.json`. FastAPI tetap menggunakan model rilis yang menyediakan `predict_proba` untuk menentukan apakah chat perlu meminta konfirmasi.
+Skrip menyimpan kedua pipeline di `models/experiments/intent_lr_linearsvc/`, memuatnya kembali, dan menulis laporan JSON perbandingan ke `reports/intent_classifier_comparison.json` (arsip di tag `pre-cleanup-2026-12-20`). FastAPI tetap menggunakan model rilis yang menyediakan `predict_proba` untuk menentukan apakah chat perlu meminta konfirmasi.
 
 ### Perbandingan model hingga v4
 
@@ -303,7 +301,7 @@ Terminal menampilkan akurasi dan Macro F1 untuk validasi silang lima fold, valid
 
 ### Hasil evaluasi sentimen V6
 
-Kolom **API lokal** berasal dari prediksi `POST /sentiment` dengan `sentiment_model.joblib` pada keempat split V6. Kolom **eksperimen** berasal dari entri `evaluation.v6_gabungan` dalam laporan JSON. Eksperimen itu melatih kandidat gabungan pada 892 contoh dengan ambang 0,50. Di antara dua kandidat dalam laporan tersebut, `v6_publik` memperoleh Macro F1 validasi tertinggi. [Laporan perbandingan kandidat V6](reports/sentiment_v6_evaluation.json)
+Kolom **API lokal** berasal dari prediksi `POST /sentiment` dengan `sentiment_model.joblib` pada keempat split V6. Kolom **eksperimen** berasal dari entri `evaluation.v6_gabungan` dalam laporan evaluasi V6 (diarsipkan di tag `pre-cleanup-2026-12-20`). Eksperimen itu melatih kandidat gabungan pada 892 contoh dengan ambang 0,50. Di antara dua kandidat dalam laporan tersebut, `v6_publik` memperoleh Macro F1 validasi tertinggi.
 
 | Set evaluasi | Benar / jumlah (API lokal) | Akurasi API lokal | Macro F1 API lokal | Akurasi eksperimen | Macro F1 eksperimen |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -320,11 +318,11 @@ Eksperimen V5 memakai 200 baris dengan `source == "public_smsa"` dari split `tra
 
 Untuk mengulangi eksperimen V5, gunakan salinan repo dengan riwayat Git dan folder `models/` tanpa model sentimen terpasang, lalu jalankan `.\venv\Scripts\python.exe training\train_sentiment.py --v5` dari `apps/ai-service`. Mode V5 membaca dataset dari commit lokal `18743db` dan menulis ke lokasi artefak yang juga dipakai V6. Jika memakai folder CSV V5 lokal, berikan lokasinya lewat `--data`.
 
-Output default menampilkan keputusan model, ambang sentimen, jumlah data dan metrik tiap set evaluasi, serta laporan per kelas dan confusion matrix uji publik. Tambahkan `--verbose` untuk melihat detail kandidat, laporan semua set, dan contoh salah prediksi di terminal. Laporan JSON V5 memuat konfigurasi, hasil tiap fold, pemindaian ambang OOF, metrik per kelas, confusion matrix, dan ID salah prediksi validasi. [Skrip training](training/train_sentiment.py) · [Laporan lengkap tuning V5](reports/sentiment_tuning_report.json)
+Output default menampilkan keputusan model, ambang sentimen, jumlah data dan metrik tiap set evaluasi, serta laporan per kelas dan confusion matrix uji publik. Tambahkan `--verbose` untuk melihat detail kandidat, laporan semua set, dan contoh salah prediksi di terminal. Laporan JSON V5 memuat konfigurasi, hasil tiap fold, pemindaian ambang OOF, metrik per kelas, confusion matrix, dan ID salah prediksi validasi. [Skrip training](training/train_sentiment.py) (arsip laporan V5 di tag `pre-cleanup-2026-12-20`).
 
 #### Pencarian bertahap dan threshold
 
-Audit V5 memakai 200 data latih SmSA, 100 validation, 100 test, dan 50 external test. Distribusi external test terdiri dari 49 positif dan satu negatif. Pemeriksaan lintas split mencakup `id`, `group_id`, dan kesamaan teks setelah NFKC, casefold, serta normalisasi spasi. Hash setiap CSV dicatat di laporan. [Laporan dataset dan evaluasi V5](reports/sentiment_tuning_report.json)
+Audit V5 memakai 200 data latih SmSA, 100 validation, 100 test, dan 50 external test. Distribusi external test terdiri dari 49 positif dan satu negatif. Pemeriksaan lintas split mencakup `id`, `group_id`, dan kesamaan teks setelah NFKC, casefold, serta normalisasi spasi. Hash setiap CSV dicatat di laporan tuning V5 (arsip di tag `pre-cleanup-2026-12-20`).
 
 Seluruh fold memakai `StratifiedGroupKFold` lima fold dengan seed 42. Setiap fit menjalankan preprocessing, TF-IDF, dan classifier di dalam pipeline pada bagian latih fold. Pencarian memakai Python 3.13.2 dan scikit-learn 1.9.1.
 
@@ -383,7 +381,7 @@ Jalankan di PowerShell dari folder `apps/ai-service`:
 
 Setelah model dilatih dan FastAPI dimulai ulang, kirim `GET {{aiServiceUrl}}/v1/forecast?tanggal=2026-11-01` dari Postman dengan header `X-API-Key: {{internalApiKey}}`. Respons memuat tanggal target dan prediksi untuk 23 menu. [Contoh respons forecast](#get-v1forecast)
 
-Ringkasan lengkap perbandingan Baseline MA-7 vs model ML, uji ablasi fitur, dan keterbatasan data tersedia di [README Data Science](../../data-science/README.md#model-forecast-penjualan-harian-per-menu-36) dan [reports/forecast_evaluation.json](reports/forecast_evaluation.json).
+Ringkasan lengkap perbandingan Baseline MA-7 vs model ML, uji ablasi fitur, dan keterbatasan data diarsipkan di tag Git `pre-cleanup-2026-12-20` (`data-science/README.md` dan `apps/ai-service/reports/forecast_evaluation.json`).
 
 ## 9. Generative AI Worker
 
@@ -406,7 +404,7 @@ Sesuai prinsip keamanan Agentris, Gemini tidak memiliki akses tulis ke database 
 
 > Catatan: Eksperimen di bawah ini adalah **arsip evaluasi sebelum migrasi ke Dynamic Tool Manifest** dan memakai nama tool lama (`draft_pemasukan` dan `draft_pengeluaran`). Skrip [compare_prompt_zero_few_shot.py](training/compare_prompt_zero_few_shot.py) masih mengimpor simbol lama (`income_tool`, `expense_tool`, `validate_draft`) yang sudah dihapus dari [llm_worker.py](app/llm_worker.py), sehingga tidak bisa langsung dijalankan ulang tanpa penyesuaian ke manifest dinamis (`create_penjualan` dan `create_pengeluaran`).
 
-Berdasarkan [laporan perbandingan prompt](reports/prompt_zero_few_shot_comparison.json) (`gemini-3.5-flash-lite`, 30 skenario: 15 kasus draft dan 15 kasus klarifikasi):
+Berdasarkan laporan perbandingan prompt (diarsipkan di tag `pre-cleanup-2026-12-20`, `apps/ai-service/reports/prompt_zero_few_shot_comparison.json`; `gemini-3.5-flash-lite`, 30 skenario: 15 kasus draft dan 15 kasus klarifikasi):
 
 | Strategi prompt | Lulus total | Akurasi | Ekstraksi draft | Penolakan klarifikasi | Median latensi | Median token prompt |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
