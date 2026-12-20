@@ -34,3 +34,15 @@ export const findUlasanById = (idUlasan) => {
 export const deleteUlasanById = (idUlasan) => {
   return prisma.ulasan.delete({ where: { idUlasan } })
 }
+
+export const updateUlasanSentiment = async (idUlasan, { sentimen, confidence }) => {
+  try {
+    return await prisma.ulasan.update({
+      where: { idUlasan },
+      data: { sentimen, confidence },
+    })
+  } catch (error) {
+    if (error?.code === 'P2025') return null
+    throw error
+  }
+}
