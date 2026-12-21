@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 # Dependencies & Build Outputs
 node_modules/
@@ -25,6 +26,9 @@ Thumbs.db
 !.vscode/extensions.json
 /Design/
 TUGAS.md
+superpowers
+# Keluaran load test k6
+reports/
 
 # Streamlit Community Cloud
 .streamlit/secrets.toml

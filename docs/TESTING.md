@@ -9,6 +9,8 @@ Repositori ini memakai konvensi **layer-first** (`unit/` dan `integration/` di d
 | `unit/` | Fungsi murni, schema validasi, builder, formatter, util, guardrail/routing, dan logika worker terisolasi | Tanpa HTTP server nyata maupun database; dependency eksternal diganti mock/stub |
 | `integration/` | Alur antar-modul, controller dengan mock store/repository, HTTP client ke mock server, middleware Express HTTP, atau endpoint FastAPI `TestClient` | Menguji kontrak komunikasi, status code, header, error handling, dan perubahan state |
 | `contract` | Kesesuaian response backend aktif terhadap spesifikasi OpenAPI (`docs/openapi/openapi.yaml`) | Dijalankan oleh `apps/server/scripts/verify-contract.mjs` di CI (`.github/workflows/api-contract.yml`) |
+| `e2e` | Interaksi antar-layanan, keamanan, resiliensi, dan rate limit pada stack Docker penuh (`tests/e2e/` di root repo) | Lewat gateway `:8080`; butuh `docker compose` hidup |
+| `load` | Throughput dan latency `server` & `ai-service` (`tests/load/k6.js`) | k6 di jaringan `agentris-net`, hasil ke `reports/` |
 
 Aturan penempatan:
 - Helper dan fixture lintas file ditaruh di `test/helpers/` (Node) atau `tests/fixtures.py` (Python), bukan di file tes individual.
@@ -47,6 +49,22 @@ python -m unittest discover -s tests/integration -t . -v  # Integration test (5 
 # Alternatif bila requirements-dev.txt terpasang:
 pytest -q
 ```
+
+### End-to-end dan load (dari root repo)
+
+```bash
+# Stack selalu dimulai bersih; override memakai model di apps/ai-service/models
+docker compose --env-file .env.docker.example -f docker-compose.yml -f docker-compose.test.yml down -v
+docker compose --env-file .env.docker.example -f docker-compose.yml -f docker-compose.test.yml up -d --build
+node --test --test-concurrency=1 tests/e2e/*.test.mjs   # 26 tes; wajib serial, ada tes yang mematikan ai-service
+
+# Load test: PROFILE = smoke | load | stress | sentiment
+docker run --rm --network agentris_agentris-net -v "${PWD}/tests/load:/scripts:ro" -v "${PWD}/reports:/reports" \
+  -e PROFILE=smoke -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT=/reports/smoke.html \
+  grafana/k6:2.4.0 run /scripts/k6.js
+```
+
+Di Linux tambahkan `--user "$(id -u):$(id -g)"` pada `docker run` agar k6 bisa menulis ke `reports/`.
 
 ### Frontend (`apps/client`)
 

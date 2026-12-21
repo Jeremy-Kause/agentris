@@ -1,0 +1,170 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentris-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentris_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-agentris}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-agentris}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: agentris-rabbitmq
+    ports:
+      - '15672:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./apps/server
+      target: builder
+    container_name: agentris-migrate
+    restart: 'no'
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
+      SEED_OWNER_NAMA: ${SEED_OWNER_NAMA:-Owner Agentris}
+      SEED_OWNER_EMAIL: ${SEED_OWNER_EMAIL:-owner@example.com}
+      SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-owner1234}
+    volumes:
+      # builder stage hanya menyalin prisma/ dan prisma.config.js; seed.js butuh src/ dan referensi_menu.csv.
+      - ./apps/server/src:/app/src:ro
+      - ./data-science/datasets/reference/referensi_menu.csv:/data-science/datasets/reference/referensi_menu.csv:ro
+    command: ['sh', '-c', 'npx prisma migrate deploy && npm run prisma:seed']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - agentris-net
+
+  ai-service:
+    build:
+      context: ./apps/ai-service
+      args:
+        DOWNLOAD_MODELS: ${DOWNLOAD_MODELS:-false}
+    container_name: agentris-ai-service
+    environment:
+      BACKEND_API_URL: http://server:3000/api
+      AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:-dev-internal-api-key-change-in-production}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ./apps/server
+    container_name: agentris-server
+    environment:
+      # Override NODE_ENV dari Dockerfile agar cookie login tidak menuntut HTTPS di http://localhost:8080.
+      NODE_ENV: ${NODE_ENV:-development}
+      HOST: 0.0.0.0
+      PORT: 3000
+      TRUST_PROXY_HOPS: 1
+      CLIENT_URL: http://localhost:8080
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TIMEOUT_MS: 30000
+      AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:-dev-internal-api-key-change-in-production}
+      ACCESS_TOKEN_KEY: ${ACCESS_TOKEN_KEY:-dev-access-token-secret-change-in-production}
+      REFRESH_TOKEN_KEY: ${REFRESH_TOKEN_KEY:-dev-refresh-token-secret-change-in-production}
+      ACCESS_TOKEN_AGE: 1h
+      REFRESH_TOKEN_AGE: 7d
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      RABBITMQ_CONSUMER_ENABLED: 'false'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  sentiment-worker:
+    build:
+      context: ./apps/server
+    container_name: agentris-sentiment-worker
+    command: ['npm', 'run', 'worker:sentiment']
+    healthcheck:
+      disable: true
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:-dev-internal-api-key-change-in-production}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      RABBITMQ_PREFETCH: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./apps/client
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: agentris-client
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway/nginx
+    container_name: agentris-gateway
+    ports:
+      - '8080:80'
+    environment:
+      SERVER_UPSTREAM: server:3000
+      AI_UPSTREAM: ai-service:8000
+      CLIENT_UPSTREAM: client:80
+    depends_on:
+      server:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+      client:
+        condition: service_healthy
+    networks:
+      - agentris-net
+    restart: unless-stopped
+
+networks:
+  agentris-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:

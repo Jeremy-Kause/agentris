@@ -10,6 +10,7 @@ import { closeRabbitMQ, isRabbitMQEnabled } from './utils/rabbitmq.js'
 import { startSentimentConsumer } from './services/Ulasan/workers/sentimentConsumer.js'
 
 const app = express()
+app.disable('x-powered-by')
 const HOST = process.env.HOST || 'localhost'
 const PORT = process.env.PORT || 3000
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
