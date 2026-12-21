@@ -13,7 +13,10 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from google.genai.errors import APIError
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
+
+from app.tracing import setup_tracing
 
 from app.backend_client import AI_INTERNAL_API_KEY, BackendClientError
 from app.chat_orchestrator import process_chat
@@ -119,6 +122,8 @@ async def lifespan(fastapi_app: FastAPI):
 
 
 app = FastAPI(title="Agentris AI Service", version="0.2.0", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
+setup_tracing(app)
 
 
 # Bentuk respons JSON error standar sesuai skema ErrorResponse.
@@ -138,7 +143,7 @@ def _resolve_internal_api_key() -> str:
 
 @app.middleware("http")
 async def require_api_key(request: Request, call_next):
-    if request.method == "GET" and request.scope["path"] == "/health":
+    if request.method == "GET" and request.scope["path"] in ("/health", "/metrics"):
         return await call_next(request)
 
     expected_key = _resolve_internal_api_key()

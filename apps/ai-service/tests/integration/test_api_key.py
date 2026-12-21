@@ -16,6 +16,9 @@ class ApiKeyTests(unittest.TestCase):
 
     def test_health_is_public_and_all_other_routes_require_a_key(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
+        metrics_res = self.client.get("/metrics")
+        self.assertEqual(metrics_res.status_code, 200)
+        self.assertIn("http_requests_total", metrics_res.text)
         for path in ("/docs", "/redoc", "/openapi.json"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 401)

@@ -5,6 +5,7 @@ import PasswordInput from '@/components/auth/PasswordInput'
 import TextInput from '@/components/auth/TextInput'
 import Alert from '@/components/common/Alert'
 import SheetDialog from '@/components/common/SheetDialog'
+import { Button } from '@/components/ui/button'
 import { validateNewAccount } from '@/utils/authValidation'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
@@ -31,6 +32,7 @@ function StaffFormModal({ onClose, onSave }) {
     const validationErrors = validateNewAccount(values)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
+      Array.from(event.currentTarget.elements).find((el) => validationErrors[el.name])?.focus()
       return
     }
 
@@ -53,24 +55,26 @@ function StaffFormModal({ onClose, onSave }) {
       onClose={onClose}
       className="max-w-md border border-border sm:rounded-2xl"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5 sm:px-6 sm:py-4">
+      <div className="flex shrink-0 items-start justify-between border-b border-border px-5 py-3.5 sm:px-6 sm:py-4">
         <div>
           <h2 id="staff-modal-title" className="text-xl font-bold text-foreground">
-            Tambah Akun Staf
+            Tambah akun staf
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Staf masuk memakai email dan password ini.
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={onClose}
           aria-label="Tutup form akun staf"
-          className="touch-target relative -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground sm:mr-0 transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+          className="touch-target relative -mr-2 size-10 rounded-full text-muted-foreground cursor-pointer"
         >
-          <X className="h-5 w-5" />
-        </button>
+          <X className="size-5" />
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -123,21 +127,22 @@ function StaffFormModal({ onClose, onSave }) {
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-border px-5 py-3.5 sm:px-6 sm:py-4">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-xl border border-border bg-card px-4 py-2.5 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+            className="h-11 rounded-xl bg-card px-4 text-base font-semibold text-muted-foreground cursor-pointer"
           >
             Batal
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-primary px-5 py-2.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            className="h-11 rounded-xl px-5 text-base font-semibold cursor-pointer"
           >
             {submitting ? 'Menyimpan...' : 'Simpan'}
-          </button>
+          </Button>
         </div>
       </form>
     </SheetDialog>

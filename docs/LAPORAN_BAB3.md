@@ -51,6 +51,54 @@ Seluruh tes e2e berjalan lewat API Gateway `http://localhost:8080` terhadap cont
 | RES-04 | Job sentimen gagal terus | 3 retry lalu masuk `ulasan.sentiment.dlq` | Lulus |
 | RES-05 | `ai-service` dihidupkan lagi | ulasan baru kembali berlabel | Lulus |
 
+## 3.2 Hasil Load & Stress Test (k6)
+
+**Kondisi uji:** `grafana/k6:2.4.0` di jaringan `agentris-net`, menembak `server:3000` dan `ai-service:8000` langsung agar rate limit gateway tidak ikut terukur. Host Docker 20 CPU, RAM 5,6 GiB. Tiap profil mulai dari database bersih. Beban `server`: 90% baca (`menus`, `dashboard`, `ulasan`, `catatan`), 10% `POST /ulasan`, jeda 1 s per VU. Profil `sentiment` tanpa jeda.
+
+**Threshold:** gagal < 1%, p95 < 500 ms (`sentiment` < 1000 ms), tanpa respons `429`.
+
+| Profil | Beban | Request | RPS rata-rata | p95 | p99 | Gagal | Threshold |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `smoke` | 1 VU, 30 s | 31 | 1,0 | 76,0 ms | 281,9 ms | 0% | Lulus |
+| `load` | 0→20 VU, tahan 2 menit | 2.991 | 16,5 | 11,8 ms | 22,2 ms | 0% | Lulus |
+| `stress` | 20→50→100→200 VU | 15.063 | 71,3 | 20,3 ms | 37,0 ms | 0% | Lulus |
+| `sentiment` | 10 VU, 1 menit | 11.346 | 188,9 | 67,6 ms | 82,3 ms | 0% | Lulus |
+
+### Stress per tahap
+
+| Tahap | RPS | p95 | p99 |
+| :--- | ---: | ---: | ---: |
+| 0→20 VU | 10,3 | 9,9 ms | 23,2 ms |
+| 20→50 VU | 35,6 | 8,0 ms | 17,9 ms |
+| 50→100 VU | 76,3 | 12,3 ms | 22,5 ms |
+| 100→200 VU | 152,3 | 20,5 ms | 34,2 ms |
+| Turun | 90,3 | 32,8 ms | 77,5 ms |
+
+p95 per endpoint di tahap 100→200 VU: `GET /menus` 13,4 ms, `GET /catatan` 18,4 ms, `GET /dashboard` 22,7 ms, `GET /ulasan` 23,2 ms, `POST /ulasan` 23,3 ms.
+
+### Pemakaian sumber daya
+
+CPU per container, 100% = satu core.
+
+| Container | Median `load` | Median `stress` | Puncak `stress` | Median `sentiment` |
+| :--- | ---: | ---: | ---: | ---: |
+| `server` | 4,9% | 24,5% | 91,8% | 0% |
+| `ai-service` | 0,9% | 4,3% | 16,0% | 103,6% |
+| `rabbitmq` | 0,8% | 0,9% | 390,5% | 0,1% |
+| `postgres` | 2,0% | 8,5% | 28,7% | 0% |
+
+### Analisis
+
+- **Titik patah belum tercapai.** Sampai 200 VU, p95 per tahap tetap di bawah 35 ms, jauh dari batas 500 ms. Laju request dibatasi jeda 1 s di pembangkit beban, bukan oleh server.
+- **`server` mendekati satu core** pada puncak `stress` (91,8%). Proses Node tunggal kemungkinan menjadi batas berikutnya bila beban dinaikkan.
+- **`ai-service` jenuh satu core** pada profil `sentiment`, sekitar 189 prediksi per detik per instance. Kapasitas tambahan perlu worker atau replika.
+- **Lonjakan CPU `rabbitmq` berasal dari healthcheck** `rabbitmq-diagnostics` (muncul juga saat idle), bukan dari beban. Antrian dan DLQ kosong setelah setiap profil.
+- **Keterbatasan:** k6 dan stack berbagi mesin yang sama, data masih sedikit, dan `GET /ulasan` tanpa paginasi sehingga latency akan naik seiring data bertambah.
+
+### Grafik
+
+Ambil tangkapan layar dari laporan HTML k6 di folder `reports/` (tidak masuk git): `load.html`, `stress.html`, `sentiment.html`.
+
 ## 3.3 Implementasi Autentikasi JWT
 
 | Aspek | Implementasi | Berkas |

@@ -7,6 +7,15 @@ export class CircuitBreakerError extends Error {
   }
 }
 
+const breakers = new Map()
+
+export function getCircuitBreakerStates() {
+  return Array.from(breakers.entries(), ([breakerName, readState]) => ({
+    name: breakerName,
+    ...readState(),
+  }))
+}
+
 export function createCircuitBreaker({
   name = 'default',
   failureThreshold = 3,
@@ -91,6 +100,8 @@ export function createCircuitBreaker({
   function getState() {
     return { state, failures, inFlight }
   }
+
+  breakers.set(name, getState)
 
   return { execute, reset, getState }
 }

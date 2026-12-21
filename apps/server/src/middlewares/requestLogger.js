@@ -1,3 +1,5 @@
+import { getActiveTraceId } from '../utils/tracing.js'
+
 const getLevel = (statusCode) => {
   if (statusCode >= 500) return 'ERROR'
   if (statusCode >= 400) return 'WARN'
@@ -18,7 +20,24 @@ const requestLogger = (req, res, next) => {
 
   res.on('finish', () => {
     const duration = Math.round(performance.now() - startedAt)
-    console.log(`[${getLevel(res.statusCode)}] ${req.method} ${path} ${res.statusCode} - ${duration} ms${reqSuffix}`)
+    const level = getLevel(res.statusCode)
+    if (process.env.LOG_FORMAT === 'json') {
+      const traceId = getActiveTraceId()
+      console.log(
+        JSON.stringify({
+          time: new Date().toISOString(),
+          level,
+          method: req.method,
+          path,
+          status: res.statusCode,
+          durationMs: duration,
+          ...(requestId && { requestId }),
+          ...(traceId && { traceId }),
+        }),
+      )
+      return
+    }
+    console.log(`[${level}] ${req.method} ${path} ${res.statusCode} - ${duration} ms${reqSuffix}`)
   })
 
   next()

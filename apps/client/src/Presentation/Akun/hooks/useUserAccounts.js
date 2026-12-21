@@ -2,9 +2,15 @@ import { createStaffRequest, getUsersRequest } from '@/apis/userApi'
 import { runMutation, useRemoteData } from '@/hooks/useRemoteData'
 
 const EMPTY = []
+const fetchNone = async () => EMPTY
 
-export function useUserAccounts() {
-  const { data, loading, error, reload } = useRemoteData(getUsersRequest, 'users', EMPTY)
+// GET /users khusus pemilik, jadi akun staf tidak perlu memintanya.
+export function useUserAccounts(isOwner) {
+  const { data, loading, error, reload } = useRemoteData(
+    isOwner ? getUsersRequest : fetchNone,
+    'users',
+    EMPTY,
+  )
 
   const addStaff = async (payload) => {
     const result = await runMutation(

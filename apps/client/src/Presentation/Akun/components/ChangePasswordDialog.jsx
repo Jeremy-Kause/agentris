@@ -4,6 +4,7 @@ import FormField from '@/components/auth/FormField'
 import PasswordInput from '@/components/auth/PasswordInput'
 import Alert from '@/components/common/Alert'
 import SheetDialog from '@/components/common/SheetDialog'
+import { Button } from '@/components/ui/button'
 import { validateChangePassword } from '@/utils/authValidation'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
@@ -29,6 +30,7 @@ function ChangePasswordDialog({ onClose, onSave }) {
     const validationErrors = validateChangePassword(values)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
+      Array.from(event.currentTarget.elements).find((el) => validationErrors[el.name])?.focus()
       return
     }
 
@@ -60,14 +62,16 @@ function ChangePasswordDialog({ onClose, onSave }) {
             Kamu tetap masuk di perangkat ini. Perangkat lain diminta masuk lagi.
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={onClose}
           aria-label="Tutup form ganti password"
-          className="touch-target relative -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+          className="touch-target relative -mr-2 size-10 rounded-full text-muted-foreground cursor-pointer"
         >
-          <X className="h-5 w-5" />
-        </button>
+          <X className="size-5" />
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -106,20 +110,21 @@ function ChangePasswordDialog({ onClose, onSave }) {
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-border px-5 py-3.5 sm:px-6 sm:py-4">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-xl border border-border bg-card px-4 py-2.5 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+            className="h-11 rounded-xl bg-card px-4 text-base font-semibold text-muted-foreground cursor-pointer"
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-primary px-5 py-2.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            className="h-11 rounded-xl px-5 text-base font-semibold cursor-pointer"
           >
             {submitting ? 'Menyimpan...' : 'Simpan'}
-          </button>
+          </Button>
         </div>
       </form>
     </SheetDialog>

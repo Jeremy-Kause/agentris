@@ -8,7 +8,7 @@ import { useUserAccounts } from './useUserAccounts'
 export function useAkunPage() {
   const { user, logout } = useAuth()
   const { alert, showSuccess, clearAlert } = useAlert()
-  const { users, loading, error, reload, addStaff } = useUserAccounts()
+  const { users, loading, error, reload, addStaff } = useUserAccounts(user?.role === 'owner')
   const [formOpen, setFormOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
 

@@ -6,6 +6,7 @@ import routes from './routes/index.js'
 import { NotFoundError } from './exceptions/index.js'
 import errorHandler from './middlewares/error.js'
 import requestLogger from './middlewares/requestLogger.js'
+import { metricsHandler, metricsMiddleware } from './utils/metrics.js'
 import { closeRabbitMQ, isRabbitMQEnabled } from './utils/rabbitmq.js'
 import { startSentimentConsumer } from './services/Ulasan/workers/sentimentConsumer.js'
 
@@ -22,6 +23,7 @@ if (TRUST_PROXY_HOPS > 0) {
 }
 
 app.use(requestLogger)
+app.use(metricsMiddleware)
 app.use(cors({ origin: CLIENT_URL, credentials: true }))
 app.use(express.json())
 app.use(cookieParser())
@@ -29,6 +31,8 @@ app.use(cookieParser())
 app.get('/', (req, res) => {
   res.json({ status: 'ok', message: 'Agentris API is running' })
 })
+
+app.get('/metrics', metricsHandler)
 
 app.use('/api', routes)
 
