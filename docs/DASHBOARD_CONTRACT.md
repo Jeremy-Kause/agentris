@@ -2,7 +2,7 @@
 
 Untuk melihat hasil September, pilih **Custom** dari 1 sampai 30 September. Pada data simulasi, kartu harus menampilkan pemasukan Rp8.795.500, pengeluaran Rp3.051.500, dan **Sisa Pemasukan** Rp5.744.000. Jika saat ini September, pilihan **Bulan Ini** menghasilkan rentang yang sama.
 
-Dokumen ini menjadi acuan Data Science (DS) dan Full-Stack (FS) untuk [lima pertanyaan bisnis](../data-science/README.md). DS memeriksa sumber data, rumus, dan hasil pembanding. FS menerapkan definisi yang sama pada API, kartu, grafik, dan filter. Jika angkanya berbeda, telusuri tanggal dan ID transaksi sebelum memakai angka tersebut dalam laporan.
+Dokumen ini menjadi acuan Data Science (DS) dan Full-Stack (FS) untuk lima pertanyaan bisnis (dokumen DS diarsipkan di tag `pre-cleanup-2026-12-20`). DS memeriksa sumber data, rumus, dan hasil pembanding. FS menerapkan definisi yang sama pada API, kartu, grafik, dan filter. Jika angkanya berbeda, telusuri tanggal dan ID transaksi sebelum memakai angka tersebut dalam laporan.
 
 ## Sumber dan satuan
 
@@ -43,7 +43,7 @@ Pada grafik menu, batang terpanjang mewakili menu terlaris. Panjang batang lain 
 
 ## Bukti pengujian lokal
 
-Sumber uji berupa [penjualan](../data-science/datasets/processed/penjualan_sintetis_clean.csv), [pengeluaran](../data-science/datasets/processed/pengeluaran_sintetis_clean.csv), dan [referensi menu](../data-science/datasets/reference/referensi_menu.csv). Data transaksi Agustus-Oktober 2026 bersifat **sintetis**. Hasil berikut hanya berlaku untuk simulasi ini.
+Sumber uji berupa [penjualan](../data-science/datasets/processed/penjualan_sintetis_clean.csv), `pengeluaran_sintetis_clean.csv` (arsip tag `pre-cleanup-2026-12-20`), dan [referensi menu](../data-science/datasets/reference/referensi_menu.csv). Data transaksi Agustus-Oktober 2026 bersifat **sintetis**. Hasil berikut hanya berlaku untuk simulasi ini.
 
 | Periode | Pemasukan | Pengeluaran | Sisa Pemasukan | Nota | Rata-rata per nota |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -56,7 +56,7 @@ Pada 7, 10, 11, dan 16 Oktober masing-masing tercatat 20 nota. Lima menu teratas
 
 ### Cara mengulang pemeriksaan
 
-Dari akar repositori, gunakan Node.js 22 atau lebih baru dan Python 3.10 atau lebih baru dengan perintah `python`. [Skrip Python](../data-science/tests/dashboard_reference.py) memeriksa ID, tanggal, harga simulasi, jumlah unit, subtotal, dan konsistensi nota. [Pengujian JavaScript](../data-science/tests/dashboard_contract.mjs) membandingkan hasilnya dengan fungsi yang dipakai aplikasi.
+Dari akar repositori, gunakan Node.js 22 atau lebih baru dan Python 3.10 atau lebih baru dengan perintah `python`. Skrip verifikasi historis (`dashboard_reference.py` dan `dashboard_contract.mjs`, diarsipkan di tag `pre-cleanup-2026-12-20`) memeriksa ID, tanggal, harga simulasi, jumlah unit, subtotal, konsistensi nota, serta membandingkan hasilnya dengan fungsi aplikasi.
 
 ```sh
 node data-science/tests/dashboard_contract.mjs

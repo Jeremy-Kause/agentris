@@ -1,0 +1,457 @@
+name: CI/CD Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  openapi-lint:
+    name: Lint OpenAPI Specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint Backend & AI Service OpenAPI
+        run: |
+          npx --yes @redocly/cli lint docs/openapi/openapi.yaml apps/ai-service/docs/openapi.yaml \
+            --skip-rule no-server-example.com \
+            --skip-rule operation-4xx-response \
+            --skip-rule info-license
+
+  client-lint:
+    name: Lint Client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+
+      - name: Install client dependencies
+        working-directory: apps/client
+        run: npm ci
+
+      - name: Run client lint
+        working-directory: apps/client
+        run: npm run lint
+
+  server-lint:
+    name: Lint Server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: apps/server
+        run: npm ci
+
+      - name: Run server lint
+        working-directory: apps/server
+        run: npm run lint
+
+  ai-lint:
+    name: Lint AI Service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Ruff lint
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: check --select E9,F63,F7,F82 apps/ai-service/app apps/ai-service/tests apps/ai-service/scripts
+
+  server-test:
+    name: Test Server
+    runs-on: ubuntu-latest
+    needs: [server-lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: apps/server
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: apps/server
+        env:
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
+        run: npx prisma generate
+
+      - name: Run server unit tests
+        working-directory: apps/server
+        run: npm run test:unit
+
+      - name: Run server integration tests
+        working-directory: apps/server
+        run: npm run test:integration
+
+  ai-test:
+    name: Test AI Service
+    runs-on: ubuntu-latest
+    needs: [ai-lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: apps/ai-service/requirements.txt
+
+      - name: Install AI service dependencies
+        working-directory: apps/ai-service
+        run: pip install -r requirements.txt
+
+      - name: Run AI service unit tests
+        working-directory: apps/ai-service
+        run: python -m unittest discover -s tests/unit -t . -v
+
+      - name: Run AI service integration tests
+        working-directory: apps/ai-service
+        run: python -m unittest discover -s tests/integration -t . -v
+
+  contract-test:
+    name: Server Response Conformance
+    runs-on: ubuntu-latest
+    needs: [openapi-lint, server-lint]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: agentris_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d agentris_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      PORT: '3000'
+      DATABASE_URL: postgresql://postgres:ci_password@localhost:5432/agentris_ci
+      ACCESS_TOKEN_KEY: ci-access-token-key-change-me
+      REFRESH_TOKEN_KEY: ci-refresh-token-key-change-me
+      ACCESS_TOKEN_AGE: 1h
+      REFRESH_TOKEN_AGE: 7d
+      CLIENT_URL: http://localhost:5173
+      AI_INTERNAL_API_KEY: ci-internal-api-key
+      SEED_OWNER_NAMA: Owner CI
+      SEED_OWNER_EMAIL: owner-ci@example.com
+      SEED_OWNER_PASSWORD: ci-owner-password-123
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: apps/server
+        run: npm ci
+
+      - name: Generate Prisma client, migrate, and seed
+        working-directory: apps/server
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run prisma:seed
+
+      - name: Bundle OpenAPI spec
+        run: npx --yes @redocly/cli bundle docs/openapi/openapi.yaml -o /tmp/agentris-openapi.json
+
+      - name: Start server and validate responses against OpenAPI
+        working-directory: apps/server
+        run: |
+          npm start > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:3000/
+
+          OPENAPI_BUNDLE=/tmp/agentris-openapi.json \
+          API_BASE_URL=http://localhost:3000/api \
+          node scripts/verify-contract.mjs
+
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Audit server production dependencies
+        working-directory: apps/server
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit client production dependencies
+        working-directory: apps/client
+        run: npm audit --omit=dev --audit-level=high
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Audit AI service dependencies
+        run: pip install pip-audit && pip-audit -r apps/ai-service/requirements.txt
+
+  client-build:
+    name: Build Client
+    runs-on: ubuntu-latest
+    needs: [client-lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+
+      - name: Install client dependencies
+        working-directory: apps/client
+        run: npm ci
+
+      - name: Build client
+        working-directory: apps/client
+        run: npm run build
+
+      - name: Verify build output
+        working-directory: apps/client
+        run: test -f dist/index.html
+
+      - name: Upload client build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: apps/client/dist
+          retention-days: 7
+
+  e2e-test:
+    name: E2E & Load Smoke (Docker)
+    runs-on: ubuntu-latest
+    needs: [server-test, ai-test, contract-test]
+    timeout-minutes: 20
+    # Model diunduh dari rilis GitHub. docker-compose.test.yml sengaja tidak dipakai: folder model
+    # di checkout kosong dan akan menutupi hasil unduhan.
+    env:
+      COMPOSE_PROJECT_NAME: agentris
+      DOWNLOAD_MODELS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Start full stack
+        run: docker compose --env-file .env.docker.example up -d --build
+
+      - name: Wait for gateway
+        run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health/server
+
+      - name: Run e2e integration and security tests
+        run: node --test --test-concurrency=1 tests/e2e/*.test.mjs
+
+      - name: k6 smoke and sentiment throughput
+        run: |
+          mkdir -p reports
+          for profile in smoke sentiment; do
+            docker run --rm --user "$(id -u):$(id -g)" --network agentris_agentris-net \
+              -v "$PWD/tests/load:/scripts:ro" -v "$PWD/reports:/reports" \
+              -e PROFILE="$profile" -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT="/reports/$profile.html" \
+              grafana/k6:2.4.0 run /scripts/k6.js
+          done
+
+      - name: Collect container logs
+        if: always()
+        run: mkdir -p reports && docker compose --env-file .env.docker.example logs --no-color > reports/compose.log
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: reports/
+          retention-days: 14
+
+      - name: Stop stack
+        if: always()
+        run: docker compose --env-file .env.docker.example down -v
+
+  docker-build:
+    name: Build Docker Images (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    needs: [server-test, ai-test, contract-test, client-build, e2e-test, security-audit]
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: server
+            context: apps/server
+            dockerfile: apps/server/Dockerfile
+            build_args: ''
+          - name: ai-service
+            context: apps/ai-service
+            dockerfile: apps/ai-service/Dockerfile
+            build_args: ''
+          - name: client
+            context: apps/client
+            dockerfile: apps/client/Dockerfile
+            build_args: VITE_API_BASE_URL=/api
+          - name: gateway
+            context: gateway/nginx
+            dockerfile: gateway/nginx/Dockerfile
+            build_args: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare image metadata
+        id: meta
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          SERVICE_NAME: ${{ matrix.name }}
+          BASE_BUILD_ARGS: ${{ matrix.build_args }}
+          IS_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          OWNER_LC="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${OWNER_LC}/agentris-${SERVICE_NAME}" >> "$GITHUB_OUTPUT"
+          if [ "$SERVICE_NAME" = "ai-service" ]; then
+            echo "build_args=DOWNLOAD_MODELS=${IS_PUSH}" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_args=${BASE_BUILD_ARGS}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          build-args: ${{ steps.meta.outputs.build_args }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:sha-${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && format('type=gha,mode=max,scope={0}', matrix.name) || '' }}
+
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [client-build, docker-build]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: production
+    steps:
+      - name: Trigger deploy hooks
+        env:
+          SERVER_DEPLOY_HOOK_URL: ${{ secrets.SERVER_DEPLOY_HOOK_URL }}
+          AI_SERVICE_DEPLOY_HOOK_URL: ${{ secrets.AI_SERVICE_DEPLOY_HOOK_URL }}
+          CLIENT_DEPLOY_HOOK_URL: ${{ secrets.CLIENT_DEPLOY_HOOK_URL }}
+        run: |
+          trigger_hook() {
+            local name="$1"
+            local url="$2"
+            if [ -z "$url" ]; then
+              echo "::notice::Skipping ${name} deploy (hook secret not configured)"
+              return 0
+            fi
+            echo "Triggering ${name} deploy hook..."
+            curl -fsS --max-time 30 -X POST "$url"
+            echo ""
+          }
+
+          trigger_hook "server" "$SERVER_DEPLOY_HOOK_URL"
+          trigger_hook "ai-service" "$AI_SERVICE_DEPLOY_HOOK_URL"
+          trigger_hook "client" "$CLIENT_DEPLOY_HOOK_URL"
+
+      - name: Post-Deploy Smoke Test
+        env:
+          PROD_SERVER_URL: ${{ vars.PROD_SERVER_URL }}
+          PROD_AI_URL: ${{ vars.PROD_AI_URL }}
+          PROD_CLIENT_URL: ${{ vars.PROD_CLIENT_URL }}
+        run: |
+          smoke_test() {
+            local name="$1"
+            local base_url="${2%/}"
+            local path="$3"
+            if [ -z "$base_url" ]; then
+              echo "::notice::Skipping ${name} smoke test (URL variable not configured)"
+              return 0
+            fi
+            local url="${base_url}${path}"
+            echo "Running smoke test for ${name} at ${url}..."
+            for attempt in $(seq 1 12); do
+              if curl -fsS --max-time 10 "$url" > /dev/null; then
+                echo "${name} smoke test passed on attempt ${attempt}/12"
+                return 0
+              fi
+              if [ "$attempt" -lt 12 ]; then
+                echo "${name} not ready (attempt ${attempt}/12), retrying in 10s..."
+                sleep 10
+              fi
+            done
+            echo "::error::${name} smoke test failed after 12 attempts (${url})"
+            return 1
+          }
+
+          smoke_test "server" "$PROD_SERVER_URL" "/"
+          smoke_test "ai-service" "$PROD_AI_URL" "/health"
+          smoke_test "client" "$PROD_CLIENT_URL" "/"

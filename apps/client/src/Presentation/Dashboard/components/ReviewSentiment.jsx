@@ -1,5 +1,6 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import SentimentBar from '@/components/common/SentimentBar'
 import { formatShortDate } from '@/utils/date'
 
 function ReviewSentiment({
@@ -40,10 +41,6 @@ function ReviewSentiment({
       </section>
     )
   }
-
-  const barLabel = `Positif ${positif}, negatif ${negatif}${
-    belumDianalisis > 0 ? `, belum dianalisis ${belumDianalisis}` : ''
-  }`
 
   const latestIsPos = latestReview?.sentimen === 'positif'
   const latestIsNeg = latestReview?.sentimen === 'negatif'
@@ -120,40 +117,18 @@ function ReviewSentiment({
             </div>
           </div>
 
-          <div
-            role="img"
-            aria-label={barLabel}
-            className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary"
-          >
-            {positifWidth > 0 && (
-              <div
-                className="h-full bg-[var(--dashboard-in)] transition-[width] duration-300"
-                style={{ width: `${positifWidth}%` }}
-              />
-            )}
-            {negatifWidth > 0 && (
-              <div
-                className="h-full bg-[var(--dashboard-out-mark)] transition-[width] duration-300"
-                style={{ width: `${negatifWidth}%` }}
-              />
-            )}
-            {noneWidth > 0 && (
-              <div
-                className="h-full bg-[var(--dashboard-none-bar)] transition-[width] duration-300"
-                style={{ width: `${noneWidth}%` }}
-              />
-            )}
-          </div>
-
-          {belumDianalisis > 0 && (
-            <div className="-mt-1.5 flex items-center gap-2 text-[13.5px] text-muted-foreground tabular-nums">
-              <span
-                aria-hidden="true"
-                className="size-2.5 shrink-0 rounded-[3px] bg-[var(--dashboard-none-bar)]"
-              />
-              <span>{belumDianalisis} ulasan belum dianalisis AI</span>
-            </div>
-          )}
+          <SentimentBar
+            positif={positif}
+            negatif={negatif}
+            belumDianalisis={belumDianalisis}
+            positifWidth={positifWidth}
+            negatifWidth={negatifWidth}
+            noneWidth={noneWidth}
+            posClassName="bg-[var(--dashboard-in)]"
+            negClassName="bg-[var(--dashboard-out-mark)]"
+            noneClassName="bg-[var(--dashboard-none-bar)]"
+            noteClassName="-mt-1.5 text-[13.5px]"
+          />
 
           {latestReview && (
             <div className="mt-auto flex flex-col gap-2 border-t border-[var(--dashboard-divider)] pt-3.5 sm:pt-4">

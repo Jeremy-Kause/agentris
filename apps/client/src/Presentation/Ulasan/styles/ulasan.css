@@ -26,6 +26,7 @@
   --ulasan-none-bar: #8f8780;
   --ulasan-none-soft: #efebe6;
   --ulasan-danger: #b91c1c;
+  --destructive: var(--ulasan-danger);
   --ulasan-danger-soft: #fee2e2;
   --ulasan-placeholder: #7a6f66;
   --ulasan-divider: #efebe6;

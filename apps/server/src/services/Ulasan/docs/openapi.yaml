@@ -1,0 +1,199 @@
+paths:
+  /ulasan:
+    get:
+      tags: [Ulasan]
+      operationId: getUlasan
+      summary: Daftar ulasan pelanggan dan ringkasan sentimen
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/StartDate'
+        - $ref: '../../../../../../docs/openapi/components.yaml#/components/parameters/EndDate'
+        - name: sentimen
+          in: query
+          schema:
+            type: string
+            enum: [positif, netral, negatif]
+        - name: sumber
+          in: query
+          schema:
+            type: string
+            enum: [google_maps, gofood, shopeefood, manual]
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Daftar ulasan berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [summary, reviews]
+                        properties:
+                          summary:
+                            allOf:
+                              - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SentimentCounts'
+                              - type: object
+                                required: [averageRating]
+                                properties:
+                                  averageRating:
+                                    type: number
+                                    example: 4.3
+                          reviews:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Ulasan'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+    post:
+      tags: [Ulasan]
+      operationId: addUlasan
+      summary: Simpan 1–50 ulasan dan analisis sentimen AI
+      description: |
+        - **Saat `RABBITMQ_URL` aktif (asinkron):** server langsung menyimpan ulasan
+          dengan `sentimen: null` dan `confidence: null` (`201`), lalu mem-publish event
+          `ulasan.sentiment.requested` ke RabbitMQ. Consumer (embedded di server atau worker
+          terpisah via `npm run worker:sentiment`) menganalisis sentimen di belakang layar
+          dengan retry 3x (TTL 15 detik) dan Dead-Letter Queue (`ulasan.sentiment.dlq`).
+        - **Saat `RABBITMQ_URL` kosong (sinkron):** analisis berjalan langsung (timeout 8
+          detik); jika AI Service tidak merespons atau error, ulasan tetap disimpan dengan
+          `sentimen: null` dan `confidence: null`.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reviews]
+              properties:
+                reviews:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [isiUlasan, tanggal]
+                    properties:
+                      sumber:
+                        type: string
+                        enum: [google_maps, gofood, shopeefood, manual]
+                        default: manual
+                      namaPelanggan:
+                        type: [string, 'null']
+                        maxLength: 100
+                      rating:
+                        type: [integer, 'null']
+                        minimum: 1
+                        maximum: 5
+                      isiUlasan:
+                        type: string
+                        minLength: 5
+                        maxLength: 2000
+                        example: Kuah sotonya segar.
+                      tanggal:
+                        $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+      responses:
+        '201':
+          description: Ulasan berhasil disimpan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [saved]
+                        properties:
+                          saved:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Ulasan'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+  /ulasan/{id}:
+    delete:
+      tags: [Ulasan]
+      operationId: deleteUlasan
+      summary: Hapus ulasan (owner)
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: REV-7K3P9X2A
+      responses:
+        '200':
+          description: Ulasan berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+components:
+  schemas:
+    Ulasan:
+      type: object
+      required: [id, sumber, namaPelanggan, rating, isiUlasan, sentimen, confidence, tanggal, createdAt]
+      properties:
+        id:
+          type: string
+          example: REV-7K3P9X2A
+        sumber:
+          type: string
+          enum: [google_maps, gofood, shopeefood, manual]
+        namaPelanggan:
+          type: [string, 'null']
+          example: Budi
+        rating:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 5
+          example: 5
+        isiUlasan:
+          type: string
+          example: Kuah sotonya segar.
+        sentimen:
+          type: [string, 'null']
+          enum: [positif, netral, negatif, null]
+        confidence:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+          example: 0.94
+        tanggal:
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+        createdAt:
+          type: string
+          format: date-time

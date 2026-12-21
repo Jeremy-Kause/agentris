@@ -1,0 +1,300 @@
+paths:
+  /menus:
+    get:
+      tags: [Menus]
+      operationId: getMenus
+      summary: Daftar menu warung
+      description: Mengembalikan array menu langsung di field `data`, diurutkan per kategori lalu ID.
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 150
+          description: Filter nama menu (substring, case-insensitive).
+        - name: kategori
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Filter kategori persis (case-insensitive).
+        - name: aktif
+          in: query
+          schema:
+            type: boolean
+          description: Filter ketersediaan menu (`true` / `false`).
+      responses:
+        '200':
+          description: Daftar menu berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+
+    post:
+      tags: [Menus]
+      operationId: addMenu
+      summary: Tambah menu baru (owner)
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMenuRequest'
+      responses:
+        '201':
+          description: Menu berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Conflict'
+
+  /menus/name/{name}:
+    get:
+      tags: [Menus]
+      operationId: getMenuByName
+      summary: Cari menu berdasarkan nama
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          example: soto
+      responses:
+        '200':
+          description: Daftar menu yang cocok
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Menu'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+  /menus/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+        example: M001
+    get:
+      tags: [Menus]
+      operationId: getMenuById
+      summary: Detail satu menu
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Detail menu berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Menu'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+    put:
+      tags: [Menus]
+      operationId: updateMenu
+      summary: Ubah menu (owner)
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMenuRequest'
+      responses:
+        '200':
+          description: Menu berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+        '409':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Conflict'
+
+    delete:
+      tags: [Menus]
+      operationId: deleteMenu
+      summary: Hapus atau nonaktifkan menu (owner)
+      description: |
+        Jika menu belum pernah terjual, dihapus permanen (`deleted: true`).
+        Jika sudah pernah terjual, dinonaktifkan (`aktif: false`, `deleted: false`).
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Menu berhasil dihapus atau dinonaktifkan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/Menu'
+                          - type: object
+                            required: [deleted]
+                            properties:
+                              deleted:
+                                type: boolean
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/NotFound'
+
+components:
+  schemas:
+    Menu:
+      type: object
+      required: [id, name, kategori, price, image, aktif, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          example: M001
+        name:
+          type: string
+          example: Soto ayam
+        kategori:
+          type: string
+          example: Soto
+        price:
+          type: integer
+          minimum: 1
+          example: 10000
+        image:
+          type: [string, 'null']
+          example: null
+        aktif:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AddMenuRequest:
+      type: object
+      required: [name, kategori, price]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Soto ayam
+        kategori:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Soto
+        price:
+          type: integer
+          minimum: 1
+          example: 10000
+        image:
+          type: [string, 'null']
+          example: ''
+        aktif:
+          type: boolean
+          default: true
+
+    UpdateMenuRequest:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kategori:
+          type: string
+          minLength: 1
+          maxLength: 50
+        price:
+          type: integer
+          minimum: 1
+        image:
+          type: [string, 'null']
+        aktif:
+          type: boolean

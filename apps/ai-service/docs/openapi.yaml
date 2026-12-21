@@ -1,0 +1,405 @@
+openapi: 3.1.0
+info:
+  title: Agentris AI Service API
+  version: 1.0.0
+  description: |
+    Kontrak OpenAPI untuk FastAPI AI Service internal Agentris.
+    Catatan: FastAPI juga menyediakan skema otomatis di `/openapi.json` saat service aktif.
+
+servers:
+  - url: http://127.0.0.1:8000
+    description: Development lokal
+  - url: https://agentris-ai-service.onrender.com
+    description: Produksi (Render)
+
+security:
+  - internalApiKey: []
+
+tags:
+  - name: Health
+    description: Pemeriksaan status AI Service
+  - name: Inference
+    description: Klasifikasi intent, analisis sentimen, dan orkestrasi chat
+  - name: Forecast
+    description: Prediksi kebutuhan porsi penjualan harian per menu
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: health
+      summary: Status service
+      security: []
+      responses:
+        '200':
+          description: Service aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /classify:
+    post:
+      tags: [Inference]
+      operationId: classifyIntent
+      summary: Klasifikasi intent pesan pengguna
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifyRequest'
+      responses:
+        '200':
+          description: Hasil klasifikasi intent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassifyResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /sentiment:
+    post:
+      tags: [Inference]
+      operationId: analyzeSentiment
+      summary: Analisis sentimen 1–50 ulasan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SentimentRequest'
+      responses:
+        '200':
+          description: Hasil analisis sentimen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentimentResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat:
+    post:
+      tags: [Inference]
+      operationId: processChat
+      summary: Orkestrasi percakapan AI Worker (intent + Gemini + tool call)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Balasan teks atau panggilan WRITE tool
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ChatReplyResponse'
+                  - $ref: '#/components/schemas/ChatToolResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Kuota Gemini habis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /v1/forecast:
+    get:
+      tags: [Forecast]
+      operationId: getForecast
+      summary: Prediksi kebutuhan porsi penjualan harian per menu
+      parameters:
+        - name: tanggal
+          in: query
+          required: false
+          description: Tanggal target format YYYY-MM-DD (default besok WIB).
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+            example: '2026-11-01'
+      responses:
+        '200':
+          description: Prediksi porsi harian per menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    internalApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    Intent:
+      type: string
+      enum: [pemasukan, pengeluaran, rekap, di_luar_konteks]
+
+    Sentiment:
+      type: string
+      enum: [positif, netral, negatif]
+
+    ClassifyRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Terjual 3 soto ayam dan 2 teh es
+
+    ClassifyResponse:
+      type: object
+      required: [intent, confidence, perlu_konfirmasi]
+      properties:
+        intent:
+          $ref: '#/components/schemas/Intent'
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        perlu_konfirmasi:
+          type: boolean
+
+    SentimentReview:
+      type: object
+      required: [id, text]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    SentimentRequest:
+      type: object
+      required: [reviews]
+      properties:
+        reviews:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/SentimentReview'
+
+    SentimentResponse:
+      type: object
+      required: [results, summary]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, sentiment, confidence]
+            properties:
+              id:
+                type: string
+              sentiment:
+                $ref: '#/components/schemas/Sentiment'
+              confidence:
+                type: number
+                minimum: 0
+                maximum: 1
+        summary:
+          type: object
+          properties:
+            positif:
+              type: integer
+            netral:
+              type: integer
+            negatif:
+              type: integer
+
+    ChatRequest:
+      type: object
+      required: [text, referenceDate, userRole]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        referenceDate:
+          type: string
+          format: date
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2026-12-18'
+        userRole:
+          type: string
+          enum: [owner, staff]
+
+    ChatReplyResponse:
+      type: object
+      required: [type, reply]
+      properties:
+        type:
+          type: string
+          const: reply
+        reply:
+          type: string
+        intent:
+          oneOf:
+            - $ref: '#/components/schemas/Intent'
+            - type: 'null'
+        confidence:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+
+    ChatToolResponse:
+      type: object
+      required: [type, reply, tool]
+      properties:
+        type:
+          type: string
+          const: tool_call
+        reply:
+          type: string
+        tool:
+          type: object
+          required: [name, arguments]
+          properties:
+            name:
+              type: string
+            arguments:
+              type: object
+              additionalProperties: true
+        intent:
+          oneOf:
+            - $ref: '#/components/schemas/Intent'
+            - type: 'null'
+        confidence:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+        unmatchedItems:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [name, quantity]
+            properties:
+              name:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+
+    ForecastResponse:
+      type: object
+      required: [tanggal, hari, model, sumber_data, last_observed_date, catatan_data, total_porsi, predictions]
+      properties:
+        tanggal:
+          type: string
+          format: date
+        hari:
+          type: string
+        model:
+          type: string
+        sumber_data:
+          type: string
+        last_observed_date:
+          type: string
+          format: date
+        catatan_data:
+          type: string
+        total_porsi:
+          type: integer
+          minimum: 0
+        predictions:
+          type: array
+          items:
+            type: object
+            required: [menu_id, nama_menu, kategori, prediksi_porsi]
+            properties:
+              menu_id:
+                type: string
+              nama_menu:
+                type: string
+              kategori:
+                type: string
+              prediksi_porsi:
+                type: integer
+                minimum: 0
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - UNAUTHORIZED
+                - VALIDATION_ERROR
+                - MODEL_NOT_READY
+                - SERVICE_UNAVAILABLE
+                - INTERNAL_ERROR
+                - QUOTA_EXCEEDED
+            message:
+              type: string
+
+  responses:
+    Unauthorized:
+      description: Internal API Key tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Input tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: Model belum siap atau layanan AI tidak tersedia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Kesalahan internal AI Service
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

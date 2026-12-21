@@ -17,7 +17,8 @@ const ErrorHandler = (err, req, res, next) => {
   }
 
   const status = err.statusCode || err.status || 500
-  const message = err.message || 'Internal Server Error'
+  // Error tanpa status berasal dari dalam (Prisma, konfigurasi): detailnya hanya untuk log.
+  const message = err.statusCode || err.status ? err.message : 'Terjadi kesalahan pada server'
 
   console.error('Unhandled error', err)
   return response(res, status, message)

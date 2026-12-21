@@ -1,6 +1,15 @@
+import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
+import { id as idLocale } from 'date-fns/locale'
+import { Calendar } from '@/components/ui/calendar'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import {
+  formatLocalDate,
   formatShortDate,
   getShiftedLocalDate,
   getTodayLocalDate,
@@ -26,11 +35,23 @@ function DateSelect({
   inlineShortDate = false,
   className = '',
 }) {
+  const [open, setOpen] = useState(false)
   const today = getTodayLocalDate()
   const yesterday = getShiftedLocalDate(1)
   const selectedDate = parseLocalDate(value)
   const longDate = selectedDate ? LONG_DATE.format(selectedDate) : ''
   const isCustomDate = Boolean(value && value !== today && value !== yesterday)
+
+  const handleOpenChange = (nextOpen) => {
+    setOpen(nextOpen)
+    if (!nextOpen) onBlur?.()
+  }
+
+  const handleSelect = (date) => {
+    if (!date) return
+    onChange?.(formatLocalDate(date))
+    setOpen(false)
+  }
 
   const compactLabel =
     value === today
@@ -44,27 +65,36 @@ function DateSelect({
   if (variant === 'compact') {
     return (
       <div className={cn('space-y-1', className)}>
-        <label
-          htmlFor={id}
-          className={cn(
-            'relative inline-flex h-11 max-w-44 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3.5 text-[14.5px] font-semibold text-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-            error ? 'border-2 border-destructive' : 'border-input',
-          )}
-        >
-          <CalendarDays aria-hidden="true" className="size-[18px] shrink-0 text-primary" />
-          <span className="truncate">{compactLabel}</span>
-          <input
+        <Popover open={open} onOpenChange={handleOpenChange}>
+          <PopoverTrigger
             id={id}
-            type="date"
-            value={value}
-            onChange={(event) => onChange?.(event.currentTarget.value)}
-            onBlur={onBlur}
+            type="button"
             aria-label={value ? `Tanggal: ${compactLabel}` : 'Pilih tanggal pengeluaran'}
-            aria-invalid={Boolean(error)}
+            aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          />
-        </label>
+            className={cn(
+              'inline-flex h-11 max-w-44 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3.5 text-[14.5px] font-semibold text-foreground transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              error ? 'border-2 border-destructive' : 'border-input',
+            )}
+          >
+            <CalendarDays aria-hidden="true" className="size-[18px] shrink-0 text-primary" />
+            <span className="truncate">{compactLabel}</span>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            sideOffset={8}
+            className="w-auto rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl"
+          >
+            <Calendar
+              mode="single"
+              locale={idLocale}
+              selected={selectedDate ?? undefined}
+              defaultMonth={selectedDate ?? undefined}
+              onSelect={handleSelect}
+              className="p-0 [--cell-size:--spacing(9)]"
+            />
+          </PopoverContent>
+        </Popover>
         {error && (
           <p
             id={`${id}-error`}
@@ -112,29 +142,38 @@ function DateSelect({
           )
         })}
 
-        <label
-          htmlFor={id}
-          title="Pilih tanggal lain"
-          className={cn(
-            'relative grid size-11 cursor-pointer place-items-center rounded-[9px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring lg:size-10',
-            isCustomDate
-              ? 'bg-primary text-primary-foreground'
-              : 'text-secondary-foreground hover:bg-card/70 hover:text-foreground',
-          )}
-        >
-          <CalendarDays aria-hidden="true" className="size-5 lg:size-[18px]" />
-          <input
+        <Popover open={open} onOpenChange={handleOpenChange}>
+          <PopoverTrigger
             id={id}
-            type="date"
-            value={value}
-            onChange={(event) => onChange?.(event.currentTarget.value)}
-            onBlur={onBlur}
+            type="button"
+            title="Pilih tanggal lain"
             aria-label="Pilih tanggal lain"
-            aria-invalid={Boolean(error)}
+            aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          />
-        </label>
+            className={cn(
+              'grid size-11 cursor-pointer place-items-center rounded-[9px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-10',
+              isCustomDate
+                ? 'bg-primary text-primary-foreground'
+                : 'text-secondary-foreground hover:bg-card/70 hover:text-foreground',
+            )}
+          >
+            <CalendarDays aria-hidden="true" className="size-5 lg:size-[18px]" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={8}
+            className="w-auto rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl"
+          >
+            <Calendar
+              mode="single"
+              locale={idLocale}
+              selected={selectedDate ?? undefined}
+              defaultMonth={selectedDate ?? undefined}
+              onSelect={handleSelect}
+              className="p-0 [--cell-size:--spacing(9)]"
+            />
+          </PopoverContent>
+        </Popover>
       </div>
       {(showLongDate || isCustomDate) && longDate && (
         <p className="text-[13.5px] text-muted-foreground">{longDate}</p>

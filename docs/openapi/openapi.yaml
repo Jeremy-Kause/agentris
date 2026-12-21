@@ -1,0 +1,138 @@
+openapi: 3.1.0
+info:
+  title: Agentris API
+  version: 1.0.0
+  description: |
+    Kontrak OpenAPI modular untuk backend Express Agentris (`/api`).
+    Definisi tiap domain berada co-located bersama kodenya di
+    `apps/server/src/services/<Modul>/docs/openapi.yaml`.
+
+    **Autentikasi:**
+    - Endpoint aplikasi memakai cookie `HttpOnly` (`accessToken`, path `/`; `refreshToken`, path `/api/auth`).
+    - Untuk Postman / cURL, endpoint terproteksi juga menerima `Authorization: Bearer <accessToken>`.
+    - Endpoint internal AI Service (`/chat/tools*`) memakai header `X-API-Key`.
+
+    Kontrak FastAPI AI Service tersedia terpisah di `apps/ai-service/docs/openapi.yaml`.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development lokal
+  - url: https://agentris-server.onrender.com/api
+    description: Produksi (Render, langsung ke server)
+
+tags:
+  - name: Health
+    description: Pemeriksaan status server (di root `/`, bukan `/api`)
+  - name: Authentication
+    description: Login, refresh token, dan logout
+  - name: Users
+    description: Profil aktif, ganti password, dan manajemen akun staf (owner)
+  - name: Menus
+    description: Katalog menu warung
+  - name: Catatan
+    description: Pencatatan pemasukan (nota penjualan) dan pengeluaran
+  - name: Dashboard
+    description: Ringkasan KPI, grafik, menu terlaris, dan sentimen
+  - name: Ulasan
+    description: Ulasan pelanggan dan analisis sentimen otomatis
+  - name: ChatBot
+    description: Asisten chat AI, konfirmasi draft transaksi, dan riwayat chat
+  - name: ChatBot Internal
+    description: Endpoint internal khusus AI Service (X-API-Key)
+
+paths:
+  /auth/login:
+    $ref: '../../apps/server/src/services/Authentication/docs/openapi.yaml#/paths/~1auth~1login'
+  /auth/refresh:
+    $ref: '../../apps/server/src/services/Authentication/docs/openapi.yaml#/paths/~1auth~1refresh'
+  /auth/logout:
+    $ref: '../../apps/server/src/services/Authentication/docs/openapi.yaml#/paths/~1auth~1logout'
+
+  /auth/me:
+    $ref: '../../apps/server/src/services/Users/docs/openapi.yaml#/paths/~1auth~1me'
+  /auth/me/password:
+    $ref: '../../apps/server/src/services/Users/docs/openapi.yaml#/paths/~1auth~1me~1password'
+  /users:
+    $ref: '../../apps/server/src/services/Users/docs/openapi.yaml#/paths/~1users'
+
+  /menus:
+    $ref: '../../apps/server/src/services/Menus/docs/openapi.yaml#/paths/~1menus'
+  /menus/name/{name}:
+    $ref: '../../apps/server/src/services/Menus/docs/openapi.yaml#/paths/~1menus~1name~1{name}'
+  /menus/{id}:
+    $ref: '../../apps/server/src/services/Menus/docs/openapi.yaml#/paths/~1menus~1{id}'
+
+  /catatan:
+    $ref: '../../apps/server/src/services/Catatan/docs/openapi.yaml#/paths/~1catatan'
+  /penjualan:
+    $ref: '../../apps/server/src/services/Catatan/docs/openapi.yaml#/paths/~1penjualan'
+  /penjualan/{id}:
+    $ref: '../../apps/server/src/services/Catatan/docs/openapi.yaml#/paths/~1penjualan~1{id}'
+  /pengeluaran:
+    $ref: '../../apps/server/src/services/Catatan/docs/openapi.yaml#/paths/~1pengeluaran'
+  /pengeluaran/{id}:
+    $ref: '../../apps/server/src/services/Catatan/docs/openapi.yaml#/paths/~1pengeluaran~1{id}'
+
+  /dashboard:
+    $ref: '../../apps/server/src/services/Dashboard/docs/openapi.yaml#/paths/~1dashboard'
+
+  /ulasan:
+    $ref: '../../apps/server/src/services/Ulasan/docs/openapi.yaml#/paths/~1ulasan'
+  /ulasan/{id}:
+    $ref: '../../apps/server/src/services/Ulasan/docs/openapi.yaml#/paths/~1ulasan~1{id}'
+
+  /chat:
+    $ref: '../../apps/server/src/services/ChatBot/docs/openapi.yaml#/paths/~1chat'
+  /chat/confirm:
+    $ref: '../../apps/server/src/services/ChatBot/docs/openapi.yaml#/paths/~1chat~1confirm'
+  /chat/history:
+    $ref: '../../apps/server/src/services/ChatBot/docs/openapi.yaml#/paths/~1chat~1history'
+  /chat/tools:
+    $ref: '../../apps/server/src/services/ChatBot/docs/openapi.yaml#/paths/~1chat~1tools'
+  /chat/tools/execute:
+    $ref: '../../apps/server/src/services/ChatBot/docs/openapi.yaml#/paths/~1chat~1tools~1execute'
+
+components:
+  securitySchemes:
+    accessCookie:
+      $ref: './components.yaml#/components/securitySchemes/accessCookie'
+    refreshCookie:
+      $ref: './components.yaml#/components/securitySchemes/refreshCookie'
+    bearerAuth:
+      $ref: './components.yaml#/components/securitySchemes/bearerAuth'
+    internalApiKey:
+      $ref: './components.yaml#/components/securitySchemes/internalApiKey'
+  schemas:
+    EnvelopeBase:
+      $ref: './components.yaml#/components/schemas/EnvelopeBase'
+    ErrorEnvelope:
+      $ref: './components.yaml#/components/schemas/ErrorEnvelope'
+    Pagination:
+      $ref: './components.yaml#/components/schemas/Pagination'
+    Channel:
+      $ref: './components.yaml#/components/schemas/Channel'
+    SumberData:
+      $ref: './components.yaml#/components/schemas/SumberData'
+    DateOnly:
+      $ref: './components.yaml#/components/schemas/DateOnly'
+    Balance:
+      $ref: './components.yaml#/components/schemas/Balance'
+    User:
+      $ref: './components.yaml#/components/schemas/User'
+    SentimentCounts:
+      $ref: './components.yaml#/components/schemas/SentimentCounts'
+  responses:
+    BadRequest:
+      $ref: './components.yaml#/components/responses/BadRequest'
+    Unauthorized:
+      $ref: './components.yaml#/components/responses/Unauthorized'
+    Forbidden:
+      $ref: './components.yaml#/components/responses/Forbidden'
+    NotFound:
+      $ref: './components.yaml#/components/responses/NotFound'
+    Conflict:
+      $ref: './components.yaml#/components/responses/Conflict'
+    TooManyRequests:
+      $ref: './components.yaml#/components/responses/TooManyRequests'
+    ServiceUnavailable:
+      $ref: './components.yaml#/components/responses/ServiceUnavailable'

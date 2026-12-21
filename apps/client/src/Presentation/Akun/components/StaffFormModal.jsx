@@ -4,7 +4,7 @@ import FormField from '@/components/auth/FormField'
 import PasswordInput from '@/components/auth/PasswordInput'
 import TextInput from '@/components/auth/TextInput'
 import Alert from '@/components/common/Alert'
-import Modal from '@/components/common/Modal'
+import SheetDialog from '@/components/common/SheetDialog'
 import { validateNewAccount } from '@/utils/authValidation'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
@@ -48,7 +48,11 @@ function StaffFormModal({ onClose, onSave }) {
   }
 
   return (
-    <Modal labelledBy="staff-modal-title" onClose={onClose}>
+    <SheetDialog
+      labelledBy="staff-modal-title"
+      onClose={onClose}
+      className="max-w-md border border-border sm:rounded-2xl"
+    >
       <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5 sm:px-6 sm:py-4">
         <div>
           <h2 id="staff-modal-title" className="text-xl font-bold text-foreground">
@@ -136,7 +140,7 @@ function StaffFormModal({ onClose, onSave }) {
           </button>
         </div>
       </form>
-    </Modal>
+    </SheetDialog>
   )
 }
 

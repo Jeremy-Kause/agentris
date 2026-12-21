@@ -132,7 +132,9 @@ function DraftForm({
           value={draft.tanggal}
           onChange={draft.setTanggal}
           layout="stacked"
-          className="[&_input]:h-11 [&_input]:rounded-xl [&_input]:border-input [&_label]:text-sm"
+          disabled={isProcessing}
+          className="[&_label]:text-sm"
+          triggerClassName="h-11 rounded-xl border-input"
         />
         <div className="flex min-w-0 flex-col gap-1.5">
           <span

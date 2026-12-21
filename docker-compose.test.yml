@@ -1,0 +1,6 @@
+# Hanya untuk uji lokal: memakai artefak model di apps/ai-service/models.
+# Jangan dipakai di CI: folder model di checkout kosong dan akan menutupi model hasil unduhan.
+services:
+  ai-service:
+    volumes:
+      - ./apps/ai-service/models:/app/models:ro

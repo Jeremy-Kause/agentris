@@ -12,7 +12,7 @@ components, hooks, and utilities stay in the client root directories.
 | Catatan | `catatan/page/Catatan.jsx` | `Basket`, `BasketBar`, `CatatanChannelSegments`, `CatatanDateSelect`, `CatatanModeTabs`, `CatatanNotice`, `IncomeSection`, `Menu`, `MenuBasket`, `MenuItems`, `ExpenseForm`, `ExpenseFormFooter`, `ExpenseFormHeader`, `ExpenseItemRow`, `ExpenseSummaryPanel`, `QuickItemChips` | `useCatatanPage`, `useBasket`, `useExpenseForm` | `catatan.css`, `catatanConfig.js`, `expensePrice.js`, `expenseValidation.js` |
 | Dashboard | `Dashboard/page/Dashboard.jsx` | `RecentTransactions`, `RevenueAreaChart`, `RevenueBarChart`, `RevenueChart`, `ReviewSentiment`, `Terlaris`, `TerlarisItem`, `TerlarisList` | `useDashboard` | `dashboardChart.js` |
 | Login | `Authentication/page/Login.jsx` | - | `useLoginForm` | - |
-| Menu | `Menus/page/Menu.jsx` | `DeleteMenuDialog`, `MenuAvailabilitySwitch`, `MenuCategoryFilters`, `MenuDialog`, `MenuFormModal`, `MenuNotice`, `MenuStatusFilter`, `MenuTable` | `useMenuPage`, `useMenuManagement` | `styles/MenuPage.css` |
+| Menu | `Menus/page/Menu.jsx` | `DeleteMenuDialog`, `MenuAvailabilitySwitch`, `MenuCategoryFilters`, `MenuFormModal`, `MenuNotice`, `MenuStatusFilter`, `MenuTable` | `useMenuPage`, `useMenuManagement` | `styles/MenuPage.css` |
 | Not Found | `NotFound/page/NotFound.jsx` | - | - | - |
 | ChatBot (app-wide feature) | - | `AssistantText`, `BubbleChat`, `ChatBot`, `ChatConfirmation`, `ChatDraftForm`, `ChatHistoryStatus`, `ChatInput`, `ChatManualLink`, `ChatMessageList`, `ChatPromptButton`, `ChatQuickEntry`, `ChatSuggestions`, `ChatToggleButton`, `ChatWelcome`, `ChatWindow`, `DraftExpenseRow`, `DraftIncomeRow` | `useChatBot`, `useChatDraft` | `chatDraft.js` |
 | Panduan | tab di `Akun/page/Akun.jsx` (`Panduan/components/PanduanContent.jsx`) | `GuideExamples`, `GuideSection` | `usePanduanPage` | `guideContent.js`, `panduanPageConfig.js` |
@@ -24,7 +24,7 @@ components, hooks, and utilities stay in the client root directories.
 - **Akun:** global `PageHeader`, `Toast`, `PageLayout`, auth form controls,
   `Alert`, and `EmptyState`; `useAlert`, `useAuth`, `useRemoteData`;
   `authValidation`, `fieldA11y`, and `user`.
-- **Catatan:** global `Button`, `FilterChips`, `Input`, `Modal`, `PageHeader`,
+- **Catatan:** global `Button`, `FilterChips`, `Input`, `SheetDialog`, `PageHeader`,
   `PageLayout`, and `Search`; ChatBot via `PageLayout`; `useAuth`, `useMenus`,
   `useRemoteData`; `channels`, `date`, `formatRupiah`, and `transactionEvents`.
 - **Dashboard:** global `Alert`, `Balance`, `DateRangeFilter`, `DropdownSelect`,
@@ -39,11 +39,11 @@ components, hooks, and utilities stay in the client root directories.
   `useChat`; `constants`. Its guide content is local; onboarding steps stay in
   shared `utils/panduan.js`.
 - **Riwayat:** global `Button`, `DropdownSelect`, `FormField`,
-  `Input`, `Modal`, `PageHeader`, `TextInput`, `Toast`, and `PageLayout`;
+  `Input`, `SheetDialog`, `PageHeader`, `TextInput`, `Toast`, and `PageLayout`;
   `useAlert`, `useCatatanData`, `useMenus`, `useRemoteData`;
   `channels`, `date`, `formatRupiah`, `periodFilter`, and `transactionStats`.
 - **Ulasan:** global `DateRangeFilter`, `DropdownSelect`, `PageHeader`, `Toast`,
-  `PageLayout`, auth fields, `DateInput`, `Modal`, `EmptyState`, and `Search`;
+  `PageLayout`, auth fields, `DateInput`, `SheetDialog`, `EmptyState`, and `Search`;
   `useAlert`, `useAuth`, `useUlasanData`, `useRemoteData`; `date`,
   `formatRupiah`, `periodFilter`, `reviews`, and `user`.
 - **Not Found:** no component, hook, or utility dependencies.

@@ -1,0 +1,105 @@
+paths:
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboard
+      summary: Ringkasan KPI, grafik, menu terlaris, dan sentimen
+      security:
+        - accessCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [hari, minggu, bulan, tahun, custom]
+            default: minggu
+        - name: startDate
+          in: query
+          description: Wajib bila `period=custom`.
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+        - name: endDate
+          in: query
+          description: Wajib bila `period=custom`.
+          schema:
+            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+      responses:
+        '200':
+          description: Data dashboard berhasil diambil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/EnvelopeBase'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [filter, balance, highlights, chart, topMenus, recentTransactions, sentiment]
+                        properties:
+                          filter:
+                            type: object
+                            properties:
+                              period:
+                                type: string
+                              startDate:
+                                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                              endDate:
+                                $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                          balance:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/Balance'
+                          highlights:
+                            type: object
+                            properties:
+                              totalNota:
+                                type: integer
+                              averageOrderValue:
+                                type: integer
+                              maxDailyNota:
+                                type: integer
+                              busiestDates:
+                                type: array
+                                items:
+                                  $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/DateOnly'
+                          chart:
+                            type: object
+                            properties:
+                              type:
+                                type: string
+                                enum: [bar, area]
+                              granularity:
+                                type: string
+                                enum: [time_slot, day, month]
+                              series:
+                                type: array
+                                items:
+                                  type: object
+                                  additionalProperties: true
+                          topMenus:
+                            type: array
+                            maxItems: 5
+                            items:
+                              type: object
+                              properties:
+                                menuId:
+                                  type: string
+                                name:
+                                  type: string
+                                quantity:
+                                  type: integer
+                                omzet:
+                                  type: integer
+                          recentTransactions:
+                            type: array
+                            maxItems: 5
+                            items:
+                              type: object
+                              additionalProperties: true
+                          sentiment:
+                            $ref: '../../../../../../docs/openapi/components.yaml#/components/schemas/SentimentCounts'
+        '400':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../../../../docs/openapi/components.yaml#/components/responses/Unauthorized'

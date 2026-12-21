@@ -57,7 +57,26 @@ Simpan 1–50 ulasan sekaligus. Request:
 
 Response `201` (`N ulasan berhasil disimpan`): `data` berisi `{ "saved": [ /* ulasan */ ] }`. Error `400` input tidak valid.
 
-Jika AI Service tidak diatur, tidak menjawab dalam 8 detik, atau error, ulasan **tetap tersimpan** dengan `sentimen` dan `confidence` bernilai `null`.
+- **Saat `RABBITMQ_URL` aktif (asinkron):** ulasan langsung disimpan dengan `sentimen: null` dan `confidence: null`, lalu server mem-publish job analisis ke RabbitMQ.
+- **Saat `RABBITMQ_URL` kosong (sinkron):** server menunggu AI Service (timeout 8 detik); jika tidak diatur, timeout, atau error, ulasan **tetap tersimpan** dengan `sentimen` dan `confidence` bernilai `null`.
+
+### Antrean Sentimen RabbitMQ (Asinkron)
+
+Saat `RABBITMQ_URL` diisi, `POST /api/ulasan` mem-publish event `ulasan.sentiment.requested` ke exchange `agentris.events` (`direct`, durable) dan diproses di belakang layar:
+
+1. **Main queue (`ulasan.sentiment.queue`):** menerima pesan dari `agentris.events` (routing key `ulasan.sentiment.requested`), memanggil AI Service, lalu memperbarui kolom `sentimen` dan `confidence` di database.
+2. **Retry queue (`ulasan.sentiment.retry`):** jika AI Service gagal/kosong, consumer mem-publish ulang ke `agentris.dlx` (routing key `ulasan.sentiment.retry`) hingga **3x retry** dengan `x-message-ttl` **15 detik** sebelum dikembalikan ke `agentris.events` (`ulasan.sentiment.requested`).
+3. **Dead-Letter Queue (`ulasan.sentiment.dlq`):** menampung pesan gagal setelah melewati batas 3x retry atau payload tidak valid (`nack(..., false)` ke `agentris.dlx` dengan routing key `ulasan.sentiment.dlq`).
+
+**Variabel lingkungan:**
+
+| Variabel | Default | Fungsi |
+| :--- | :--- | :--- |
+| `RABBITMQ_URL` | — | URL koneksi AMQP; jika kosong, analisis berjalan sinkron di HTTP request |
+| `RABBITMQ_CONSUMER_ENABLED` | `true` | Set `false` pada API server untuk menonaktifkan consumer embedded |
+| `RABBITMQ_PREFETCH` | `3` | Jumlah pesan paralel per consumer |
+
+**Pemisahan microservice di Railway:** jalankan API service dengan `RABBITMQ_CONSUMER_ENABLED=false` (hanya sebagai publisher), lalu deploy service worker terpisah dengan start command `npm run worker:sentiment`.
 
 ## DELETE /api/ulasan/:id
 
