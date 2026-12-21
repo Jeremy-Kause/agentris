@@ -1,4 +1,5 @@
 import { MessageCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useChat } from '@/hooks/useChat'
 import { GUIDE_CHAT_EXAMPLES } from '@/utils/constants'
 
@@ -17,16 +18,17 @@ function GuideExamples() {
           <p className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</p>
           <div className="flex flex-wrap gap-2">
             {group.items.map((example) => (
-              <button
+              <Button
                 key={example}
                 type="button"
+                variant="outline"
                 onClick={() => openChat(example)}
                 aria-label={`Coba di chat: ${example}`}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted pointer-coarse:min-h-11 cursor-pointer"
+                className="h-auto gap-2 rounded-full px-3.5 py-2 text-left whitespace-normal cursor-pointer pointer-coarse:min-h-11"
               >
                 <MessageCircle className="size-4 shrink-0 text-primary" />
                 {example}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

@@ -38,11 +38,13 @@ function AkunPage() {
         </>
       }
     >
-      <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Akun</h1>
+      <h1 className="font-brand text-2xl font-extrabold tracking-tight text-foreground sm:text-[2rem]">
+        Akun
+      </h1>
 
       <PillBar items={tabs} activeValue={tab} onChange={selectTab} ariaLabel="Bagian akun" className="self-start" />
 
-      <div role="tabpanel">
+      <div role="tabpanel" aria-label={tabs.find((item) => item.value === tab).label}>
         {tab === 'saya' && (
           <ProfilTab
             user={page.user}

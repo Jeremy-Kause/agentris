@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, KeyRound, Loader2, LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { getInitials } from '@/utils/user'
 
@@ -12,8 +13,7 @@ const ROLE_INFO = {
 }
 
 const CARD = 'rounded-2xl border border-border bg-card p-4 sm:p-6'
-const OUTLINE_BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-xl border border-input bg-card px-5 text-base font-semibold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 cursor-pointer'
+const OUTLINE_BUTTON = 'gap-2 rounded-xl bg-card font-semibold cursor-pointer'
 
 function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
   const [loggingOut, setLoggingOut] = useState(false)
@@ -57,30 +57,32 @@ function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
               <span aria-hidden="true" className="hidden tracking-widest sm:inline">
                 ••••••••
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={onChangePassword}
-                className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm whitespace-nowrap max-sm:w-full')}
+                className={cn(OUTLINE_BUTTON, 'h-11 px-4 max-sm:w-full')}
               >
                 <KeyRound className="size-4" />
                 Ganti password
-              </button>
+              </Button>
             </dd>
           </div>
         </dl>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={handleLogout}
           disabled={loggingOut}
-          className={cn(OUTLINE_BUTTON, 'h-12 w-full sm:w-auto sm:self-start')}
+          className={cn(OUTLINE_BUTTON, 'h-12 w-full px-5 text-base sm:w-auto sm:self-start')}
         >
           {loggingOut ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
           {loggingOut ? 'Keluar...' : 'Keluar'}
-        </button>
+        </Button>
       </section>
 
-      <section aria-labelledby="bantuan" className={cn(CARD, 'flex items-center gap-4')}>
+      <section aria-labelledby="bantuan" className={cn(CARD, 'flex flex-wrap items-center gap-4')}>
         <BookOpen className="size-6 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <h2 id="bantuan" className="text-base font-bold text-foreground">
@@ -90,9 +92,14 @@ function ProfilTab({ user, logout, onChangePassword, onOpenGuide }) {
             Cara mencatat, membaca dasbor, dan mengatasi masalah.
           </p>
         </div>
-        <button type="button" onClick={onOpenGuide} className={cn(OUTLINE_BUTTON, 'h-11 px-4 text-sm')}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenGuide}
+          className={cn(OUTLINE_BUTTON, 'h-11 px-4 max-sm:w-full')}
+        >
           Buka Panduan
-        </button>
+        </Button>
       </section>
     </div>
   )

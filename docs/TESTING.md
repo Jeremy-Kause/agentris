@@ -24,8 +24,8 @@ Aturan penempatan:
 
 ```bash
 cd apps/server
-npm test                  # Semua tes (85 tes: unit + integration)
-npm run test:unit         # Khusus unit test (50 tes)
+npm test                  # Semua tes (87 tes: unit + integration)
+npm run test:unit         # Khusus unit test (52 tes)
 npm run test:integration  # Khusus integration test (35 tes)
 ```
 
@@ -98,7 +98,7 @@ apps/server/test/
 | `Menus` | `menuFormatter.test.js`, `menuSchema.test.js` | — | `menuController`, `menuRepository` |
 | `Ulasan` | `sentimentClient.test.js`, `sentimentPublisher.test.js`, `sentimentConsumer.test.js` | `ulasanController.test.js`, `sentimentClient.test.js` | `ulasanFormatter`, `schema`, repository |
 | `Users` | `userSchema.test.js` | — | `userFormatter`, `userController`, `userRepository` |
-| `middlewares/` | `internalAuth.test.js` | `requestLogger.test.js` | `auth`, `error`, `rateLimit`, `validate` |
+| `middlewares/` | `internalAuth.test.js`, `error.test.js` | `requestLogger.test.js` | `auth`, `rateLimit`, `validate` |
 | `utils/` | `circuitBreaker.test.js`, `rabbitmq.test.js` | — | `date`, `dateFormatter`, `currency`, `math`, `idGenerator`, `validation`, dll. |
 | `prisma/` | `menuCsv.test.js` | — | `seed.js` |
 | Contract (API) | — | — | Dicakup oleh `apps/server/scripts/verify-contract.mjs` |

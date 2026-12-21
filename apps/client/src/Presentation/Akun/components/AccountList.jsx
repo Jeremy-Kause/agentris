@@ -1,5 +1,6 @@
 import { AlertCircle, RotateCw } from 'lucide-react'
 import EmptyState from '@/components/common/EmptyState'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { getInitials } from '@/utils/user'
 
@@ -10,7 +11,7 @@ const ROLE_LABELS = {
 
 const formatJoined = (createdAt) =>
   createdAt
-    ? new Date(createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? `Sejak ${new Date(createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`
     : ''
 
 function AccountList({ users = [], loading = false, error = null, currentUserId, onRetry }) {
@@ -46,14 +47,15 @@ function AccountList({ users = [], loading = false, error = null, currentUserId,
           <p className="font-semibold text-foreground">Daftar akun belum bisa dimuat</p>
           <p className="text-sm text-muted-foreground">{error}</p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={onRetry}
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-input bg-card px-5 font-semibold text-foreground transition-colors hover:bg-secondary cursor-pointer"
+          className="h-11 gap-2 rounded-xl bg-card px-5 text-base font-semibold cursor-pointer"
         >
           <RotateCw className="size-4" />
           Coba lagi
-        </button>
+        </Button>
       </div>
     )
   }
@@ -95,7 +97,8 @@ function AccountList({ users = [], loading = false, error = null, currentUserId,
 
             <span
               className={cn(
-                'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
+                // Lebar tetap di layar lebar supaya kolom tanggal tidak bergeser antar baris.
+                'shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold sm:min-w-18',
                 isOwner ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground',
               )}
             >

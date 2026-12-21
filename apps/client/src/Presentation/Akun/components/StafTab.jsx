@@ -1,5 +1,6 @@
 import { Info, UserPlus } from 'lucide-react'
 import AccountList from '@/Presentation/Akun/components/AccountList'
+import { Button } from '@/components/ui/button'
 
 function StafTab({ users, loading, error, reload, currentUserId, onAdd }) {
   return (
@@ -12,21 +13,21 @@ function StafTab({ users, loading, error, reload, currentUserId, onAdd }) {
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-foreground sm:text-xl">
           Akun yang bisa masuk
           {!loading && !error && (
             <span className="text-base font-semibold text-muted-foreground"> · {users.length}</span>
           )}
         </h2>
-        <button
+        <Button
           type="button"
           onClick={onAdd}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 pointer-coarse:min-h-11 cursor-pointer"
+          className="h-11 gap-2 rounded-xl px-4 text-base font-semibold cursor-pointer max-sm:w-full"
         >
           <UserPlus className="size-4" />
-          <span>Tambah akun staf</span>
-        </button>
+          Tambah akun staf
+        </Button>
       </div>
 
       <AccountList
