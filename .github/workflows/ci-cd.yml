@@ -279,6 +279,7 @@ jobs:
     # Model diunduh dari rilis GitHub. docker-compose.test.yml sengaja tidak dipakai: folder model
     # di checkout kosong dan akan menutupi hasil unduhan.
     env:
+      COMPOSE_PROJECT_NAME: agentris
       DOWNLOAD_MODELS: 'true'
     steps:
       - uses: actions/checkout@v4
