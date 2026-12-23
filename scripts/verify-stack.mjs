@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 const GATEWAY_URL = (process.env.GATEWAY_URL || 'http://localhost:8080').replace(/\/+$/, '')
 const EMAIL = process.env.SEED_OWNER_EMAIL || 'owner@example.com'
 const PASSWORD = process.env.SEED_OWNER_PASSWORD || 'owner1234'
+const READ_ONLY = process.env.VERIFY_READ_ONLY === 'true'
+const CHECK_CHAT = process.env.VERIFY_CHAT === 'true'
 
 let cookieHeader = ''
 let failed = false
@@ -81,31 +83,59 @@ await check('POST /api/auth/login -> GET /api/menus (>= 23 menu seed)', async ()
   assert.ok(menusBody.data.length >= 23, `Diharapkan >= 23 menu seed, dapat ${menusBody.data.length}`)
 })
 
-await check('POST /api/ulasan (async producer mode: sentimen null)', async () => {
-  assert.ok(cookieHeader, 'Login harus lulus terlebih dahulu')
-  const res = await fetch(`${GATEWAY_URL}/api/ulasan`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Cookie: cookieHeader,
-    },
-    body: JSON.stringify({
-      reviews: [
-        {
-          sumber: 'manual',
-          namaPelanggan: 'Smoke Test',
-          rating: 5,
-          isiUlasan: 'Kuah soto hangat dan pelayanan cepat.',
-          tanggal: '2026-12-21',
-        },
-      ],
-    }),
+if (!READ_ONLY) {
+  await check('POST /api/ulasan (async producer mode: sentimen null)', async () => {
+    assert.ok(cookieHeader, 'Login harus lulus terlebih dahulu')
+    const res = await fetch(`${GATEWAY_URL}/api/ulasan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookieHeader,
+      },
+      body: JSON.stringify({
+        reviews: [
+          {
+            sumber: 'manual',
+            namaPelanggan: 'Smoke Test',
+            rating: 5,
+            isiUlasan: 'Kuah soto hangat dan pelayanan cepat.',
+            tanggal: '2026-12-21',
+          },
+        ],
+      }),
+    })
+    assert.equal(res.status, 201)
+    const body = await res.json()
+    assert.equal(body.data.saved.length, 1)
+    assert.equal(body.data.saved[0].sentimen, null)
   })
-  assert.equal(res.status, 201)
-  const body = await res.json()
-  assert.equal(body.data.saved.length, 1)
-  assert.equal(body.data.saved[0].sentimen, null)
-})
+} else {
+  console.log('SKIP: POST /api/ulasan (VERIFY_READ_ONLY=true)')
+}
+
+if (CHECK_CHAT) {
+  for (const [label, text] of [
+    ['identity', 'Halo, siapa kamu dan kamu bisa membantu apa?'],
+    ['domain/Gemini', 'Menu apa saja yang ada?'],
+  ]) {
+    await check(`POST /api/chat (${label})`, async () => {
+      assert.ok(cookieHeader, 'Login harus lulus terlebih dahulu')
+      const res = await fetch(`${GATEWAY_URL}/api/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookieHeader,
+        },
+        body: JSON.stringify({ text }),
+      })
+      assert.equal(res.status, 200, `Expected 200, got ${res.status}`)
+      const body = await res.json()
+      const reply = body.data?.reply || ''
+      assert.ok(typeof reply === 'string' && reply.trim().length > 0, 'reply chat tidak boleh kosong')
+      console.log(`  reply preview: ${reply.trim().slice(0, 80).replace(/\s+/g, ' ')}`)
+    })
+  }
+}
 
 if (failed) {
   process.exit(1)

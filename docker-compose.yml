@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: agentris-postgres
+    profiles: [local-db]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentris_dev_pass}
@@ -41,6 +42,7 @@ services:
       context: ./apps/server
       target: builder
     container_name: agentris-migrate
+    profiles: [local-db]
     restart: 'no'
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
@@ -84,7 +86,7 @@ services:
       PORT: 3000
       TRUST_PROXY_HOPS: 1
       CLIENT_URL: http://localhost:8080
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:agentris_dev_pass@postgres:5432/agentris}
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_TIMEOUT_MS: 30000
       AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:-dev-internal-api-key-change-in-production}
@@ -97,6 +99,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+        required: false
       rabbitmq:
         condition: service_healthy
       ai-service:
@@ -114,7 +117,7 @@ services:
       disable: true
     environment:
       NODE_ENV: ${NODE_ENV:-development}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-agentris_dev_pass}@postgres:5432/${POSTGRES_DB:-agentris}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:agentris_dev_pass@postgres:5432/agentris}
       AI_SERVICE_URL: http://ai-service:8000
       AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:-dev-internal-api-key-change-in-production}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
@@ -122,6 +125,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+        required: false
       rabbitmq:
         condition: service_healthy
       ai-service:
